@@ -8,7 +8,7 @@ from markupsafe import escape
 
 from . import core, data
 from .db import get_db
-from . import cartas
+from . import cartas, feed
 from .auth import esta_logado, requer_social
 from .passe import tem_passe
 
@@ -305,7 +305,11 @@ def resenha():
     hoje = data.ENQUETE_HOJE
     enquetes = [{"pergunta": hoje["pergunta"], **_resultado(_enquete_hoje_id(), hoje["opcoes"], hoje["base"])}]
     enquetes += [{"pergunta": e["pergunta"], **_resultado(e["id"], e["opcoes"], e["base"])} for e in data.ENQUETES]
-    return render_template("resenha.html", memes=memes, enquetes=enquetes)
+    filtro = request.args.get("filtro", "recentes")
+    if filtro not in ("recentes", "curtidos", *feed.TIPOS_POR_ID):
+        filtro = "recentes"
+    return render_template("resenha.html", memes=memes, enquetes=enquetes, posts=feed.listar(filtro),
+                           filtro=filtro, tipos=feed.TIPOS, tipo_inicial=request.args.get("tipo", "agora"))
 
 
 @bp.post("/resenha/meme/<int:meme_id>/curtir")

@@ -337,6 +337,8 @@ def apagar_conta():
     db.execute("UPDATE grupos SET criador = NULL WHERE criador = ?", (uid,))
     db.execute("DELETE FROM cartas WHERE de_user = ? OR para_user = ?", (uid, uid))
     db.execute("DELETE FROM grupo_mensagens WHERE autor = ?", (uid,))
+    for tabela, coluna in [("posts", "autor"), ("post_comentarios", "autor"), ("post_curtidas", "user_id")]:
+        db.execute(f"DELETE FROM {tabela} WHERE {coluna} = ?", (uid,))
     db.execute("DELETE FROM bloqueios WHERE user_id = ? OR bloqueado_id = ?", (uid, uid))
     # pagamentos ficam guardados (obrigação fiscal), mas sem dados pessoais
     db.execute("UPDATE pagamentos SET email = '' WHERE user_id = ?", (uid,))

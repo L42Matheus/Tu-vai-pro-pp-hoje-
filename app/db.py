@@ -134,6 +134,40 @@ CREATE TABLE IF NOT EXISTS grupo_removidos (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     PRIMARY KEY (grupo_id, user_id)
 );
+-- Resenha do PP: posts da galera
+CREATE TABLE IF NOT EXISTS posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    autor TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL,
+    texto TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_em TEXT,
+    oculto INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_posts_data ON posts(oculto, criado_em);
+CREATE INDEX IF NOT EXISTS idx_posts_autor ON posts(autor, criado_em);
+CREATE TABLE IF NOT EXISTS post_curtidas (
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, post_id)
+);
+CREATE TABLE IF NOT EXISTS post_comentarios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+    autor TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    texto TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    oculto INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_comentarios_post ON post_comentarios(post_id, id);
+CREATE TABLE IF NOT EXISTS conteudo_denuncias (
+    denunciante TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    alvo_tipo TEXT NOT NULL CHECK (alvo_tipo IN ('post', 'comentario')),
+    alvo_id INTEGER NOT NULL,
+    motivo TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (denunciante, alvo_tipo, alvo_id)
+);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,

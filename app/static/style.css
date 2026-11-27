@@ -732,3 +732,43 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 
 .carta-recebida.exemplo { background: #fff; background-image: none; border: 1.5px dashed var(--linha); }
 .carta-recebida.exemplo .kicker .ic { width: 1em; height: 1em; }
+
+/* ------------------------------------------------------------ Resenha: feed da galera */
+.tipos-post { gap: .4rem; }
+.tipos-post .chip span { font-size: .82rem; padding: .45rem .75rem; }
+.post-rodape { display: flex; justify-content: space-between; margin-top: -.4rem; }
+.filtros { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; margin: 0 -1rem; padding: .1rem 1rem .2rem; }
+.filtros a { flex-shrink: 0; padding: .45rem .85rem; border-radius: 999px; background: #fff; border: 1.5px solid var(--linha); font-size: .85rem; font-weight: 600; color: var(--tinta-2); text-decoration: none; }
+.filtros a.ativo { background: var(--noite); border-color: var(--noite); color: var(--milho); }
+
+.post { padding: 1rem 1.1rem; }
+.post-topo { display: flex; gap: .7rem; align-items: center; }
+.post-topo .corpo { flex: 1; min-width: 0; display: grid; }
+.post-topo b { font-size: .95rem; }
+.post-topo small { color: var(--tinta-2); font-size: .78rem; }
+.avatar-post { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; object-fit: cover; font: 800 1rem var(--f-titulo); color: var(--tinta); }
+.avatar-post.mini { width: 34px; height: 34px; font-size: .85rem; }
+.avatar-post.anon { background: var(--noite); font-size: 1.2rem; }
+.tipo-badge { font-weight: 700; color: var(--tinta); }
+.post-texto { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.02rem; line-height: 1.5; margin: .75rem 0 .6rem; }
+.tipo-agora { border-left: 4px solid var(--fogueira); }
+.tipo-confissao { border-left: 4px solid var(--noite-2); }
+.tipo-achados { border-left: 4px solid var(--ceu); }
+.tipo-look { border-left: 4px solid var(--chita); }
+.post-acoes { display: flex; align-items: center; gap: .4rem; }
+.post-acoes form { margin: 0; }
+.post-acoes .espaco { flex: 1; }
+.acao-post { display: inline-flex; align-items: center; gap: .35rem; padding: .4rem .7rem; border-radius: 999px; border: 0; background: var(--linha-2); color: var(--tinta-2); font: 600 .85rem var(--f-texto); text-decoration: none; cursor: pointer; }
+.acao-post .ic { width: 1.05em; height: 1.05em; }
+.acao-post.curtido { background: #fde3ec; color: var(--chita); }
+.acao-post.discreta { background: transparent; font-size: .78rem; }
+.vazio-feed { text-align: center; display: grid; gap: .3rem; }
+.emoji-grande { font-size: 2.4rem; }
+.comentario { display: flex; gap: .6rem; padding: .6rem 0; border-bottom: 1px solid var(--linha-2); }
+.comentario .corpo { flex: 1; min-width: 0; }
+.comentario p { margin-top: .15rem; overflow-wrap: anywhere; white-space: pre-wrap; }
+.meme .botao.curtido { background: var(--chita); color: #fff; }
+
+.compositor:not(.aberto) .so-aberto { display: none; }
+.compositor:not(.aberto) textarea { min-height: 0; resize: none; }
+.compositor.aberto textarea { min-height: 96px; }

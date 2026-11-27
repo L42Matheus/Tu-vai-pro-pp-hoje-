@@ -1,0 +1,42 @@
+{# Cartão de um post. Espera: p, filtro (opcional), na_pagina (bool) #}
+{% from "_icones.html" import icone %}
+<article class="cartao post tipo-{{ p.tipo.id }}" id="post-{{ p.id }}">
+  <header class="post-topo">
+    {% if p.autor.anonimo %}<span class="avatar-post anon">🤫</span>
+    {% elif p.autor.foto %}<img class="avatar-post" src="{{ p.autor.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<span class="avatar-post tom-{{ (p.autor.nome | length) % 5 }}">{{ p.autor.nome[0] | upper }}</span>{% endif %}
+    <div class="corpo">
+      <b>{{ p.autor.nome }}{% if p.meu and p.autor.anonimo %} <small class="muted">(tu, anônimo pros outros)</small>{% endif %}</b>
+      <small><span class="tipo-badge">{{ p.tipo.emoji }} {{ p.tipo.nome }}</span> • {{ p.quando }}</small>
+    </div>
+  </header>
+  <p class="post-texto">{{ p.texto }}</p>
+  <footer class="post-acoes">
+    {% if logado %}
+    <form method="post" action="{{ url_for('feed.curtir', pid=p.id) }}">
+      <input type="hidden" name="filtro" value="{{ filtro if filtro and filtro != 'recentes' else '' }}">
+      {% if na_pagina %}<input type="hidden" name="voltar" value="post">{% endif %}
+      <button class="acao-post {{ 'curtido' if p.curti }}" aria-pressed="{{ 'true' if p.curti else 'false' }}">{{ icone('coracao') }} {{ p.curtidas }}</button>
+    </form>
+    {% else %}
+    <a class="acao-post" href="{{ url_for('auth.entrar', proximo=request.full_path) }}">{{ icone('coracao') }} {{ p.curtidas }}</a>
+    {% endif %}
+    {% if not na_pagina %}
+    <a class="acao-post" href="{{ url_for('feed.post', pid=p.id) }}#comentarios">{{ icone('balao') }} {{ p.comentarios }}</a>
+    {% endif %}
+    <span class="espaco"></span>
+    {% if p.meu %}
+    <form method="post" action="{{ url_for('feed.apagar', pid=p.id) }}" onsubmit="return confirm('Apagar teu post?')">
+      <button class="acao-post discreta">Apagar</button>
+    </form>
+    {% elif logado %}
+    <details class="denunciar-msg">
+      <summary>Denunciar</summary>
+      <form method="post" action="{{ url_for('feed.denunciar', alvo='post', aid=p.id) }}">
+        <select name="motivo" required>{% for v, r in motivos_denuncia %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
+        <button class="botao mini fantasma" type="submit">Enviar</button>
+      </form>
+    </details>
+    {% endif %}
+  </footer>
+</article>

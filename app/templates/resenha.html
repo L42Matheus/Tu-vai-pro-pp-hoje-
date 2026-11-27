@@ -5,10 +5,65 @@
 
 {% block hero %}
   <p class="kicker">{{ icone('balao') }} Resenha do PP</p>
-  <h1>Memes, enquetes <em>e muita resenha</em></h1>
+  <h1>O que tá <em>rolando</em> no PP?</h1>
 {% endblock %}
 
 {% block conteudo %}
+{# ---------------- postar #}
+{% if logado %}
+<section class="cartao compositor" id="postar">
+  <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post">
+    <div class="chips tipos-post so-aberto">
+      {% for id, emoji, nome in tipos %}
+        <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
+      {% endfor %}
+    </div>
+    <textarea name="texto" id="texto-post" maxlength="400" rows="2" required minlength="3" placeholder="O que tá rolando no PP?"></textarea>
+    <div class="post-rodape so-aberto">
+      <small class="muted" id="dica-post">Some sozinho em 4 horas.</small>
+      <small class="muted"><span id="conta">0</span>/400</small>
+    </div>
+    <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
+    <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
+  </form>
+</section>
+{% else %}
+<a class="cartao chamada" href="{{ url_for('auth.entrar', proximo=url_for('main.resenha')) }}">
+  <span class="chip-icone cor-fogo">{{ icone('balao') }}</span>
+  <div class="corpo"><b>Conta pra galera o que tá rolando</b><p class="muted" style="font-size:.88rem">Entra na tua conta pra postar, curtir e comentar. É de graça.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
+
+{# ---------------- filtros #}
+<nav class="filtros" aria-label="Filtrar posts">
+  <a href="{{ url_for('main.resenha') }}" class="{{ 'ativo' if filtro == 'recentes' }}">Recentes</a>
+  <a href="{{ url_for('main.resenha', filtro='curtidos') }}" class="{{ 'ativo' if filtro == 'curtidos' }}">Mais curtidos</a>
+  {% for id, emoji, nome in tipos %}
+  <a href="{{ url_for('main.resenha', filtro=id) }}" class="{{ 'ativo' if filtro == id }}">{{ emoji }} {{ nome }}</a>
+  {% endfor %}
+</nav>
+
+{# ---------------- feed #}
+{% set motivos_denuncia = [('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
+{% for p in posts %}
+  {% include "_post.html" %}
+{% else %}
+<section class="cartao vazio-feed">
+  <p class="emoji-grande">🪗</p>
+  <b>{{ 'Ninguém postou aqui ainda.' if filtro != 'recentes' else 'O feed tá quietinho…' }}</b>
+  <p class="muted">Seja a primeira pessoa a contar o que tá rolando no PP!</p>
+</section>
+{% endfor %}
+
+{# ---------------- oficial #}
+<div class="secao-titulo"><h2>Do Tu vai?</h2></div>
+{% for e in enquetes %}
+<section class="cartao">
+  {% set enquete = e %}{% set pergunta = e.pergunta %}{% set voltar = url_for('main.resenha') %}
+  {% include "_enquete.html" %}
+</section>
+{% endfor %}
 {% for m in memes %}
 <section class="cartao meme" id="meme-{{ m.id }}">
   <p class="kicker">{{ icone('fogo') }} Tu vai? • Meme</p>
@@ -21,20 +76,6 @@
   </div>
 </section>
 {% endfor %}
-
-{% for e in enquetes %}
-<section class="cartao">
-  {% set enquete = e %}{% set pergunta = e.pergunta %}{% set voltar = url_for('main.resenha') %}
-  {% include "_enquete.html" %}
-</section>
-{% endfor %}
-
-<section class="cartao">
-  <h2>{{ icone('estrela') }} Vem aí</h2>
-  <div class="em-breve">
-    {% for t in ['Flagra junino', 'O maior perdido do PP', 'Ranking dos looks', 'Confissões moderadas', 'Bingo junino', 'RG do forrozeiro'] %}<span>{{ t }}</span>{% endfor %}
-  </div>
-</section>
 {% endblock %}
 
 {% block scripts %}
@@ -45,5 +86,21 @@
     catch (e) { b.textContent = 'Não deu'; }
     setTimeout(() => { b.innerHTML = original; }, 1600);
   }));
+  const form = document.getElementById('form-post');
+  if (form) {
+    const dicas = {
+      agora: ['O que tá acontecendo agora no PP?', 'Some sozinho em 4 horas.'],
+      confissao: ['Confessa aí… ninguém vai saber que foi tu.', 'Aparece como anônimo(a) pra galera.'],
+      resenha: ['Solta a resenha!', 'Meme, história engraçada, causo do PP.'],
+      look: ['Descreve o look da noite!', 'Por enquanto só texto. Foto chega em breve.'],
+      achados: ['Perdeu ou achou algo? Diz onde e quando.', 'Não coloca telefone nem documento aqui.'],
+    };
+    const texto = document.getElementById('texto-post'), dica = document.getElementById('dica-post'), conta = document.getElementById('conta');
+    const atualizar = () => { const t = form.tipo.value; if (dicas[t]) { texto.placeholder = dicas[t][0]; dica.textContent = dicas[t][1]; } };
+    form.addEventListener('change', atualizar);
+    const caixa = document.getElementById('postar');
+    texto.addEventListener('focus', () => { caixa.classList.add('aberto'); atualizar(); });
+    texto.addEventListener('input', () => { conta.textContent = texto.value.length; });
+  }
 </script>
 {% endblock %}

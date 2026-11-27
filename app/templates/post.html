@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ p.tipo.nome }} • Resenha do PP{% endblock %}
+{% block appbar %}Resenha do PP{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ p.tipo.emoji }} {{ p.tipo.nome }}</p>
+  <h1>Bora <em>resenhar</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+{% set motivos_denuncia = [('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
+{% set na_pagina = True %}
+{% include "_post.html" %}
+
+<section class="cartao" id="comentarios">
+  <h2>{{ icone('balao') }} Comentários <small>{{ comentarios | length }}</small></h2>
+  {% for c in comentarios %}
+  <div class="comentario">
+    {% if c.foto %}<img class="avatar-post mini" src="{{ c.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<span class="avatar-post mini tom-{{ (c.nome | length) % 5 }}">{{ c.nome[0] | upper }}</span>{% endif %}
+    <div class="corpo">
+      <b>{{ c.nome }}</b> <small class="muted">{{ c.quando }}</small>
+      <p>{{ c.texto }}</p>
+      {% if c.meu %}
+      <form method="post" action="{{ url_for('feed.apagar_comentario', cid=c.id) }}"><button class="acao-post discreta">Apagar</button></form>
+      {% elif logado %}
+      <details class="denunciar-msg"><summary>Denunciar</summary>
+        <form method="post" action="{{ url_for('feed.denunciar', alvo='comentario', aid=c.id) }}">
+          <select name="motivo" required>{% for v, r in motivos_denuncia %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
+          <button class="botao mini fantasma" type="submit">Enviar</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Ninguém comentou ainda. Começa tu!</p>
+  {% endfor %}
+
+  {% if logado %}
+  <form method="post" action="{{ url_for('feed.comentar', pid=p.id) }}" class="campo-msg" style="position:static;margin-top:1rem">
+    <input name="texto" maxlength="300" placeholder="Comenta aí…" autocomplete="off" required>
+    <button class="botao icone" type="submit" aria-label="Comentar">{{ icone('enviar') }}</button>
+  </form>
+  {% else %}
+  <a class="botao secundario cheio" style="margin-top:1rem" href="{{ url_for('auth.entrar', proximo=request.path) }}">Entra pra comentar</a>
+  {% endif %}
+</section>
+{% endblock %}

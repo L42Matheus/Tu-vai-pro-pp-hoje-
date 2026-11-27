@@ -25,7 +25,7 @@
   {% set ep = request.endpoint or '' %}
   {% set bp_ = request.blueprint or '' %}
   {% if ep in ('main.inicio', 'main.meu_sao_joao') or bp_ == 'artes' %}{% set secao = 'inicio' %}
-  {% elif ep == 'main.resenha' %}{% set secao = 'resenha' %}
+  {% elif ep == 'main.resenha' or bp_ == 'feed' %}{% set secao = 'resenha' %}
   {% elif ep in ('main.conexoes', 'main.correio', 'main.meu_par') or bp_ in ('cartas', 'turmas') %}{% set secao = 'conexoes' %}
   {% elif bp_ in ('auth', 'passe') %}{% set secao = 'perfil' %}
   {% else %}{% set secao = 'explorar' %}{% endif %}
