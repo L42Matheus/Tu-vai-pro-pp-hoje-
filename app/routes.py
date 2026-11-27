@@ -8,6 +8,7 @@ from markupsafe import escape
 
 from . import core, data
 from .db import get_db
+from .passe import requer_passe, tem_passe
 
 bp = Blueprint("main", __name__)
 
@@ -19,7 +20,7 @@ MISSOES_POR_ID = {m["id"]: m for m in data.MISSOES}
 # ------------------------------------------------------------------ usuário anônimo
 @bp.before_app_request
 def carregar_usuario():
-    if request.endpoint in (None, "static", "main.saude"):
+    if request.endpoint in (None, "static", "main.saude", "passe.webhook_mp"):
         return
     db = get_db()
     uid = session.get("uid")
@@ -149,7 +150,7 @@ def configurar():
 @bp.get("/meu-sao-joao/cartao.svg")
 def cartao():
     c = _resumo_contador()
-    svg = render_template("cartao.svg", c=c, nome=escape(g.usuario["nome"]))
+    svg = render_template("cartao.svg", c=c, nome=escape(g.usuario["nome"]), passe=tem_passe())
     return Response(svg, mimetype="image/svg+xml")
 
 
@@ -168,6 +169,7 @@ def correio():
 
 
 @bp.post("/correio/enviar")
+@requer_passe
 def enviar_correio():
     perfil = PERFIS_POR_ID.get(request.form.get("perfil_id", type=int))
     mensagem = (request.form.get("mensagem_livre") or "").strip() or (request.form.get("mensagem") or "").strip()
@@ -190,6 +192,9 @@ def responder_correio(correio_id):
     acao = request.form.get("acao")
     if acao not in ("retribuir", "recusar"):
         abort(400)
+    if acao == "retribuir" and not tem_passe():
+        flash("Pra retribuir e descobrir quem te mandou, pega o Passe do PP!")
+        return redirect(url_for("passe.pagina"))
     db = get_db()
     novo = "match" if acao == "retribuir" else "recusado"
     alterou = db.execute(
@@ -214,6 +219,7 @@ def bora_junto():
 
 
 @bp.post("/bora-junto/<int:grupo_id>/entrar")
+@requer_passe
 def entrar_grupo(grupo_id):
     db = get_db()
     if db.execute("SELECT 1 FROM grupos WHERE id = ?", (grupo_id,)).fetchone() is None:
@@ -226,6 +232,7 @@ def entrar_grupo(grupo_id):
 
 
 @bp.post("/bora-junto/criar")
+@requer_passe
 def criar_grupo():
     nome = (request.form.get("nome") or "").strip()[:60]
     descricao = (request.form.get("descricao") or "").strip()[:140]

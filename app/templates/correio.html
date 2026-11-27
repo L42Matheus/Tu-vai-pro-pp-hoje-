@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
 {% block titulo %}Correio elegante • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Correio elegante{% endblock %}
 
 {% block hero %}
   <p class="kicker">{{ icone('carta') }} Correio elegante digital</p>
@@ -17,11 +18,22 @@
   <p class="nota">De alguém que também vai ao PP. A identidade aparece se tu retribuir.</p>
   <div class="acoes">
     <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="recusar"><button class="botao fantasma cheio">Recusar</button></form>
+    {% if tem_passe %}
     <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="retribuir"><button class="botao cheio">{{ icone('coracao') }} Retribuir</button></form>
+    {% else %}
+    <a class="botao cheio" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Ver quem foi</a>
+    {% endif %}
   </div>
 </section>
 {% endfor %}
 
+{% if not tem_passe %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>Manda teu correio com o Passe do PP</b><p>Por R$ {{ preco_passe }} na temporada: manda, responde e descobre quem te mandou.</p></div>
+  {{ icone('seta') }}
+</a>
+{% else %}
 <section class="cartao" id="enviar">
   <h2>{{ icone('enviar') }} Mandar um correio</h2>
   <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario">
@@ -44,6 +56,7 @@
     <button class="botao cheio" type="submit">{{ icone('enviar') }} Enviar correio</button>
   </form>
 </section>
+{% endif %}
 
 <section class="cartao">
   <h2>{{ icone('pessoas') }} Quem vai pro PP <small>perfis fictícios</small></h2>
@@ -55,7 +68,7 @@
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
       <p class="bio">{{ p.bio }}</p>
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para=p.id) }}#enviar" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para=p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% endfor %}
 </section>

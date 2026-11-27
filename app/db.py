@@ -55,6 +55,24 @@ CREATE TABLE IF NOT EXISTS votos (
     opcao INTEGER NOT NULL,
     PRIMARY KEY (user_id, enquete_id)
 );
+CREATE TABLE IF NOT EXISTS pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    produto TEXT NOT NULL,
+    valor_centavos INTEGER NOT NULL,
+    provedor TEXT NOT NULL,
+    externo_id TEXT,
+    email TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendente'
+        CHECK (status IN ('pendente', 'aprovado', 'cancelado', 'expirado')),
+    pix_copia_cola TEXT,
+    qr_base64 TEXT,
+    expira_em TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    aprovado_em TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_pagamentos_user ON pagamentos(user_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_pagamentos_externo ON pagamentos(provedor, externo_id);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,

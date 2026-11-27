@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Passe do PP • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Passe do PP{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('estrela') }} Passe do PP</p>
+  <h1>A temporada inteira por <em>R$ {{ preco_passe }}</em></h1>
+  <p class="lead">Contador, resenha e guia seguem grátis. O Passe libera a parte de conhecer gente.</p>
+{% endblock %}
+
+{% block conteudo %}
+{% if tem_passe %}
+<section class="cartao passe-cartao">
+  <p class="kicker">{{ icone('check') }} Passe ativo</p>
+  <h2 style="color:#fff">Tu já tem o Passe do PP!</h2>
+  <p class="passe-sub">Vale para {{ passe.validade }}. Aproveita: correio, Meu par e Bora junto tão liberados.</p>
+  <div class="acoes">
+    <a class="botao milho" href="{{ url_for('main.correio') }}">{{ icone('carta') }} Mandar um correio</a>
+  </div>
+</section>
+{% else %}
+<section class="cartao passe-cartao">
+  <div class="passe-preco">
+    <span class="kicker" style="color:var(--milho)">Passe do PP • 2027</span>
+    <p><small>R$</small><strong>{{ preco_passe }}</strong></p>
+    <span class="passe-sub">pagamento único • {{ passe.validade }}</span>
+  </div>
+  <ul class="beneficios">
+    {% for ic, titulo, texto in passe.beneficios %}
+    <li><span class="chip-icone cor-milho">{{ icone(ic) }}</span><div><b>{{ titulo }}</b><small>{{ texto }}</small></div></li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if pendente %}
+<a class="cartao chamada" href="{{ url_for('passe.pagamento', pag_id=pendente.id) }}">
+  <span class="chip-icone cor-mato">{{ icone('relogio') }}</span>
+  <div class="corpo"><b>Tu tem um Pix esperando pagamento</b><p class="muted" style="font-size:.88rem">Abre pra copiar o código de novo.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
+
+<section class="cartao">
+  <h2>{{ icone('ticket') }} Pagar com Pix</h2>
+  {% if pagamento_demo %}
+  <p class="demo-aviso">{{ icone('info') }} <span><b>Modo demonstração.</b> Nenhum valor é cobrado: o Pix gerado é fictício e tu aprova com um botão.</span></p>
+  {% endif %}
+  <form method="post" action="{{ url_for('passe.comprar') }}" class="formulario">
+    <label class="campo">Teu e-mail (pro comprovante)
+      <input type="email" name="email" required maxlength="120" autocomplete="email" placeholder="voce@email.com">
+    </label>
+    <label class="aceite">
+      <input type="checkbox" name="aceite" value="sim" required>
+      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }},00</b>, vale para {{ passe.validade }}, fica ligado a este aparelho até o login chegar, e que posso pedir o dinheiro de volta em até 7 dias.</span>
+    </label>
+    <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix de R$ {{ preco_passe }},00</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>{{ icone('info') }} O que continua grátis</h2>
+  <div class="em-breve">
+    {% for t in ['Contador Meu São João', 'Arte pro story', 'Resenha e enquetes', 'Passaporte junino', 'Bora, guia!', 'Receber correios'] %}<span>{{ t }}</span>{% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

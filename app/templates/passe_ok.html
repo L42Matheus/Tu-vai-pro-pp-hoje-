@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Passe ativo • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Passe do PP{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('check') }} Pagamento confirmado</p>
+  <h1>Bem-vindo(a) ao <em>Passe do PP!</em></h1>
+  <p class="lead">Tá tudo liberado até o fim da temporada. Agora é só aproveitar.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="grade">
+  <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Descobre quem te mandou</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Quem combina contigo</small></a>
+  <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Entra numa turma</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_sao_joao') }}"><span class="chip-icone cor-milho">{{ icone('estrela') }}</span><b>Teu selo</b><small>Já aparece no story</small></a>
+</section>
+<p class="rodape">Arrependeu? Tu tem 7 dias pra pedir o reembolso.</p>
+{% endblock %}

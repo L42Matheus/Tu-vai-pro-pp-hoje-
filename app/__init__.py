@@ -1,10 +1,11 @@
-"""Tu vai pro PP hoje? — app do São João de Campina Grande (versão 0.1)."""
+"""Tu vai pro PP hoje? — app do São João de Campina Grande."""
 import os
 from datetime import timedelta
 
 from flask import Flask
+from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import db
+from . import db, pagamentos
 
 
 def create_app(config: dict = None) -> Flask:
@@ -12,17 +13,28 @@ def create_app(config: dict = None) -> Flask:
     os.makedirs(app.instance_path, exist_ok=True)
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-troque-em-producao"),
-        # No Railway, aponte DATABASE_PATH para um volume (ex.: /data/tuvai.sqlite3)
+        # No Railway, DATABASE_PATH aponta para o volume (/data/tuvai.sqlite3)
         DATABASE=os.environ.get("DATABASE_PATH") or os.path.join(app.instance_path, "tuvai.sqlite3"),
         PERMANENT_SESSION_LIFETIME=timedelta(days=400),
+        # Sem token, o Passe roda em modo demonstração (nada é cobrado)
+        MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=bool(os.environ.get("RAILWAY_ENVIRONMENT")),
+        PREFERRED_URL_SCHEME="https" if os.environ.get("RAILWAY_ENVIRONMENT") else "http",
     )
     if config:
         app.config.update(config)
+
+    # Railway fica atrás de um proxy: usa o host/esquema reais nas URLs externas
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+    app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
 
     app.teardown_appcontext(db.close_db)
     with app.app_context():
         db.init_db()
 
+    from .passe import bp as passe_bp
     from .routes import bp
     app.register_blueprint(bp)
+    app.register_blueprint(passe_bp)
     return app

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Pagar Passe do PP • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Pagamento{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Pagamento via Pix</p>
+  <h1>Falta <em>só o Pix</em></h1>
+  <p class="lead">Abre o app do teu banco, escolhe Pix copia e cola ou lê o QR Code.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao pix" data-status-url="{{ url_for('passe.status_pagamento', pag_id=pag.id) }}" data-ok-url="{{ url_for('passe.pagamento', pag_id=pag.id) }}" data-status="{{ status }}">
+  {% if status == 'pendente' %}
+    <div class="pix-valor"><small>Valor</small><b>R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }}</b></div>
+
+    {% if pag.qr_base64 %}
+      <img class="pix-qr" src="data:image/png;base64,{{ pag.qr_base64 }}" alt="QR Code do Pix" width="220" height="220">
+    {% else %}
+      <div class="pix-qr demo" aria-hidden="true">{{ icone('ticket') }}<span>QR de demonstração</span></div>
+    {% endif %}
+
+    <label class="campo" style="margin-top:1rem">Pix copia e cola
+      <div class="copia-cola">
+        <input id="pix-codigo" readonly value="{{ pag.pix_copia_cola }}">
+        <button class="botao mini" type="button" id="copiar-pix">{{ icone('copiar') }} Copiar</button>
+      </div>
+    </label>
+
+    <p class="pix-espera"><span class="pulso"></span> Esperando a confirmação do pagamento…</p>
+    <p class="nota">O código vale por 30 minutos. Assim que o banco confirmar, essa tela libera teu Passe sozinha.</p>
+
+    {% if pagamento_demo and pag.provedor == 'simulado' %}
+    <form method="post" action="{{ url_for('passe.simular', pag_id=pag.id) }}" style="margin-top:1rem">
+      <p class="demo-aviso">{{ icone('info') }} <span><b>Modo demonstração.</b> Esse Pix é fictício. Aperta abaixo pra simular que o banco confirmou.</span></p>
+      <button class="botao milho cheio" type="submit">Simular pagamento aprovado</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <h2>{{ icone('info') }} Esse Pix {{ 'expirou' if status == 'expirado' else 'foi cancelado' }}</h2>
+    <p class="muted">Sem problema: gera um novo, leva um segundo.</p>
+    <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">Gerar novo Pix</a></div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const caixa = document.querySelector('.pix');
+  document.getElementById('copiar-pix')?.addEventListener('click', async (ev) => {
+    const b = ev.currentTarget, original = b.innerHTML;
+    const campo = document.getElementById('pix-codigo');
+    try { await navigator.clipboard.writeText(campo.value); } catch (e) { campo.select(); document.execCommand('copy'); }
+    b.textContent = 'Copiado!'; setTimeout(() => { b.innerHTML = original; }, 1800);
+  });
+  if (caixa.dataset.status === 'pendente') {
+    const checar = async () => {
+      try {
+        const r = await fetch(caixa.dataset.statusUrl, { headers: { 'Accept': 'application/json' } });
+        const j = await r.json();
+        if (j.status !== 'pendente') { location.href = caixa.dataset.okUrl; return; }
+      } catch (e) { /* tenta de novo */ }
+      setTimeout(checar, 4000);
+    };
+    setTimeout(checar, 4000);
+  }
+</script>
+{% endblock %}

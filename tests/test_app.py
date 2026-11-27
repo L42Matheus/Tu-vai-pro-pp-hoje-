@@ -9,6 +9,15 @@ def client(tmp_path):
     return app.test_client()
 
 
+def comprar_passe(client):
+    """Compra o Passe no modo demonstração e aprova o Pix simulado."""
+    r = client.post("/passe/comprar", data={"email": "teste@exemplo.com", "aceite": "sim"})
+    assert r.status_code == 302 and "/passe/pagamento/" in r.headers["Location"]
+    pag_id = int(r.headers["Location"].rstrip("/").split("/")[-1])
+    client.post(f"/passe/pagamento/{pag_id}/simular")
+    return pag_id
+
+
 # ---------------------------------------------------------------- regras
 def test_titulos():
     assert core.titulo(0, 30) is None
@@ -85,6 +94,7 @@ def test_cartao_escapa_nome(client):
 
 def test_correio_match_e_resposta(client):
     client.get("/")
+    comprar_passe(client)
     r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}, follow_redirects=True)
     assert "Deu match com Mariana" in r.get_data(as_text=True)
     r = client.post("/correio/enviar", data={"perfil_id": "2", "mensagem": "Oi"}, follow_redirects=True)
@@ -103,6 +113,7 @@ def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
 
 
 def test_grupos_entrar_sair_criar(client):
+    comprar_passe(client)
     html = client.get("/bora-junto").get_data(as_text=True)
     assert "Turistas de Recife" in html
     client.post("/bora-junto/1/entrar")

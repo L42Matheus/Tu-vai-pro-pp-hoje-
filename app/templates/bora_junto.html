@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
 {% block titulo %}Bora junto? • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Bora junto?{% endblock %}
 
 {% block hero %}
   <p class="kicker">{{ icone('pessoas') }} Bora junto?</p>
@@ -23,13 +24,21 @@
   <form method="post" action="{{ url_for('main.entrar_grupo', grupo_id=gr.id) }}">
     {% if gr.sou_membro %}
       <button class="botao fantasma mini">Sair</button>
-    {% else %}
+    {% elif tem_passe %}
       <button class="botao mini">Entrar</button>
     {% endif %}
   </form>
+  {% if not gr.sou_membro and not tem_passe %}<a class="botao mini" href="{{ url_for('passe.pagina') }}">Entrar</a>{% endif %}
 </section>
 {% endfor %}
 
+{% if not tem_passe %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>Entra e cria turmas com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada inteira, sem mensalidade.</p></div>
+  {{ icone('seta') }}
+</a>
+{% else %}
 <section class="cartao">
   <h2>{{ icone('mais') }} Criar uma turma</h2>
   <form method="post" action="{{ url_for('main.criar_grupo') }}" class="formulario">
@@ -39,4 +48,5 @@
   </form>
   <p class="nota">{{ icone('info') }} Os grupos iniciais são demonstrativos; mensagens nos grupos chegam na versão 0.3.</p>
 </section>
+{% endif %}
 {% endblock %}

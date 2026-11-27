@@ -45,6 +45,7 @@
     <text x="540" y="1330" font-size="54" font-weight="800" fill="#160f33">{{ c.titulo }}</text>
     {% endif %}
     <text x="540" y="1500" font-size="64" font-weight="800">{{ nome }}</text>
+    {% if passe %}<text x="540" y="1580" font-size="36" font-weight="700" fill="#ffc73a" letter-spacing="4">★ FORROZEIRO DO PASSE ★</text>{% endif %}
     <text x="540" y="1790" font-size="34" fill="#ffc73a">Espaço para patrocinador da temporada</text>
     <text x="540" y="1850" font-size="30" fill-opacity=".7">Quem vai, vai junto • Campina Grande – PB</text>
   </g>
