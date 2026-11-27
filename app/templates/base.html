@@ -4,14 +4,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#160f33">
+  <meta name="theme-color" content="#fbf5ec">
   <meta name="color-scheme" content="light">
   <meta name="description" content="Tu vai pro PP hoje? O app do São João de Campina Grande: contador de presença, correio elegante, grupos, passaporte junino e mais.">
   <!-- instalar na tela inicial (iOS e Android) -->
   <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Tu vai?">
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icones/icone-180.png') }}">
   <link rel="icon" type="image/png" sizes="192x192" href="{{ url_for('static', filename='icones/icone-192.png') }}">
@@ -55,11 +55,8 @@
   </header>
 
   {% block topo %}
-  <div class="topo">
-    <div class="bandeirinhas" aria-hidden="true"></div>
-    <div class="bandeirinhas baixo" aria-hidden="true"></div>
-    <div class="hero">{% block hero %}{% endblock %}</div>
-  </div>
+  <div class="bandeirinhas faixa" aria-hidden="true"></div>
+  <div class="cabecalho">{% block hero %}{% endblock %}</div>
   {% endblock %}
 
   <main class="conteudo">

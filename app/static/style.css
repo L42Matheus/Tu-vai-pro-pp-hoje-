@@ -669,3 +669,32 @@ body.home .conteudo { margin-top: 1rem; gap: 1.1rem; }
 
 /* abas: ícones novos com o mesmo tamanho */
 .menu a .icone-tab .ic { width: 23px; height: 23px; }
+
+/* =====================================================================
+   Estilo claro em todas as telas (padrão do mockup)
+   ===================================================================== */
+html { background: var(--papel); }
+.appbar { background: rgba(251, 245, 236, .92); color: var(--tinta); border-bottom: 1px solid rgba(31,22,51,.06); }
+.appbar-titulo, .appbar .voltar, .acao-topo { color: var(--tinta); }
+.appbar-titulo .ic { color: var(--brasa); }
+.appbar-sub { color: var(--tinta-2); }
+.appbar .voltar:active, .acao-topo:active { background: rgba(31,22,51,.06); }
+.acao-topo .ponto { border-color: var(--papel); }
+.avatar-topo { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--linha); }
+.avatar-topo.com-passe { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--milho); }
+
+.bandeirinhas.faixa { background-color: transparent; height: 30px; background-size: 120px 30px; }
+
+/* cabeçalho das telas: título e subtítulo sobre o fundo claro */
+.cabecalho { max-width: 560px; margin: 0 auto; padding: .7rem 1.25rem 0; }
+.cabecalho:empty { display: none; }
+.cabecalho h1 { font-size: clamp(1.55rem, 6.5vw, 2rem); font-weight: 800; color: var(--tinta); overflow-wrap: anywhere; }
+.cabecalho h1 em { font-style: normal; color: var(--brasa); }
+.cabecalho .lead { color: var(--tinta-2); margin-top: .4rem; font-size: .95rem; }
+.cabecalho .kicker { color: var(--brasa); }
+.cabecalho .turma-meta.claro { color: var(--tinta-2); }
+.cabecalho .foto-perfil { box-shadow: 0 0 0 3px #fff, 0 6px 16px -8px rgba(31,22,51,.4); }
+.cabecalho .perfil-topo h1 { font-size: 1.6rem; }
+.cabecalho .selo-passe { color: var(--noite); }
+.conteudo { margin-top: 1rem; }
+.painel-escuro { background: linear-gradient(155deg, #8a4630, #6e3424); box-shadow: 0 14px 30px -14px rgba(110,52,36,.7); }
