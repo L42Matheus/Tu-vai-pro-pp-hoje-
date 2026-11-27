@@ -161,6 +161,9 @@ COLUNAS_NOVAS = {
     "usuarios": [
         ("email", "TEXT"), ("foto", "TEXT"), ("cidade", "TEXT"), ("bio", "TEXT"),
         ("nascimento", "TEXT"), ("logado_em", "TEXT"),
+        # RG Junino (brincadeira)
+        ("apelido", "TEXT"), ("tipo_forrozeiro", "TEXT"), ("danca", "TEXT"),
+        ("comida", "TEXT"), ("artista", "TEXT"),
     ],
     "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT")],
 }
@@ -178,6 +181,10 @@ def init_db():
     db = get_db()
     db.executescript(SCHEMA)
     migrar(db)
+    # renomeações de turmas iniciais em bancos que já existem
+    db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
+                  descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'
+                  WHERE nome = 'Turistas de Recife' AND criador IS NULL""")
     if db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0] == 0:
         db.executemany(
             "INSERT INTO grupos (nome, descricao, base_participantes, patrocinado) VALUES (?, ?, ?, ?)",

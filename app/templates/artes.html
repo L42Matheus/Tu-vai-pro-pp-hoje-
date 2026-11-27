@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ 'RG Junino' if tipo == 'rg' else 'Story do Meu São João' }} • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}{{ 'RG Junino' if tipo == 'rg' else 'Arte pro story' }}{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('imagem') }} Artes pro story</p>
+  <h1>{% if tipo == 'rg' %}Tira teu <em>RG Junino</em>{% else %}Mostra teu <em>São João</em>{% endif %}</h1>
+  <p class="lead">Escolhe uma foto, confere a prévia e posta no Instagram.</p>
+{% endblock %}
+
+{% block conteudo %}
+<nav class="segmentos" aria-label="Tipo de arte">
+  <a href="{{ url_for('artes.pagina', tipo='contador') }}" class="{{ 'ativo' if tipo == 'contador' }}">{{ icone('calendario') }} Meu contador</a>
+  <a href="{{ url_for('artes.pagina', tipo='rg') }}" class="{{ 'ativo' if tipo == 'rg' }}">{{ icone('ticket') }} RG Junino</a>
+</nav>
+
+<section class="cartao">
+  <div class="previa-story"><canvas id="arte" width="1080" height="1920" aria-label="Prévia da arte"></canvas></div>
+  <div class="acoes">
+    <label class="botao secundario">{{ icone('imagem') }} Escolher foto<input type="file" id="foto" accept="image/*" hidden></label>
+    {% if tem_foto_perfil %}<button class="botao secundario" type="button" id="foto-perfil">Usar foto da conta</button>{% endif %}
+  </div>
+  <div class="acoes">
+    <button class="botao cheio" type="button" id="compartilhar">{{ icone('compartilhar') }} Compartilhar no story</button>
+  </div>
+  <p class="nota">{{ icone('info') }} A foto fica só no teu celular: a arte é montada aqui mesmo, nada é enviado.</p>
+</section>
+
+{% if tipo == 'rg' %}
+<section class="cartao" id="dados-rg">
+  <h2>{{ icone('pessoas') }} Dados do RG</h2>
+  <form method="post" action="{{ url_for('artes.salvar_rg') }}" class="formulario">
+    <div class="linha-2">
+      <label class="campo">Nome <input name="nome" maxlength="30" value="{{ dados.nome }}" required></label>
+      <label class="campo">Apelido junino <input name="apelido" maxlength="30" value="{{ dados.apelido }}" placeholder="Zé do Xote"></label>
+    </div>
+    <label class="campo">Naturalidade <input name="cidade" maxlength="40" value="{{ dados.cidade }}" placeholder="Campina Grande – PB"></label>
+    <label class="campo">Tipo de forrozeiro
+      <select name="tipo"><option value="">Escolhe</option>{% for t in tipos %}<option {{ 'selected' if dados.tipo == t }}>{{ t }}</option>{% endfor %}</select>
+    </label>
+    <div class="linha-2">
+      <label class="campo">Dança preferida
+        <select name="danca"><option value="">Escolhe</option>{% for t in dancas %}<option {{ 'selected' if dados.danca == t }}>{{ t }}</option>{% endfor %}</select>
+      </label>
+      <label class="campo">Comida do coração <input name="comida" maxlength="40" value="{{ dados.comida }}" placeholder="Pamonha"></label>
+    </div>
+    <label class="campo">Artista do coração <input name="artista" maxlength="40" value="{{ dados.artista }}" placeholder="Quem tu não perde no PP"></label>
+    <button class="botao cheio" type="submit">Salvar e atualizar o RG</button>
+  </form>
+  <p class="nota">Documento de brincadeira, sem valor legal. Teu número de registro é {{ dados.rg }}.</p>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='artes.js') }}"></script>
+<script>
+(async () => {
+  const dados = {{ dados | tojson }};
+  const tipo = {{ tipo | tojson }};
+  const canvas = document.getElementById('arte');
+  const desenhar = tipo === 'rg' ? TuVaiArtes.desenharRG : TuVaiArtes.desenharContador;
+  let foto = null;
+
+  await TuVaiArtes.carregarFontes();
+  const redesenhar = () => desenhar(canvas, dados, foto);
+  redesenhar();
+
+  function carregarImagem(src) {
+    return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; });
+  }
+
+  document.getElementById('foto').addEventListener('change', async (ev) => {
+    const arquivo = ev.target.files[0]; if (!arquivo) return;
+    const url = URL.createObjectURL(arquivo);
+    try { foto = await carregarImagem(url); redesenhar(); } catch (e) { alert('Não deu pra abrir essa foto.'); }
+  });
+  document.getElementById('foto-perfil')?.addEventListener('click', async () => {
+    try { foto = await carregarImagem({{ url_for('artes.foto_perfil') | tojson }}); redesenhar(); }
+    catch (e) { alert('Não deu pra carregar a foto da conta.'); }
+  });
+
+  document.getElementById('compartilhar').addEventListener('click', () => {
+    canvas.toBlob(async (blob) => {
+      const nome = tipo === 'rg' ? 'rg-junino.png' : 'meu-sao-joao.png';
+      const arquivo = new File([blob], nome, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
+        try { await navigator.share({ files: [arquivo], title: 'Tu vai pro PP hoje?' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  });
+})();
+</script>
+{% endblock %}

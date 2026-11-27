@@ -175,3 +175,14 @@ def test_migracao_banco_antigo(tmp_path):
     con = sqlite3.connect(caminho)
     cols = {r[1] for r in con.execute("PRAGMA table_info(usuarios)")}
     assert {"email", "foto", "nascimento"} <= cols
+
+
+def test_renomeia_turma_turistas_em_banco_existente(tmp_path):
+    import sqlite3
+    caminho = str(tmp_path / "t.sqlite3")
+    create_app({"TESTING": True, "DATABASE": caminho, "SECRET_KEY": "t"})
+    con = sqlite3.connect(caminho)
+    con.execute("UPDATE grupos SET nome = 'Turistas de Recife' WHERE id = 1"); con.commit(); con.close()
+    create_app({"TESTING": True, "DATABASE": caminho, "SECRET_KEY": "t"})
+    con = sqlite3.connect(caminho)
+    assert con.execute("SELECT nome FROM grupos WHERE id = 1").fetchone()[0] == "Turistando no PP"

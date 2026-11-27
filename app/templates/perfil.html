@@ -32,6 +32,12 @@
   {{ icone('seta') }}
 </a>
 
+<a class="cartao chamada" href="{{ url_for('artes.pagina', tipo='rg') }}">
+  <span class="chip-icone cor-fogo">{{ icone('ticket') }}</span>
+  <div class="corpo"><b>Meu RG Junino</b><p class="muted" style="font-size:.88rem">Tua carteirinha de forrozeiro(a) pro story.</p></div>
+  {{ icone('seta') }}
+</a>
+
 <section class="cartao" id="dados">
   <h2>{{ icone('pessoas') }} Como eu apareço</h2>
   <form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario">

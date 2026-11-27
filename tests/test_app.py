@@ -122,7 +122,7 @@ def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
 def test_grupos_entrar_sair_criar(client):
     comprar_passe(client)
     html = client.get("/bora-junto").get_data(as_text=True)
-    assert "Turistas de Recife" in html and "Seja o primeiro" in html
+    assert "Turistando no PP" in html and "Seja o primeiro" in html
     r = client.post("/bora-junto/1/entrar")
     assert r.headers["Location"].endswith("/bora-junto/1")
     assert "1 pessoa" in client.get("/bora-junto").get_data(as_text=True)

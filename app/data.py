@@ -58,7 +58,7 @@ CORREIO_BOAS_VINDAS = {"perfil_id": 3, "mensagem": MENSAGENS_PRONTAS[0]}
 
 # ---------------------------------------------------------------- Bora junto?
 GRUPOS_INICIAIS = [
-    ("Turistas de Recife", "Primeira vez no São João de Campina", 12, 0),
+    ("Turistando no PP", "Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!", 12, 0),
     ("Galera do forró raiz", "Bora dançar até amanhecer", 24, 0),
     ("Solteiros no PP", "Amizades, resenhas e novas conexões", 38, 0),
     ("Rota gastronômica", "Conhecendo as comidas típicas", 8, 1),
@@ -141,3 +141,11 @@ SLOTS_GUIA = [
         {"titulo": "Parque do Povo", "descricao": "Curtir a programação da festa.", "custo": 35, "tags": ["forró", "passeio"]},
     ]},
 ]
+
+
+# ---------------------------------------------------------------- RG Junino (brincadeira)
+TIPOS_FORROZEIRO = [
+    "Pé de serra raiz", "Só vou pelos shows", "Vou pela comida", "Dança até o sol nascer",
+    "Turista apaixonado(a)", "Patrimônio do PP", "Perdido(a) no PP",
+]
+DANCAS = ["Xote", "Baião", "Arrasta-pé", "Forró pé de serra", "Quadrilha", "Só balanço o pé"]

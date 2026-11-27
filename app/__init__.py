@@ -37,6 +37,7 @@ def create_app(config: dict = None) -> Flask:
     with app.app_context():
         db.init_db()
 
+    from .artes import bp as artes_bp
     from .cartas import bp as cartas_bp
     from .passe import bp as passe_bp
     from .turmas import bp as turmas_bp
@@ -46,4 +47,5 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(auth.bp)
     app.register_blueprint(cartas_bp)
     app.register_blueprint(turmas_bp)
+    app.register_blueprint(artes_bp)
     return app
