@@ -12,24 +12,24 @@
   </header>
   <p class="post-texto">{{ p.texto }}</p>
   <footer class="post-acoes">
-    {% if logado %}
+    {% if liberado or na_pagina %}
     <form method="post" action="{{ url_for('feed.curtir', pid=p.id) }}">
       <input type="hidden" name="filtro" value="{{ filtro if filtro and filtro != 'recentes' else '' }}">
       {% if na_pagina %}<input type="hidden" name="voltar" value="post">{% endif %}
       <button class="acao-post {{ 'curtido' if p.curti }}" aria-pressed="{{ 'true' if p.curti else 'false' }}">{{ icone('coracao') }} {{ p.curtidas }}</button>
     </form>
     {% else %}
-    <a class="acao-post" href="{{ url_for('auth.entrar', proximo=request.full_path) }}">{{ icone('coracao') }} {{ p.curtidas }}</a>
+    <a class="acao-post" href="{{ url_for('passe.pagina') }}">{{ icone('coracao') }} {{ p.curtidas }}</a>
     {% endif %}
     {% if not na_pagina %}
-    <a class="acao-post" href="{{ url_for('feed.post', pid=p.id) }}#comentarios">{{ icone('balao') }} {{ p.comentarios }}</a>
+    <a class="acao-post" href="{{ url_for('feed.post', pid=p.id) ~ '#comentarios' if liberado else url_for('passe.pagina') }}">{{ icone('balao') }} {{ p.comentarios }}</a>
     {% endif %}
     <span class="espaco"></span>
     {% if p.meu %}
     <form method="post" action="{{ url_for('feed.apagar', pid=p.id) }}" onsubmit="return confirm('Apagar teu post?')">
       <button class="acao-post discreta">Apagar</button>
     </form>
-    {% elif logado %}
+    {% elif liberado or na_pagina %}
     <details class="denunciar-msg">
       <summary>Denunciar</summary>
       <form method="post" action="{{ url_for('feed.denunciar', alvo='post', aid=p.id) }}">

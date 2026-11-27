@@ -12,9 +12,9 @@ def app(tmp_path):
     return create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
 
 
-def conta(app, nome, email):
-    """Conta logada sem Passe (postar é de graça)."""
-    return pessoa(app, nome, email, passe=False)
+def conta(app, nome, email, passe=True):
+    """Conta logada, 18+ e (por padrão) com Passe: o feed é do Passe."""
+    return pessoa(app, nome, email, passe=passe)
 
 
 def html(c, url="/resenha"):
@@ -29,14 +29,31 @@ def ids_posts(pagina):
     return [int(x) for x in re.findall(r'id="post-(\d+)"', pagina)]
 
 
-def test_visitante_ve_mas_nao_posta(app):
+def test_sem_passe_ve_so_previa(app):
     ana = conta(app, "Ana", "ana@e.com")
-    postar(ana, texto="Fila enorme no milho")
+    for n in range(5):
+        postar(ana, texto=f"post numero {n} do PP")
+    sem = conta(app, "Sem", "sem@e.com", passe=False)
     anon = app.test_client()
-    pagina = html(anon)
-    assert "Fila enorme no milho" in pagina and "Entra na tua conta pra postar" in pagina
-    assert 'id="form-post"' not in pagina
-    assert "/entrar" in anon.post("/resenha/postar", data={"tipo": "resenha", "texto": "oi oi"}).headers["Location"]
+    for c in (sem, anon):
+        pagina = html(c)
+        assert len(ids_posts(pagina)) == 1
+        assert "Tem mais 4 posts rolando no PP" in pagina
+        assert 'id="form-post"' in pagina and "é do Passe do PP" in pagina  # vê a tela, mas não posta
+    # não posta, não curte, não comenta, não abre a página do post
+    assert sem.post("/resenha/postar", data={"tipo": "resenha", "texto": "oi oi oi"}).headers["Location"].endswith("/passe")
+    pid = ids_posts(html(sem))[0]
+    assert sem.post(f"/resenha/post/{pid}/curtir").headers["Location"].endswith("/passe")
+    assert sem.post(f"/resenha/post/{pid}/comentar", data={"texto": "x"}).headers["Location"].endswith("/passe")
+    assert sem.get(f"/resenha/post/{pid}").headers["Location"].endswith("/passe")
+    assert "/entrar" in anon.get(f"/resenha/post/{pid}").headers["Location"]
+    # com Passe vê tudo
+    assert len(ids_posts(html(ana))) == 5 and "Tem mais" not in html(ana)
+
+
+def test_enquetes_e_memes_oficiais_seguem_gratis(app):
+    pagina = html(app.test_client())
+    assert "Do Tu vai?" in pagina and "Tu vai pro PP hoje?" in pagina and "Tu vai? • Meme" in pagina
 
 
 def test_postar_curtir_comentar(app):

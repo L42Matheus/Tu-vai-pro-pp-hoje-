@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from .auth import requer_login
+from .auth import esta_logado, requer_login, requer_social
 from .cartas import MOTIVOS, bloqueados, suspensos
 from .db import get_db
 
@@ -33,6 +33,7 @@ POSTS_POR_HORA = 5
 COMENTARIOS_POR_HORA = 30
 DENUNCIAS_PARA_OCULTAR = 3
 MAXIMO_FEED = 60
+PREVIA = 1  # quem não tem Passe vê só o primeiro post
 
 
 def _agora_utc() -> datetime:
@@ -123,7 +124,7 @@ def _post_visivel(pid: int):
 
 # ------------------------------------------------------------------ postar
 @bp.post("/resenha/postar")
-@requer_login
+@requer_social
 def postar():
     tipo = request.form.get("tipo")
     texto = (request.form.get("texto") or "").strip()
@@ -160,7 +161,7 @@ def apagar(pid):
 
 
 @bp.post("/resenha/post/<int:pid>/curtir")
-@requer_login
+@requer_social
 def curtir(pid):
     _post_visivel(pid)
     db = get_db()
@@ -174,8 +175,18 @@ def curtir(pid):
 
 
 # ------------------------------------------------------------------ post e comentários
+def feed_liberado() -> bool:
+    """O feed completo (e cada post com comentários) é do Passe."""
+    from .passe import tem_passe
+    return esta_logado() and tem_passe()
+
+
 @bp.get("/resenha/post/<int:pid>")
 def post(pid):
+    if not feed_liberado():
+        flash("Os comentários e o feed completo são do Passe do PP.")
+        return redirect(url_for("passe.pagina") if esta_logado()
+                        else url_for("auth.entrar", proximo=url_for("passe.pagina")))
     row = _post_visivel(pid)
     fora = _escondidos()
     coms = get_db().execute(
@@ -188,7 +199,7 @@ def post(pid):
 
 
 @bp.post("/resenha/post/<int:pid>/comentar")
-@requer_login
+@requer_social
 def comentar(pid):
     _post_visivel(pid)
     texto = (request.form.get("texto") or "").strip()[:LIMITE_COMENTARIO]

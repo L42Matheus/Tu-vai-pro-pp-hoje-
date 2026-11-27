@@ -10,7 +10,6 @@
 
 {% block conteudo %}
 {# ---------------- postar #}
-{% if logado %}
 <section class="cartao compositor" id="postar">
   <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post">
     <div class="chips tipos-post so-aberto">
@@ -24,16 +23,10 @@
       <small class="muted"><span id="conta">0</span>/400</small>
     </div>
     <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
+    {% if not liberado %}<p class="aviso-passe so-aberto">{{ icone('estrela') }} Postar, curtir e comentar é do Passe do PP (R$ {{ preco_passe }} na temporada).</p>{% endif %}
     <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
   </form>
 </section>
-{% else %}
-<a class="cartao chamada" href="{{ url_for('auth.entrar', proximo=url_for('main.resenha')) }}">
-  <span class="chip-icone cor-fogo">{{ icone('balao') }}</span>
-  <div class="corpo"><b>Conta pra galera o que tá rolando</b><p class="muted" style="font-size:.88rem">Entra na tua conta pra postar, curtir e comentar. É de graça.</p></div>
-  {{ icone('seta') }}
-</a>
-{% endif %}
 
 {# ---------------- filtros #}
 <nav class="filtros" aria-label="Filtrar posts">
@@ -48,6 +41,7 @@
 {% set motivos_denuncia = [('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
 {% for p in posts %}
   {% include "_post.html" %}
+  {% if not liberado and loop.last %}<div class="previa-fim" aria-hidden="true"></div>{% endif %}
 {% else %}
 <section class="cartao vazio-feed">
   <p class="emoji-grande">🪗</p>
@@ -55,6 +49,17 @@
   <p class="muted">Seja a primeira pessoa a contar o que tá rolando no PP!</p>
 </section>
 {% endfor %}
+
+{% if not liberado %}
+<a class="cartao bloqueio feed-bloqueado" href="{{ url_for('passe.pagina') if logado else url_for('auth.entrar', proximo=url_for('passe.pagina')) }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo">
+    <b>{% if restantes %}Tem mais {{ restantes }} post{{ 's' if restantes != 1 }} rolando no PP{% else %}Acompanha tudo que rola no PP{% endif %}</b>
+    <p>Feed completo, comentários, curtir e postar com o Passe do PP: R$ {{ preco_passe }} pela temporada.</p>
+  </div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
 
 {# ---------------- oficial #}
 <div class="secao-titulo"><h2>Do Tu vai?</h2></div>

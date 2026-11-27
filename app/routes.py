@@ -308,8 +308,14 @@ def resenha():
     filtro = request.args.get("filtro", "recentes")
     if filtro not in ("recentes", "curtidos", *feed.TIPOS_POR_ID):
         filtro = "recentes"
-    return render_template("resenha.html", memes=memes, enquetes=enquetes, posts=feed.listar(filtro),
-                           filtro=filtro, tipos=feed.TIPOS, tipo_inicial=request.args.get("tipo", "agora"))
+    posts = feed.listar(filtro)
+    liberado = feed.feed_liberado()
+    restantes = 0 if liberado else max(len(posts) - feed.PREVIA, 0)
+    if not liberado:
+        posts = posts[:feed.PREVIA]
+    return render_template("resenha.html", memes=memes, enquetes=enquetes, posts=posts, liberado=liberado,
+                           restantes=restantes, filtro=filtro, tipos=feed.TIPOS,
+                           tipo_inicial=request.args.get("tipo", "agora"))
 
 
 @bp.post("/resenha/meme/<int:meme_id>/curtir")
