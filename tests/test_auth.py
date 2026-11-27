@@ -72,7 +72,7 @@ def test_login_em_outro_aparelho_junta_tudo(app):
     assert uid(b) == conta
     assert "<strong>2</strong><span>/30</span>" in a.get("/meu-sao-joao").get_data(as_text=True)
     # o correio de boas-vindas não fica duplicado
-    assert b.get("/correio").get_data(as_text=True).count("Chegou um correio elegante!") == 1
+    assert b.get("/correio").get_data(as_text=True).count("assim chega um correio elegante") == 1
 
 
 def test_passe_vale_em_qualquer_aparelho(app):

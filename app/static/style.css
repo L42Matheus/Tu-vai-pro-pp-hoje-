@@ -729,3 +729,6 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 }
 .contador-home .rotulo { color: var(--milho); font-weight: 700; letter-spacing: .02em; }
 .trilho-home { background: rgba(255, 255, 255, .16); }
+
+.carta-recebida.exemplo { background: #fff; background-image: none; border: 1.5px dashed var(--linha); }
+.carta-recebida.exemplo .kicker .ic { width: 1em; height: 1em; }

@@ -75,14 +75,14 @@ def test_badge_conta_pendentes_e_nao_lidas(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     mandar(ana, bia)
-    assert '<b class="badge">2</b>' in html(bia, "/")  # boas-vindas (demo) + carta real
+    assert '<b class="badge">1</b>' in html(bia, "/")  # só a carta real (o exemplo não conta)
     cid = id_carta(bia)
     bia.post(f"/carta/{cid}/responder", data={"acao": "retribuir"})
     ana.post(f"/conversa/{cid}", data={"texto": "oi"})
     ana.post(f"/conversa/{cid}", data={"texto": "tudo bem?"})
-    assert '<b class="badge">3</b>' in html(bia, "/")  # boas-vindas + 2 não lidas
+    assert '<b class="badge">2</b>' in html(bia, "/")  # 2 não lidas
     bia.get(f"/conversa/{cid}")
-    assert '<b class="badge">1</b>' in html(bia, "/")
+    assert '<b class="badge">' not in html(bia, "/")
 
 
 def test_recusa_silenciosa(app):

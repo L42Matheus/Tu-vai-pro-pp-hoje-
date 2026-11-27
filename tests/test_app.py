@@ -99,16 +99,22 @@ def test_cartao_escapa_nome(client):
     assert "<script>" not in svg and "&lt;script&gt;" in svg
 
 
-def test_correio_match_e_resposta(client):
+def test_correio_de_exemplo_e_perfis_ficticios(client):
     client.get("/")
+    pagina = client.get("/correio").get_data(as_text=True)
+    # o exemplo de boas-vindas não vende o Passe nem conta no sino
+    assert "Exemplo • assim chega um correio elegante" in pagina and "Ver quem foi" not in pagina
+    assert '<b class="badge">' not in client.get("/").get_data(as_text=True)
     comprar_passe(client)
-    r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}, follow_redirects=True)
-    assert "Deu match com Mariana" in r.get_data(as_text=True)
-    r = client.post("/correio/enviar", data={"perfil_id": "2", "mensagem": "Oi"}, follow_redirects=True)
-    assert "Agora é esperar" in r.get_data(as_text=True)
-    r = client.post("/correio/1/responder", data={"acao": "retribuir"}, follow_redirects=True)
-    assert "Interesse mútuo" in r.get_data(as_text=True)
-    assert client.post("/correio/1/responder", data={"acao": "retribuir"}).status_code == 404
+    # perfis fictícios não recebem correio, nem com Passe
+    r = client.post("/correio/enviar", data={"destino": "d:1", "mensagem": "Oi"}, follow_redirects=True)
+    assert "não recebem correio" in r.get_data(as_text=True)
+    assert 'value="d:' not in client.get("/correio").get_data(as_text=True)
+    # o exemplo não pode ser "retribuído", só dispensado
+    assert client.post("/correio/1/responder", data={"acao": "retribuir"}).status_code == 400
+    r = client.post("/correio/1/responder", data={"acao": "entendi"}, follow_redirects=True)
+    assert "Quando alguém de verdade" in r.get_data(as_text=True)
+    assert client.post("/correio/1/responder", data={"acao": "entendi"}).status_code == 404
 
 
 def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):

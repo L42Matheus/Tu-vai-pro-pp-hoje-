@@ -35,19 +35,14 @@
 {% endfor %}
 
 {% for r in recebidos if r.status == 'pendente' %}
-<section class="cartao carta-recebida">
-  <span class="carimbo">{{ icone('coracao') }}</span>
-  <p class="kicker" style="color:var(--chita)">Chegou um correio elegante!</p>
+<section class="cartao carta-recebida exemplo">
+  <p class="kicker" style="color:var(--tinta-2)">{{ icone('info') }} Exemplo • assim chega um correio elegante</p>
   <blockquote>“{{ r.mensagem }}”</blockquote>
-  <p class="nota"><span class="tag">demonstração</span> Exemplo de como chega um correio no app.</p>
-  <div class="acoes">
-    <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="recusar"><button class="botao fantasma cheio">Recusar</button></form>
-    {% if tem_passe %}
-    <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="retribuir"><button class="botao cheio">{{ icone('coracao') }} Retribuir</button></form>
-    {% else %}
-    <a class="botao cheio" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Ver quem foi</a>
-    {% endif %}
-  </div>
+  <p class="nota">Quando alguém de verdade te mandar um correio, ele aparece aqui sem o nome. Se tu retribuir, vocês descobrem quem é e podem conversar.</p>
+  <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}" class="acoes">
+    <input type="hidden" name="acao" value="entendi">
+    <button class="botao secundario cheio">Entendi</button>
+  </form>
 </section>
 {% endfor %}
 
@@ -80,16 +75,13 @@
   <h2>{{ icone('enviar') }} Mandar um correio</h2>
   <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario">
     <label class="campo">Pra quem?
-      <select name="destino" required>
-        <option value="">Escolhe uma pessoa</option>
+      <select name="destino" required {{ 'disabled' if not pessoas }}>
+        <option value="">{{ 'Escolhe uma pessoa' if pessoas else 'Ainda ninguém com Passe por aqui' }}</option>
         {% if pessoas %}
         <optgroup label="Quem vai pro PP">
           {% for p in pessoas %}<option value="u:{{ p.id }}" {{ 'selected' if para == 'u:' ~ p.id }}>{{ p.nome }}, {{ p.idade }}{{ (' • ' ~ p.cidade) if p.cidade }}</option>{% endfor %}
         </optgroup>
         {% endif %}
-        <optgroup label="Perfis de demonstração">
-          {% for p in perfis %}<option value="d:{{ p.id }}" {{ 'selected' if para == 'd:' ~ p.id }}>{{ p.nome }}, {{ p.idade }} • {{ p.cidade }}</option>{% endfor %}
-        </optgroup>
       </select>
     </label>
     <div class="campo">Escolhe uma cantada
@@ -133,9 +125,9 @@
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
       <p class="bio">{{ p.bio }}</p>
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para='d:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% endfor %}
+  <p class="nota">{{ icone('info') }} Perfis de demonstração mostram como fica a lista. Eles não recebem correio.</p>
 </section>
 
 {# ---------------- histórico #}

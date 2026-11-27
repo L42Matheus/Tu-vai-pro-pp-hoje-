@@ -66,7 +66,6 @@
       <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
       <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para='d:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% endfor %}
 </section>

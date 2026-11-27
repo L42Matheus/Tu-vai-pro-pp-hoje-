@@ -55,10 +55,8 @@ def test_sem_passe_social_bloqueado(client):
     assert r.status_code == 302 and r.headers["Location"].endswith("/passe")
     assert client.post("/bora-junto/1/entrar").headers["Location"].endswith("/passe")
     assert client.post("/bora-junto/criar", data={"nome": "X"}).headers["Location"].endswith("/passe")
-    r = client.post("/correio/1/responder", data={"acao": "retribuir"})
-    assert r.headers["Location"].endswith("/passe")
-    # recusar continua livre
-    assert client.post("/correio/1/responder", data={"acao": "recusar"}).status_code == 302
+    # dispensar o exemplo continua livre
+    assert client.post("/correio/1/responder", data={"acao": "entendi"}).status_code == 302
 
 
 def test_gratis_continua_gratis(client):
@@ -88,8 +86,7 @@ def test_fluxo_demonstracao_libera_social(client):
     client.post(f"/passe/pagamento/{pag}/simular")
     assert client.get(f"/passe/pagamento/{pag}/status").get_json() == {"status": "aprovado"}
     assert "Bem-vindo(a) ao" in client.get(f"/passe/pagamento/{pag}").get_data(as_text=True)
-    r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}, follow_redirects=True)
-    assert "Deu match" in r.get_data(as_text=True)
+    assert "Mandar um correio" in client.get("/correio").get_data(as_text=True)  # social liberado
     # com passe, não gera outra cobrança
     assert client.post("/passe/comprar", data={"aceite": "sim"}).headers["Location"].endswith("/passe")
 

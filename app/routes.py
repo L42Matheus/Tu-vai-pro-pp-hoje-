@@ -44,13 +44,8 @@ def carregar_usuario():
 
 @bp.app_context_processor
 def contexto_global():
-    pendentes = 0
-    if "uid" in g:
-        pendentes = get_db().execute(
-            "SELECT COUNT(*) FROM correios WHERE user_id = ? AND direcao = 'recebido' AND status = 'pendente'",
-            (g.uid,)).fetchone()[0]
-        if esta_logado():
-            pendentes += cartas.contagem_avisos(g.uid)
+    # só conta correios e mensagens de pessoas reais (o exemplo de boas-vindas não entra)
+    pendentes = cartas.contagem_avisos(g.uid) if "uid" in g and esta_logado() else 0
     return {"edicao": data.EDICAO, "correios_pendentes": pendentes}
 
 
@@ -136,13 +131,10 @@ def _quem_vai_hoje() -> list:
 def conexoes():
     logado = esta_logado()
     reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
-    demo_pendentes = get_db().execute(
-        "SELECT COUNT(*) FROM correios WHERE user_id = ? AND direcao = 'recebido' AND status = 'pendente'",
-        (g.uid,)).fetchone()[0]
     turmas = get_db().execute(
         """SELECT gr.id, gr.nome, gr.quando FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
            WHERE m.user_id = ? ORDER BY gr.id DESC""", (g.uid,)).fetchall()
-    return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]) + demo_pendentes,
+    return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]),
                            turmas=turmas, interesses=_meus_interesses())
 
 
@@ -222,42 +214,25 @@ def enviar_correio():
         flash("Era recíproco: deu match! A conversa tá liberada." if resultado == "match"
               else "Correio enviado! Se a pessoa retribuir, vocês podem conversar.")
         return redirect(url_for("main.correio"))
-    try:
-        perfil = PERFIS_POR_ID.get(int(destino[2:]))
-    except ValueError:
-        perfil = None
-    if perfil is None or not mensagem:
-        flash("Escolhe alguém e uma mensagem.")
-        return redirect(url_for("main.correio"))
-    # Simulação: perfis fictícios retribuem de forma determinística
-    status = "match" if perfil["retribui"] else "aguardando"
-    db = get_db()
-    db.execute("INSERT INTO correios (user_id, perfil_id, mensagem, direcao, status) VALUES (?, ?, ?, 'enviado', ?)",
-               (g.uid, perfil["id"], mensagem[:280], status))
-    db.commit()
-    flash(f"Deu match com {perfil['nome']}! Conversa liberada." if status == "match"
-          else f"Correio enviado para {perfil['nome']}. Agora é esperar!")
+    # Perfis de demonstração não recebem correio: ninguém paga pra conversar com perfil fictício.
+    flash("Perfis de demonstração não recebem correio. Escolhe alguém de verdade na lista!")
     return redirect(url_for("main.correio"))
 
 
 @bp.post("/correio/<int:correio_id>/responder")
 def responder_correio(correio_id):
-    acao = request.form.get("acao")
-    if acao not in ("retribuir", "recusar"):
+    """Correio de demonstração: só dá pra dispensar (não existe pessoa por trás)."""
+    if request.form.get("acao") not in ("recusar", "entendi"):
         abort(400)
-    if acao == "retribuir":
-        bloqueio = requer_social(lambda: None)()
-        if bloqueio is not None:
-            return bloqueio
     db = get_db()
-    novo = "match" if acao == "retribuir" else "recusado"
+    novo = "recusado"
     alterou = db.execute(
         "UPDATE correios SET status = ? WHERE id = ? AND user_id = ? AND direcao = 'recebido' AND status = 'pendente'",
         (novo, correio_id, g.uid)).rowcount
     db.commit()
     if not alterou:
         abort(404)
-    flash("Interesse mútuo! A conversa foi liberada." if novo == "match" else "Correio recusado com educação.")
+    flash("Beleza! Quando alguém de verdade te mandar um correio, ele aparece aqui.")
     return redirect(url_for("main.correio"))
 
 
