@@ -23,7 +23,7 @@
 <section class="cartao passe-cartao">
   <div class="passe-preco">
     <span class="kicker" style="color:var(--milho)">Passe do PP • 2027</span>
-    <p><small>R$</small><strong>{{ preco_passe }}</strong></p>
+    <p><small>R$</small><strong>{{ preco_reais }}</strong><small class="centavos">,{{ preco_centavos_str }}</small></p>
     <span class="passe-sub">pagamento único • {{ passe.validade }}</span>
   </div>
   <ul class="beneficios">
@@ -52,9 +52,9 @@
     </label>
     <label class="aceite">
       <input type="checkbox" name="aceite" value="sim" required>
-      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }},00</b>, vale para {{ passe.validade }}, fica ligado a este aparelho até o login chegar, e que posso pedir o dinheiro de volta em até 7 dias.</span>
+      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }}</b>, vale para {{ passe.validade }}, fica ligado a este aparelho até o login chegar, e que posso pedir o dinheiro de volta em até 7 dias.</span>
     </label>
-    <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix de R$ {{ preco_passe }},00</button>
+    <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix de R$ {{ preco_passe }}</button>
   </form>
 </section>
 

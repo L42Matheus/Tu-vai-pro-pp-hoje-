@@ -34,7 +34,7 @@ def requer_passe(view):
     @wraps(view)
     def envolvida(*args, **kwargs):
         if not tem_passe():
-            flash("Essa é do Passe do PP. Por R$ 10 tu libera tudo na temporada!")
+            flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu libera tudo na temporada!")
             return redirect(url_for("passe.pagina"))
         return view(*args, **kwargs)
     return envolvida
@@ -44,7 +44,15 @@ def requer_passe(view):
 def contexto_passe():
     return {"tem_passe": tem_passe() if "uid" in g else False,
             "pagamento_demo": provedor().demonstracao,
-            "preco_passe": data.PASSE["preco_centavos"] // 100}
+            "preco_passe": preco_formatado(),
+            "preco_reais": data.PASSE["preco_centavos"] // 100,
+            "preco_centavos_str": f"{data.PASSE['preco_centavos'] % 100:02d}"}
+
+
+def preco_formatado(centavos: int = None) -> str:
+    """1490 -> '14,90'"""
+    centavos = data.PASSE["preco_centavos"] if centavos is None else centavos
+    return f"{centavos // 100},{centavos % 100:02d}"
 
 
 # ------------------------------------------------------------------ helpers

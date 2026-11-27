@@ -482,6 +482,7 @@ td:last-child { text-align: right; }
 }
 .passe-preco p { font-family: var(--f-titulo); font-weight: 800; line-height: 1; margin: .2rem 0 .3rem; }
 .passe-preco p small { font-size: 1.4rem; vertical-align: top; margin-right: .2rem; color: var(--milho); }
+.passe-preco p small.centavos { font-size: 1.8rem; color: #fff; margin: 0 0 0 .1rem; vertical-align: top; }
 .passe-preco p strong { font-size: 4.2rem; }
 .passe-sub { color: rgba(255,255,255,.75); font-size: .88rem; }
 .beneficios { list-style: none; margin: 1.2rem 0 0; padding: 1.1rem 0 0; display: grid; gap: .85rem; border-top: 1px dashed rgba(255,255,255,.2); }

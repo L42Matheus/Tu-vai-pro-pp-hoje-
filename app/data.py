@@ -7,7 +7,7 @@ TOTAL_DIAS_PADRAO = 30  # duração oficial de 2027 ainda a confirmar
 PASSE = {
     "produto": "passe-2027",
     "nome": "Passe do PP",
-    "preco_centavos": 1000,
+    "preco_centavos": 1490,
     "validade": "toda a temporada do São João 2027",
     "beneficios": [
         ("carta", "Correio elegante liberado", "Manda e responde correios, e descobre quem te mandou."),
