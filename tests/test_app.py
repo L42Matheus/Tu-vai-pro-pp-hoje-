@@ -154,7 +154,7 @@ def test_passaporte_pontos(client):
 
 def test_votar_e_curtir(client):
     r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "0"}, follow_redirects=True)
-    assert "votos simulados" in r.get_data(as_text=True)
+    assert "escolhida" in r.get_data(as_text=True)
     assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
     assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
     client.post("/resenha/meme/1/curtir")
