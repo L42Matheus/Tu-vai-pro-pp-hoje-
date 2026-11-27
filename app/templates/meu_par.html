@@ -25,31 +25,51 @@
 </section>
 
 {% if meus %}
-<section class="cartao">
-  {% if not tem_passe and pares %}
-  <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+{% set total = (reais | length) + (pares | length) %}
+{% if not tem_passe and total %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>{{ pares | length }} pessoa{{ 's' if pares|length != 1 }} combina{{ 'm' if pares|length != 1 }} contigo!</b><p>Libera os nomes e chama pra conversar com o Passe do PP.</p></div>
+  <div class="corpo"><b>{{ total }} pessoa{{ 's' if total != 1 }} combina{{ 'm' if total != 1 }} contigo!</b><p>Libera os nomes e chama pra conversar com o Passe do PP.</p></div>
   {{ icone('seta') }}
 </a>
-  <div style="height:1rem"></div>
-  {% endif %}
-  <h2>{{ icone('estrela') }} Compatíveis contigo <small>{{ pares | length }} pessoa{{ 's' if pares|length != 1 }}</small></h2>
+{% endif %}
+
+<section class="cartao">
+  <h2>{{ icone('estrela') }} Quem vai pro PP e combina contigo <small>{{ reais | length }}</small></h2>
+  {% for p in reais %}
+  <div class="pessoa">
+    {% if tem_passe and p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<div class="avatar av-{{ loop.index % 6 }} {{ 'borrado' if not tem_passe }}">{{ p.nome[0] | upper if tem_passe else '?' }}</div>{% endif %}
+    <div class="corpo">
+      {# sem Passe, o nome real nem vai pro HTML #}
+      <b class="{{ 'borrado' if not tem_passe }}">{{ p.nome if tem_passe else 'Forrozeiro(a)' }}, {{ p.idade }}</b>
+      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+      <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
+      <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
+    </div>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para='u:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio">{{ icone('carta') }}</a>
+  </div>
+  {% else %}
+  <p class="muted">Ainda ninguém de verdade com esses interesses. Quanto mais gente entrar, mais par aparece!</p>
+  {% endfor %}
+</section>
+
+{% if pares %}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Perfis de demonstração</h2>
   {% for p in pares %}
   <div class="pessoa">
-    <div class="avatar av-{{ p.id % 6 }} {{ 'borrado' if not tem_passe }}">{{ p.nome[0] }}</div>
+    <div class="avatar av-{{ p.id % 6 }}">{{ p.nome[0] }}</div>
     <div class="corpo">
-      <b class="{{ 'borrado' if not tem_passe }}">{{ p.nome }}, {{ p.idade }}</b>
+      <b>{{ p.nome }}, {{ p.idade }}</b> <span class="tag">demonstração</span>
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
       <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
       <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para=p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para='d:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
-  {% else %}
-  <p class="muted">Ninguém com esses interesses ainda. Tenta marcar outros!</p>
   {% endfor %}
-  <p class="nota">{{ icone('info') }} Perfis fictícios para demonstração.</p>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

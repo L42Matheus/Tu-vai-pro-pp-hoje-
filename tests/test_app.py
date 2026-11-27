@@ -122,13 +122,14 @@ def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
 def test_grupos_entrar_sair_criar(client):
     comprar_passe(client)
     html = client.get("/bora-junto").get_data(as_text=True)
-    assert "Turistas de Recife" in html
-    client.post("/bora-junto/1/entrar")
-    assert "13 participantes" in client.get("/bora-junto").get_data(as_text=True)
-    client.post("/bora-junto/1/entrar")
-    assert "12 participantes" in client.get("/bora-junto").get_data(as_text=True)
-    r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal"}, follow_redirects=True)
-    assert "Turma de Natal" in r.get_data(as_text=True)
+    assert "Turistas de Recife" in html and "Seja o primeiro" in html
+    r = client.post("/bora-junto/1/entrar")
+    assert r.headers["Location"].endswith("/bora-junto/1")
+    assert "1 pessoa" in client.get("/bora-junto").get_data(as_text=True)
+    client.post("/bora-junto/1/entrar")  # de novo = sair
+    assert "Tu tá dentro" not in client.get("/bora-junto").get_data(as_text=True)
+    r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal", "quando": "Sábado 21h"}, follow_redirects=True)
+    assert "Turma de Natal" in r.get_data(as_text=True) and "Sábado 21h" in r.get_data(as_text=True)
 
 
 def test_meu_par_mostra_compativeis(client):

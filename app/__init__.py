@@ -39,9 +39,11 @@ def create_app(config: dict = None) -> Flask:
 
     from .cartas import bp as cartas_bp
     from .passe import bp as passe_bp
+    from .turmas import bp as turmas_bp
     from .routes import bp
     app.register_blueprint(bp)
     app.register_blueprint(passe_bp)
     app.register_blueprint(auth.bp)
     app.register_blueprint(cartas_bp)
+    app.register_blueprint(turmas_bp)
     return app

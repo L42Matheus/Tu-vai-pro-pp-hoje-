@@ -120,6 +120,20 @@ CREATE TABLE IF NOT EXISTS denuncias (
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_denuncias_denunciado ON denuncias(denunciado);
+-- Bora junto: chat das turmas e quem foi removido por quem criou
+CREATE TABLE IF NOT EXISTS grupo_mensagens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    autor TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    texto TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_grupo_mensagens ON grupo_mensagens(grupo_id, id);
+CREATE TABLE IF NOT EXISTS grupo_removidos (
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    PRIMARY KEY (grupo_id, user_id)
+);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,
@@ -148,6 +162,7 @@ COLUNAS_NOVAS = {
         ("email", "TEXT"), ("foto", "TEXT"), ("cidade", "TEXT"), ("bio", "TEXT"),
         ("nascimento", "TEXT"), ("logado_em", "TEXT"),
     ],
+    "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT")],
 }
 
 

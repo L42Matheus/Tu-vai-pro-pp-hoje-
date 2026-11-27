@@ -228,57 +228,28 @@ def responder_correio(correio_id):
     return redirect(url_for("main.correio"))
 
 
-# ------------------------------------------------------------------ Bora junto?
-@bp.get("/bora-junto")
-def bora_junto():
-    grupos = get_db().execute(
-        """SELECT gr.*, gr.base_participantes + COUNT(m.user_id) AS participantes,
-                  MAX(m.user_id = ?) AS sou_membro
-           FROM grupos gr LEFT JOIN grupo_membros m ON m.grupo_id = gr.id
-           GROUP BY gr.id ORDER BY gr.patrocinado DESC, participantes DESC""", (g.uid,)).fetchall()
-    return render_template("bora_junto.html", grupos=grupos)
-
-
-@bp.post("/bora-junto/<int:grupo_id>/entrar")
-@requer_social
-def entrar_grupo(grupo_id):
-    db = get_db()
-    if db.execute("SELECT 1 FROM grupos WHERE id = ?", (grupo_id,)).fetchone() is None:
-        abort(404)
-    saiu = db.execute("DELETE FROM grupo_membros WHERE user_id = ? AND grupo_id = ?", (g.uid, grupo_id)).rowcount
-    if not saiu:
-        db.execute("INSERT INTO grupo_membros (user_id, grupo_id) VALUES (?, ?)", (g.uid, grupo_id))
-    db.commit()
-    return redirect(url_for("main.bora_junto"))
-
-
-@bp.post("/bora-junto/criar")
-@requer_social
-def criar_grupo():
-    nome = (request.form.get("nome") or "").strip()[:60]
-    descricao = (request.form.get("descricao") or "").strip()[:140]
-    if not nome:
-        flash("Dá um nome pro grupo.")
-        return redirect(url_for("main.bora_junto"))
-    db = get_db()
-    cur = db.execute("INSERT INTO grupos (nome, descricao, criador) VALUES (?, ?, ?)",
-                     (nome, descricao or "Bora junto!", g.uid))
-    db.execute("INSERT INTO grupo_membros (user_id, grupo_id) VALUES (?, ?)", (g.uid, cur.lastrowid))
-    db.commit()
-    flash("Grupo criado! Chama a galera.")
-    return redirect(url_for("main.bora_junto"))
-
-
 # ------------------------------------------------------------------ Meu par de forró
 @bp.get("/meu-par")
 def meu_par():
     meus = _meus_interesses()
-    pares = sorted(
-        ({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
-          "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
-        key=lambda p: -p["compat"])
-    return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus,
-                           pares=[p for p in pares if p["comuns"]])
+
+    def ordenar(lista):
+        return sorted((p for p in lista if p["comuns"]), key=lambda p: -p["compat"])
+
+    # pessoas reais: conta + Passe + 18+, com os interesses que marcaram
+    reais = cartas.pessoas_reais(g.uid)
+    if reais:
+        marcas = {}
+        ids = [p["id"] for p in reais]
+        q = f"SELECT user_id, interesse FROM interesses WHERE user_id IN ({','.join('?' * len(ids))})"
+        for row in get_db().execute(q, ids):
+            marcas.setdefault(row["user_id"], []).append(row["interesse"])
+        reais = [{**p, "interesses": marcas.get(p["id"], [])} for p in reais]
+    reais = ordenar({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
+                     "compat": core.compatibilidade(meus, p["interesses"])} for p in reais)
+    demo = ordenar({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
+                    "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS)
+    return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=reais, pares=demo)
 
 
 @bp.post("/meu-par/interesses")

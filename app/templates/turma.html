@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ gr.nome }} • Bora junto?{% endblock %}
+{% block appbar %}{{ gr.nome }}{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('pessoas') }} Bora junto?{% if gr.patrocinado %} • Patrocinado{% endif %}</p>
+  <h1>{{ gr.nome }}</h1>
+  <p class="lead">{{ gr.descricao }}</p>
+  <div class="turma-meta claro">
+    {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
+    {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
+    <span>{{ icone('pessoas') }} {{ total }} pessoa{{ 's' if total != 1 }}</span>
+  </div>
+{% endblock %}
+
+{% block conteudo %}
+{% if not membro %}
+  {% if social %}
+  <section class="cartao">
+    <h2>{{ icone('pessoas') }} Bora entrar?</h2>
+    <p class="muted">Dentro da turma tu vê quem vai e conversa com a galera pra combinar o rolê.</p>
+    <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" class="acoes">
+      <button class="botao cheio" type="submit">Entrar na turma</button>
+    </form>
+  </section>
+  {% else %}
+  <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) if not logado else url_for('passe.pagina') }}">
+    <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+    <div class="corpo"><b>{{ 'Entra na tua conta pra participar' if not logado else 'Entra na turma com o Passe do PP' }}</b><p>Vê quem vai e conversa com a galera. R$ {{ preco_passe }} pela temporada inteira.</p></div>
+    {{ icone('seta') }}
+  </a>
+  {% endif %}
+{% else %}
+<section class="cartao chat" data-novas="{{ url_for('turmas.novas', gid=gr.id) }}" data-enviar="{{ url_for('turmas.mensagem', gid=gr.id) }}">
+  <h2>{{ icone('balao') }} Conversa da turma</h2>
+  <ol class="mensagens" id="mensagens" aria-live="polite">
+    {% for m in mensagens %}
+    <li class="msg {{ 'minha' if m.minha }}" data-id="{{ m.id }}">
+      {% if not m.minha %}<b class="autor">{{ m.nome }}</b>{% endif %}
+      <span>{{ m.texto }}</span><time>{{ m.hora }}</time>
+      {% if not m.minha %}
+      <details class="denunciar-msg"><summary>Denunciar</summary>
+        <form method="post" action="{{ url_for('turmas.denunciar', mid=m.id) }}">
+          <select name="motivo" required>{% for v, r in motivos %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
+          <button class="botao mini fantasma" type="submit">Enviar</button>
+        </form>
+      </details>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="nota vazio" {% if mensagens %}hidden{% endif %}>Ninguém falou nada ainda. Começa tu: diz de onde é e a que horas chega!</p>
+  <form method="post" action="{{ url_for('turmas.mensagem', gid=gr.id) }}" class="campo-msg" id="fim">
+    <input name="texto" maxlength="500" placeholder="Mensagem pra turma…" autocomplete="off" required>
+    <button class="botao icone" type="submit" aria-label="Enviar">{{ icone('enviar') }}</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Quem vai <small>{{ membros | length }}</small></h2>
+  {% for p in membros %}
+  <div class="pessoa">
+    {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
+    <div class="corpo">
+      <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>{% if p.id == gr.criador %} <span class="tag">criou a turma</span>{% endif %}
+      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+    </div>
+    {% if sou_criador and p.id != g.uid %}
+    <form method="post" action="{{ url_for('turmas.remover', gid=gr.id, uid=p.id) }}" onsubmit="return confirm('Remover da turma?')">
+      <button class="botao mini fantasma" type="submit">Remover</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" style="margin-top:1rem">
+    <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da turma</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if membro %}
+<script>
+  const chat = document.querySelector('.chat');
+  const lista = document.getElementById('mensagens');
+  const vazio = document.querySelector('.chat .vazio');
+  const form = document.querySelector('.campo-msg');
+  const ultimoId = () => Number(lista.lastElementChild?.dataset.id || 0);
+  function adicionar(m) {
+    if (lista.querySelector(`[data-id="${m.id}"]`)) return;
+    const li = document.createElement('li');
+    li.className = 'msg' + (m.minha ? ' minha' : '');
+    li.dataset.id = m.id;
+    if (!m.minha) { const b = document.createElement('b'); b.className = 'autor'; b.textContent = m.nome; li.append(b); }
+    const span = document.createElement('span'); span.textContent = m.texto;
+    const t = document.createElement('time'); t.textContent = m.hora;
+    li.append(span, t); lista.append(li); vazio.hidden = true;
+  }
+  async function buscar() {
+    try {
+      const r = await fetch(`${chat.dataset.novas}?depois=${ultimoId()}`, { headers: { Accept: 'application/json' } });
+      if (r.ok) { const n = (await r.json()).mensagens; n.forEach(adicionar); if (n.length) window.scrollTo({ top: chat.offsetTop + chat.offsetHeight, behavior: 'smooth' }); }
+    } catch (e) {}
+  }
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const texto = form.texto.value.trim(); if (!texto) return;
+    form.texto.value = '';
+    try { await fetch(chat.dataset.enviar, { method: 'POST', body: new URLSearchParams({ texto }), headers: { Accept: 'application/json' } }); }
+    catch (e) { form.texto.value = texto; return; }
+    await buscar(); form.texto.focus();
+  });
+  setInterval(buscar, 5000);
+</script>
+{% endif %}
+{% endblock %}

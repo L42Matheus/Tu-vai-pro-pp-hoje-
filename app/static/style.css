@@ -572,3 +572,14 @@ img.avatar.foto { object-fit: cover; border-radius: 16px; }
 .msg.minha time { color: rgba(255,255,255,.75); }
 .campo-msg { display: flex; gap: .5rem; position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + .5rem); background: #fff; padding-top: .3rem; }
 .campo-msg input { flex: 1; min-width: 0; border-radius: 999px; }
+
+/* ------------------------------------------------------------ turmas */
+.grupo .chip-icone { flex-shrink: 0; }
+.turma-meta { display: flex; flex-wrap: wrap; gap: .35rem .8rem; margin-top: .5rem; font-size: .8rem; font-weight: 600; color: var(--tinta-2); }
+.turma-meta span { display: inline-flex; align-items: center; gap: .25rem; }
+.turma-meta .ic { width: 1em; height: 1em; }
+.turma-meta.claro { color: rgba(255,255,255,.8); margin-top: .8rem; }
+.msg .autor { font-size: .75rem; color: var(--brasa); }
+.denunciar-msg summary { font-size: .7rem; color: var(--tinta-2); cursor: pointer; list-style: none; }
+.denunciar-msg form { display: flex; gap: .4rem; margin-top: .4rem; }
+.denunciar-msg select { font-size: .8rem; padding: .35rem .5rem; }
