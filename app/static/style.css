@@ -671,30 +671,49 @@ body.home .conteudo { margin-top: 1rem; gap: 1.1rem; }
 .menu a .icone-tab .ic { width: 23px; height: 23px; }
 
 /* =====================================================================
-   Estilo claro em todas as telas (padrão do mockup)
+   Híbrido: identidade noturna no topo e nas abas, conteúdo em cartões claros
    ===================================================================== */
-html { background: var(--papel); }
-.appbar { background: rgba(251, 245, 236, .92); color: var(--tinta); border-bottom: 1px solid rgba(31,22,51,.06); }
-.appbar-titulo, .appbar .voltar, .acao-topo { color: var(--tinta); }
-.appbar-titulo .ic { color: var(--brasa); }
-.appbar-sub { color: var(--tinta-2); }
-.appbar .voltar:active, .acao-topo:active { background: rgba(31,22,51,.06); }
-.acao-topo .ponto { border-color: var(--papel); }
-.avatar-topo { box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--linha); }
-.avatar-topo.com-passe { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--milho); }
+html { background: var(--noite); }
+.bandeirinhas.faixa { background-color: transparent; height: 30px; background-size: 120px 30px; position: relative; }
 
-.bandeirinhas.faixa { background-color: transparent; height: 30px; background-size: 120px 30px; }
+/* faixa azul-noite com estrelas atrás do cabeçalho de cada tela */
+.topo-noite {
+  position: relative; overflow: hidden; color: #fff; padding-bottom: 2.6rem;
+  background:
+    radial-gradient(120% 80% at 90% -20%, rgba(255, 107, 26, .40), transparent 55%),
+    radial-gradient(90% 70% at 0% 0%, rgba(230, 57, 112, .30), transparent 60%),
+    linear-gradient(180deg, var(--noite) 0%, var(--noite-2) 100%);
+}
+.topo-noite::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .7;
+  background-image:
+    radial-gradient(1.2px 1.2px at 12% 48%, #fff, transparent), radial-gradient(1px 1px at 28% 80%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 46% 42%, #fff, transparent), radial-gradient(1px 1px at 64% 72%, #fff, transparent),
+    radial-gradient(1.2px 1.2px at 82% 54%, #fff, transparent), radial-gradient(1px 1px at 92% 86%, #fff, transparent);
+}
+.topo-noite.curto { padding-bottom: 3.4rem; }
 
-/* cabeçalho das telas: título e subtítulo sobre o fundo claro */
-.cabecalho { max-width: 560px; margin: 0 auto; padding: .7rem 1.25rem 0; }
+.cabecalho { position: relative; max-width: 560px; margin: 0 auto; padding: .5rem 1.25rem 0; }
 .cabecalho:empty { display: none; }
-.cabecalho h1 { font-size: clamp(1.55rem, 6.5vw, 2rem); font-weight: 800; color: var(--tinta); overflow-wrap: anywhere; }
-.cabecalho h1 em { font-style: normal; color: var(--brasa); }
-.cabecalho .lead { color: var(--tinta-2); margin-top: .4rem; font-size: .95rem; }
-.cabecalho .kicker { color: var(--brasa); }
-.cabecalho .turma-meta.claro { color: var(--tinta-2); }
-.cabecalho .foto-perfil { box-shadow: 0 0 0 3px #fff, 0 6px 16px -8px rgba(31,22,51,.4); }
+.cabecalho h1 { font-size: clamp(1.55rem, 6.5vw, 2rem); font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+.cabecalho h1 em { font-style: normal; color: var(--milho); }
+.cabecalho .lead { color: rgba(255,255,255,.75); margin-top: .4rem; font-size: .95rem; }
+.cabecalho .kicker { color: var(--milho); }
+.cabecalho .turma-meta.claro { color: rgba(255,255,255,.8); }
+.cabecalho .foto-perfil { box-shadow: 0 0 0 3px rgba(255,255,255,.25); }
 .cabecalho .perfil-topo h1 { font-size: 1.6rem; }
-.cabecalho .selo-passe { color: var(--noite); }
-.conteudo { margin-top: 1rem; }
+
+/* cartões sobem um pouco sobre o azul */
+.conteudo { margin-top: -1.6rem; }
+body.home .conteudo { margin-top: -2.6rem; }
+
+/* abas no rodapé em azul-noite, ativo em amarelo milho */
+.menu { background: rgba(22, 15, 51, .94); border-top: 1px solid rgba(255,255,255,.06); }
+.menu a { color: rgba(255,255,255,.58); }
+.menu a.ativo { color: var(--milho); }
+.menu a.ativo .icone-tab { background: rgba(255, 199, 58, .16); }
+.badge { border-color: var(--noite); }
+
+/* na home, os blocos que ficam sobre o fundo claro continuam legíveis */
+body.home .bloco .titulo-bloco { color: var(--tinta); }
 .painel-escuro { background: linear-gradient(155deg, #8a4630, #6e3424); box-shadow: 0 14px 30px -14px rgba(110,52,36,.7); }
