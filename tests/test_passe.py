@@ -14,8 +14,15 @@ def client(app):
     return app.test_client()
 
 
+def entrar(client, email="teste@exemplo.com", nascimento="1995-06-24"):
+    client.post("/entrar/demo", data={"nome": "Teste", "email": email})
+    if nascimento:
+        client.post("/perfil", data={"nome": "Teste", "nascimento": nascimento})
+
+
 def gerar_pix(client, email="teste@exemplo.com"):
-    r = client.post("/passe/comprar", data={"email": email, "aceite": "sim"})
+    entrar(client, email)
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
     assert r.status_code == 302, r.data
     return int(r.headers["Location"].split("/")[-1])
 
@@ -40,6 +47,10 @@ class ProvedorFalso:
 
 def test_sem_passe_social_bloqueado(client):
     client.get("/")
+    # visitante vai pro login
+    r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"})
+    assert "/entrar" in r.headers["Location"]
+    entrar(client)
     r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"})
     assert r.status_code == 302 and r.headers["Location"].endswith("/passe")
     assert client.post("/bora-junto/1/entrar").headers["Location"].endswith("/passe")
@@ -56,15 +67,16 @@ def test_gratis_continua_gratis(client):
     assert client.post("/meu-sao-joao/dia/1").status_code == 302
 
 
-def test_pagina_mostra_preco_de_10(client):
+def test_pagina_mostra_preco(client):
     html = client.get("/passe").get_data(as_text=True)
     assert "R$ 14,90" in html and "Modo demonstração" in html
 
 
-def test_validacao_email_e_aceite(client):
-    r = client.post("/passe/comprar", data={"email": "invalido", "aceite": "sim"}, follow_redirects=True)
-    assert "e-mail válido" in r.get_data(as_text=True)
-    r = client.post("/passe/comprar", data={"email": "a@b.com"}, follow_redirects=True)
+def test_comprar_exige_login_e_aceite(client):
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
+    assert "/entrar" in r.headers["Location"]
+    entrar(client)
+    r = client.post("/passe/comprar", data={}, follow_redirects=True)
     assert "condições" in r.get_data(as_text=True)
 
 
@@ -79,13 +91,13 @@ def test_fluxo_demonstracao_libera_social(client):
     r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}, follow_redirects=True)
     assert "Deu match" in r.get_data(as_text=True)
     # com passe, não gera outra cobrança
-    assert client.post("/passe/comprar", data={"email": "a@b.com", "aceite": "sim"}).headers["Location"].endswith("/passe")
+    assert client.post("/passe/comprar", data={"aceite": "sim"}).headers["Location"].endswith("/passe")
 
 
 def test_pagamento_de_outro_usuario_404(app):
     a, b = app.test_client(), app.test_client()
     pag = gerar_pix(a)
-    b.get("/")
+    entrar(b, "outro@exemplo.com")
     assert b.get(f"/passe/pagamento/{pag}").status_code == 404
     assert b.post(f"/passe/pagamento/{pag}/simular").status_code == 404
 
@@ -94,6 +106,7 @@ def test_mercadopago_webhook_aprova(app, client):
     falso = ProvedorFalso()
     app.extensions["pagamentos"] = falso
     pag = gerar_pix(client)
+    assert falso.ultimo["email"] == "teste@exemplo.com"
     assert falso.ultimo["valor"] == 1490 and falso.ultimo["ref"] == f"tuvai-{pag}"
     html = client.get(f"/passe/pagamento/{pag}").get_data(as_text=True)
     assert "00020126PIXREAL" in html and "Simular" not in html

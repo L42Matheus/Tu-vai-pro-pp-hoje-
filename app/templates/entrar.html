@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Entrar • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Entrar{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('fogo') }} Tua conta</p>
+  <h1>Salva teu <em>São João</em></h1>
+  <p class="lead">Entra pra não perder teus dias no PP, usar o Passe em qualquer celular e conhecer gente de verdade.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  {% if not login_demo %}
+    <a class="botao-google" href="{{ url_for('auth.entrar_google', proximo=proximo) }}">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+      Continuar com Google
+    </a>
+  {% else %}
+    <p class="demo-aviso">{{ icone('info') }} <span><b>Modo demonstração.</b> O login com Google ainda não foi ligado. Entra com nome e e-mail só pra testar.</span></p>
+    <form method="post" action="{{ url_for('auth.entrar_demo') }}" class="formulario">
+      <input type="hidden" name="proximo" value="{{ proximo }}">
+      <label class="campo">Teu nome <input name="nome" maxlength="30" required autocomplete="given-name" placeholder="Como te chamam no PP"></label>
+      <label class="campo">E-mail <input type="email" name="email" maxlength="120" required autocomplete="email" placeholder="voce@email.com"></label>
+      <button class="botao cheio" type="submit">Entrar</button>
+    </form>
+  {% endif %}
+  <p class="nota" style="text-align:center">Teus dias, votos e correios de visitante vão junto pra tua conta.</p>
+</section>
+
+<section class="cartao">
+  <ul class="lista">
+    <li class="item"><span class="marcador">{{ icone('calendario') }}</span><div class="corpo"><b>Teu contador sempre salvo</b><small>Troca de celular sem perder nenhum dia</small></div></li>
+    <li class="item"><span class="marcador">{{ icone('ticket') }}</span><div class="corpo"><b>Passe em qualquer aparelho</b><small>Pagou uma vez, vale em todo lugar que tu entrar</small></div></li>
+    <li class="item"><span class="marcador">{{ icone('coracao') }}</span><div class="corpo"><b>Gente de verdade</b><small>Correio, Meu par e Bora junto com contas reais</small></div></li>
+  </ul>
+  <p class="nota">Ao entrar, tu concorda com o uso dos teus dados só pra funcionar o app (LGPD). Dá pra apagar tua conta quando quiser, no teu perfil.</p>
+</section>
+{% endblock %}

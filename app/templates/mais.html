@@ -10,6 +10,7 @@
 
 {% block conteudo %}
 <section class="grade">
+  <a class="atalho" href="{{ url_for('auth.perfil') if logado else url_for('auth.entrar') }}"><span class="chip-icone cor-noite">{{ icone('pessoas') }}</span><b>{{ 'Meu perfil' if logado else 'Entrar' }}</b><small>{{ 'Dados, Passe e conta' if logado else 'Salva teu São João' }}</small></a>
   <a class="atalho" href="{{ url_for('main.meu_sao_joao') }}"><span class="chip-icone cor-fogo">{{ icone('calendario') }}</span><b>Meu São João</b><small>Contador, conquistas e story</small></a>
   <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Cantadas e interesse mútuo</small></a>
   <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Turmas pros shows</small></a>

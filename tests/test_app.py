@@ -9,9 +9,16 @@ def client(tmp_path):
     return app.test_client()
 
 
+def entrar(client, email="teste@exemplo.com", nome="Teste", nascimento="1995-06-24"):
+    client.post("/entrar/demo", data={"nome": nome, "email": email})
+    if nascimento:
+        client.post("/perfil", data={"nome": nome, "nascimento": nascimento})
+
+
 def comprar_passe(client):
-    """Compra o Passe no modo demonstração e aprova o Pix simulado."""
-    r = client.post("/passe/comprar", data={"email": "teste@exemplo.com", "aceite": "sim"})
+    """Entra (modo demonstração), compra o Passe e aprova o Pix simulado."""
+    entrar(client)
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
     assert r.status_code == 302 and "/passe/pagamento/" in r.headers["Location"]
     pag_id = int(r.headers["Location"].rstrip("/").split("/")[-1])
     client.post(f"/passe/pagamento/{pag_id}/simular")

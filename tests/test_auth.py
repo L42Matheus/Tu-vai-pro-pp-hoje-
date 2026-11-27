@@ -1,0 +1,177 @@
+from datetime import date
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from app import auth, create_app
+from app.auth import ErroLogin
+
+
+@pytest.fixture
+def app(tmp_path):
+    return create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+class GoogleFalso:
+    def __init__(self, perfil=None, erro=False):
+        self.perfil = perfil or {"sub": "g-123", "email": "Lu@Gmail.com", "email_verified": True,
+                                 "given_name": "Lu", "picture": "https://lh3.googleusercontent.com/x"}
+        self.erro = erro
+
+    def url_autorizacao(self, state, challenge, redirect_uri):
+        return f"https://accounts.google.com/auth?state={state}&redirect_uri={redirect_uri}"
+
+    def trocar_codigo(self, code, verifier, redirect_uri):
+        if self.erro:
+            raise ErroLogin("falhou")
+        assert code == "codigo-ok" and verifier
+        return self.perfil
+
+
+def login_google(client, proximo="/perfil"):
+    r = client.get(f"/entrar/google?proximo={proximo}")
+    state = parse_qs(urlparse(r.headers["Location"]).query)["state"][0]
+    return client.get(f"/entrar/google/retorno?state={state}&code=codigo-ok")
+
+
+def uid(client):
+    with client.session_transaction() as s:
+        return s.get("uid")
+
+
+def test_visitante_ve_entrar_e_perfil_exige_login(client):
+    html = client.get("/").get_data(as_text=True)
+    assert ">Entrar</a>" in html
+    assert "/entrar" in client.get("/perfil").headers["Location"]
+
+
+def test_login_demo_leva_dados_do_visitante(client):
+    client.post("/meu-sao-joao/dia/3")
+    client.post("/meu-sao-joao/dia/4")
+    visitante = uid(client)
+    r = client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"}, follow_redirects=True)
+    html = r.get_data(as_text=True)
+    assert "Pronto, tu entrou" in html and "2/30 dias" in html
+    assert uid(client) == visitante  # o visitante virou a conta
+
+
+def test_login_em_outro_aparelho_junta_tudo(app):
+    a, b = app.test_client(), app.test_client()
+    a.post("/meu-sao-joao/dia/1")
+    a.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
+    conta = uid(a)
+    # outro celular: marca dias como visitante e depois entra na mesma conta
+    b.post("/meu-sao-joao/dia/1")
+    b.post("/meu-sao-joao/dia/2")
+    b.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
+    assert uid(b) == conta
+    assert "<strong>2</strong><span>/30</span>" in a.get("/meu-sao-joao").get_data(as_text=True)
+    # o correio de boas-vindas não fica duplicado
+    assert b.get("/correio").get_data(as_text=True).count("Chegou um correio elegante!") == 1
+
+
+def test_passe_vale_em_qualquer_aparelho(app):
+    a, b = app.test_client(), app.test_client()
+    a.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
+    r = a.post("/passe/comprar", data={"aceite": "sim"})
+    pag = r.headers["Location"].split("/")[-1]
+    a.post(f"/passe/pagamento/{pag}/simular")
+    b.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
+    assert "Tu já tem o Passe do PP" in b.get("/passe").get_data(as_text=True)
+
+
+def test_sair_volta_a_ser_visitante(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
+    conta = uid(client)
+    client.post("/sair")
+    client.get("/")
+    assert uid(client) != conta
+    assert ">Entrar</a>" in client.get("/").get_data(as_text=True)
+
+
+def test_google_login(app, client):
+    app.extensions["google"] = GoogleFalso()
+    assert client.post("/entrar/demo", data={"nome": "x", "email": "x@x.com"}).status_code == 404
+    r = login_google(client)
+    assert r.headers["Location"].endswith("/perfil")
+    html = client.get("/perfil").get_data(as_text=True)
+    assert "Lu" in html and "lu@gmail.com" in html and "Google" in html and "lh3.googleusercontent.com" in html
+
+
+def test_google_state_errado_e_falha(app, client):
+    app.extensions["google"] = GoogleFalso()
+    client.get("/entrar/google")
+    assert client.get("/entrar/google/retorno?state=errado&code=codigo-ok").status_code == 400
+    app.extensions["google"] = GoogleFalso(erro=True)
+    r = login_google(client)
+    assert r.headers["Location"].endswith("/entrar")
+    assert "/entrar" in client.get("/perfil").headers["Location"]
+
+
+def test_google_exige_email_verificado(app, client):
+    app.extensions["google"] = GoogleFalso({"sub": "g-9", "email": "a@b.com", "email_verified": False})
+    login_google(client)
+    assert "/entrar" in client.get("/perfil").headers["Location"]
+
+
+def test_proximo_nao_redireciona_pra_fora(client):
+    r = client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com", "proximo": "//evil.com"})
+    assert r.headers["Location"].endswith("/perfil")
+
+
+def test_idade_e_regra_18(client):
+    assert auth.idade("2000-06-24", date(2018, 6, 23)) == 17
+    assert auth.idade("2000-06-24", date(2018, 6, 24)) == 18
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
+    client.post(r.headers["Location"] + "/simular")
+    # sem data de nascimento: pede pra completar
+    r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"})
+    assert "/perfil?completar=1" in r.headers["Location"]
+    hoje = date.today()
+    menor = date(hoje.year - 16, 1, 1).isoformat()
+    client.post("/perfil", data={"nome": "Lu", "nascimento": menor})
+    assert client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}).headers["Location"].endswith("/perfil")
+    # não dá pra trocar a data depois
+    client.post("/perfil", data={"nome": "Lu", "nascimento": "1990-01-01"})
+    assert client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}).headers["Location"].endswith("/perfil")
+
+
+def test_reembolso_em_7_dias(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
+    client.post(r.headers["Location"] + "/simular")
+    assert "Pedir reembolso" in client.get("/perfil").get_data(as_text=True)
+    r = client.post("/passe/reembolso", follow_redirects=True)
+    assert "Reembolso pedido" in r.get_data(as_text=True)
+    assert "Tu já tem o Passe" not in client.get("/passe").get_data(as_text=True)
+
+
+def test_apagar_conta(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    client.post("/meu-sao-joao/dia/5")
+    r = client.post("/perfil/apagar", data={"confirmo": "nao"}, follow_redirects=True)
+    assert "digita APAGAR" in r.get_data(as_text=True)
+    client.post("/perfil/apagar", data={"confirmo": "APAGAR"})
+    client.get("/")
+    # entrar de novo com o mesmo e-mail cria conta nova, vazia
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    assert "0/30 dias" in client.get("/perfil").get_data(as_text=True)
+
+
+def test_migracao_banco_antigo(tmp_path):
+    import sqlite3
+    caminho = tmp_path / "antigo.sqlite3"
+    con = sqlite3.connect(caminho)
+    con.execute("CREATE TABLE usuarios (id TEXT PRIMARY KEY, nome TEXT NOT NULL DEFAULT 'Forrozeiro(a)', total_dias INTEGER NOT NULL DEFAULT 30, criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+    con.execute("INSERT INTO usuarios (id) VALUES ('velho')")
+    con.commit(); con.close()
+    create_app({"TESTING": True, "DATABASE": str(caminho), "SECRET_KEY": "t"})
+    con = sqlite3.connect(caminho)
+    cols = {r[1] for r in con.execute("PRAGMA table_info(usuarios)")}
+    assert {"email", "foto", "nascimento"} <= cols

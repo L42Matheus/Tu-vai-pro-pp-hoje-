@@ -5,7 +5,7 @@ from datetime import timedelta
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import db, pagamentos
+from . import auth, db, pagamentos
 
 
 def create_app(config: dict = None) -> Flask:
@@ -18,6 +18,9 @@ def create_app(config: dict = None) -> Flask:
         PERMANENT_SESSION_LIFETIME=timedelta(days=400),
         # Sem token, o Passe roda em modo demonstração (nada é cobrado)
         MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),
+        # Sem as credenciais do Google, o login roda em modo demonstração
+        GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID"),
+        GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=bool(os.environ.get("RAILWAY_ENVIRONMENT")),
         PREFERRED_URL_SCHEME="https" if os.environ.get("RAILWAY_ENVIRONMENT") else "http",
@@ -28,6 +31,7 @@ def create_app(config: dict = None) -> Flask:
     # Railway fica atrás de um proxy: usa o host/esquema reais nas URLs externas
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
     app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
+    app.extensions["google"] = auth.criar_google(app.config)
 
     app.teardown_appcontext(db.close_db)
     with app.app_context():
@@ -37,4 +41,5 @@ def create_app(config: dict = None) -> Flask:
     from .routes import bp
     app.register_blueprint(bp)
     app.register_blueprint(passe_bp)
+    app.register_blueprint(auth.bp)
     return app

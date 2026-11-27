@@ -55,6 +55,15 @@ CREATE TABLE IF NOT EXISTS votos (
     opcao INTEGER NOT NULL,
     PRIMARY KEY (user_id, enquete_id)
 );
+CREATE TABLE IF NOT EXISTS identidades (
+    provedor TEXT NOT NULL,
+    sub TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    email TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (provedor, sub)
+);
+CREATE INDEX IF NOT EXISTS idx_identidades_user ON identidades(user_id);
 CREATE TABLE IF NOT EXISTS pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -95,9 +104,27 @@ def close_db(_exc=None):
         db.close()
 
 
+# Colunas adicionadas depois da v0.1 (bancos já existentes ganham via ALTER TABLE)
+COLUNAS_NOVAS = {
+    "usuarios": [
+        ("email", "TEXT"), ("foto", "TEXT"), ("cidade", "TEXT"), ("bio", "TEXT"),
+        ("nascimento", "TEXT"), ("logado_em", "TEXT"),
+    ],
+}
+
+
+def migrar(db):
+    for tabela, colunas in COLUNAS_NOVAS.items():
+        existentes = {r["name"] for r in db.execute(f"PRAGMA table_info({tabela})")}
+        for nome, tipo in colunas:
+            if nome not in existentes:
+                db.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
+
+
 def init_db():
     db = get_db()
     db.executescript(SCHEMA)
+    migrar(db)
     if db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0] == 0:
         db.executemany(
             "INSERT INTO grupos (nome, descricao, base_participantes, patrocinado) VALUES (?, ?, ?, ?)",

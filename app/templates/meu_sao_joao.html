@@ -25,6 +25,14 @@
   </div>
 </section>
 
+{% if not logado and c.qtd > 0 %}
+<a class="cartao chamada" href="{{ url_for('auth.entrar', proximo=url_for('main.meu_sao_joao')) }}">
+  <span class="chip-icone cor-fogo">{{ icone('fogo') }}</span>
+  <div class="corpo"><b>Salva teu São João</b><p class="muted" style="font-size:.88rem">Entra pra não perder teus {{ c.qtd }} dia{{ 's' if c.qtd != 1 }} se trocar de celular.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
+
 <section class="cartao">
   <h2>{{ icone('calendario') }} Meu calendário <small>{{ c.total }} dias</small></h2>
   <div class="calendario">

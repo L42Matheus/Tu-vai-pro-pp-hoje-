@@ -1,19 +1,17 @@
 """Passe do PP: compra por Pix e liberação das funções sociais."""
 from __future__ import annotations
 
-import re
-from datetime import datetime, timezone
-from functools import wraps
+from datetime import datetime, timedelta, timezone
 
 from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect,
                    render_template, request, url_for)
 
 from . import data
 from .db import get_db
-from .pagamentos import APROVADO, EXPIRADO, PENDENTE, ErroPagamento
+from .pagamentos import APROVADO, CANCELADO, EXPIRADO, PENDENTE, ErroPagamento
 
 bp = Blueprint("passe", __name__)
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+DIAS_ARREPENDIMENTO = 7
 
 
 # ------------------------------------------------------------------ consulta e bloqueio
@@ -30,14 +28,21 @@ def tem_passe(uid: str = None) -> bool:
         (uid, data.PASSE["produto"], APROVADO)).fetchone() is not None
 
 
-def requer_passe(view):
-    @wraps(view)
-    def envolvida(*args, **kwargs):
-        if not tem_passe():
-            flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu libera tudo na temporada!")
-            return redirect(url_for("passe.pagina"))
-        return view(*args, **kwargs)
-    return envolvida
+def passe_ativo(uid: str = None):
+    uid = uid or g.get("uid")
+    return get_db().execute(
+        "SELECT * FROM pagamentos WHERE user_id = ? AND produto = ? AND status = ? ORDER BY id DESC LIMIT 1",
+        (uid, data.PASSE["produto"], APROVADO)).fetchone()
+
+
+def pode_reembolsar(pag) -> bool:
+    """Direito de arrependimento: até 7 dias depois da aprovação."""
+    if pag is None or not pag["aprovado_em"]:
+        return False
+    aprovado = datetime.fromisoformat(pag["aprovado_em"])
+    if aprovado.tzinfo is None:
+        aprovado = aprovado.replace(tzinfo=timezone.utc)
+    return datetime.now(timezone.utc) - aprovado <= timedelta(days=DIAS_ARREPENDIMENTO)
 
 
 @bp.app_context_processor
@@ -109,12 +114,12 @@ def pagina():
 
 @bp.post("/passe/comprar")
 def comprar():
+    from .auth import esta_logado
+    if not esta_logado():
+        return redirect(url_for("auth.entrar", proximo=url_for("passe.pagina")))
     if tem_passe():
         return redirect(url_for("passe.pagina"))
-    email = (request.form.get("email") or "").strip().lower()[:120]
-    if not EMAIL_RE.match(email):
-        flash("Coloca um e-mail válido pra receber o comprovante.")
-        return redirect(url_for("passe.pagina"))
+    email = g.usuario["email"]
     if request.form.get("aceite") != "sim":
         flash("Pra comprar, confirma que leu as condições do Passe.")
         return redirect(url_for("passe.pagina"))
@@ -173,6 +178,27 @@ def simular(pag_id):
     if row["status"] == PENDENTE:
         _definir_status(pag_id, APROVADO)
     return redirect(url_for("passe.pagamento", pag_id=pag_id))
+
+
+@bp.post("/passe/reembolso")
+def reembolso():
+    from .auth import esta_logado
+    if not esta_logado():
+        abort(404)
+    pag = passe_ativo()
+    if not pode_reembolsar(pag):
+        flash("O prazo de 7 dias pra reembolso já passou.")
+        return redirect(url_for("auth.perfil"))
+    try:
+        if pag["provedor"] == provedor().nome and pag["externo_id"]:
+            provedor().reembolsar(pag["externo_id"])
+    except ErroPagamento as e:
+        current_app.logger.error("Falha no reembolso %s: %s", pag["id"], e)
+        flash("Não deu pra fazer o reembolso agora. Tenta de novo em instantes.")
+        return redirect(url_for("auth.perfil"))
+    _definir_status(pag["id"], CANCELADO)
+    flash(f"Reembolso pedido: os R$ {preco_formatado(pag['valor_centavos'])} voltam pela mesma conta do Pix.")
+    return redirect(url_for("auth.perfil"))
 
 
 # ------------------------------------------------------------------ webhook

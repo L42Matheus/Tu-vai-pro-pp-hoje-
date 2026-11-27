@@ -35,10 +35,15 @@
            onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">{{ icone('seta') }}</a>
       {% endif %}
       <a class="appbar-titulo" href="{{ url_for('main.inicio') }}">{% if raiz %}{{ icone('fogo') }}{% endif %}{% block appbar %}Tu vai pro PP hoje?{% endblock %}</a>
-      {% if tem_passe %}
-        <a class="pill-passe ativo" href="{{ url_for('passe.pagina') }}">{{ icone('check') }} Passe</a>
-      {% elif request.blueprint != 'passe' %}
-        <a class="pill-passe" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Passe R$ {{ preco_passe }}</a>
+      {% if logado %}
+        {% if not tem_passe and request.blueprint != 'passe' %}
+          <a class="pill-passe" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Passe</a>
+        {% endif %}
+        <a class="avatar-topo {{ 'com-passe' if tem_passe }}" href="{{ url_for('auth.perfil') }}" aria-label="Meu perfil">
+          {% if g.usuario.foto %}<img src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">{% else %}{{ g.usuario.nome[0] | upper }}{% endif %}
+        </a>
+      {% elif request.endpoint != 'auth.entrar' %}
+        <a class="pill-passe ativo" href="{{ url_for('auth.entrar', proximo=request.path) }}">Entrar</a>
       {% endif %}
     </div>
   </header>

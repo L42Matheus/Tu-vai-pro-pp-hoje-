@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Meu perfil • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Meu perfil{% endblock %}
+
+{% block hero %}
+  <div class="perfil-topo">
+    {% if g.usuario.foto %}
+      <img class="foto-perfil" src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}
+      <span class="foto-perfil letra">{{ g.usuario.nome[0] | upper }}</span>
+    {% endif %}
+    <div>
+      <h1>{{ g.usuario.nome }}</h1>
+      <p class="lead">{{ g.usuario.cidade or 'De onde tu é?' }}{% if anos %} • {{ anos }} anos{% endif %}</p>
+      {% if tem_passe %}<span class="selo-passe">{{ icone('estrela') }} Forrozeiro do Passe</span>{% endif %}
+    </div>
+  </div>
+{% endblock %}
+
+{% block conteudo %}
+{% if completar %}
+<div class="aviso">{{ icone('info') }} Completa tua data de nascimento pra liberar a parte social.</div>
+{% endif %}
+
+<a class="cartao contador" href="{{ url_for('main.meu_sao_joao') }}" style="text-decoration:none;color:inherit">
+  <span class="chip-icone cor-fogo">{{ icone('calendario') }}</span>
+  <div class="contador-info">
+    <p class="kicker" style="color:var(--brasa);margin:0">Meu São João</p>
+    <h2>{{ dias }}/{{ total }} dias{% if titulo %} • {{ titulo }}{% endif %}</h2>
+  </div>
+  {{ icone('seta') }}
+</a>
+
+<section class="cartao" id="dados">
+  <h2>{{ icone('pessoas') }} Como eu apareço</h2>
+  <form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario">
+    <div class="linha-2">
+      <label class="campo">Nome <input name="nome" maxlength="30" value="{{ g.usuario.nome }}" required></label>
+      <label class="campo">Cidade <input name="cidade" maxlength="40" value="{{ g.usuario.cidade or '' }}" placeholder="Recife – PE"></label>
+    </div>
+    <label class="campo">Bio <input name="bio" maxlength="140" value="{{ g.usuario.bio or '' }}" placeholder="Primeira vez no PP, doido(a) pra dançar"></label>
+    <label class="campo">Data de nascimento
+      {% if g.usuario.nascimento %}
+        <input value="{{ g.usuario.nascimento }}" disabled>
+        <small class="muted" style="font-weight:500">Não dá pra mudar depois de informada.</small>
+      {% else %}
+        <input type="date" name="nascimento" max="{{ hoje }}" {{ 'autofocus' if completar }}>
+        <small class="muted" style="font-weight:500">Correio, Meu par e Bora junto são só pra maiores de 18.</small>
+      {% endif %}
+    </label>
+    <div>
+      <span class="campo" style="margin-bottom:.4rem">Interesses</span>
+      {% if interesses %}<div class="comuns">{% for i in interesses %}<span>{{ i }}</span>{% endfor %}</div>{% endif %}
+      <a href="{{ url_for('main.meu_par') }}" style="font-size:.85rem;font-weight:600">{{ 'Mudar' if interesses else 'Escolher' }} interesses →</a>
+    </div>
+    <button class="botao cheio" type="submit">Salvar perfil</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>{{ icone('ticket') }} Meu Passe</h2>
+  {% if pag %}
+    <ul class="lista">
+      <li class="item ok"><span class="marcador">{{ icone('check') }}</span><div class="corpo"><b>Passe do PP ativo</b><small>Vale pra toda a temporada do São João 2027</small></div></li>
+    </ul>
+    <table style="margin-top:.6rem"><tbody>
+      {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}<tr><td class="muted">Comprado em</td><td>{{ d[2] }}/{{ d[1] }}/{{ d[0] }}</td></tr>
+      <tr><td class="muted">Valor</td><td>R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix</td></tr>
+    </tbody></table>
+    {% if pode_reembolsar %}
+      <form method="post" action="{{ url_for('passe.reembolso') }}" onsubmit="return confirm('Pedir o reembolso? O Passe é cancelado e o valor volta pelo Pix.')">
+        <button class="botao fantasma cheio" style="margin-top:1rem" type="submit">Pedir reembolso (até 7 dias)</button>
+      </form>
+    {% endif %}
+  {% else %}
+    <p class="muted">Tu ainda não tem o Passe. Ele libera correio, Meu par e Bora junto por R$ {{ preco_passe }} na temporada inteira.</p>
+    <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Pegar o Passe</a></div>
+  {% endif %}
+</section>
+
+<section class="cartao">
+  <h2>{{ icone('info') }} Conta</h2>
+  <table><tbody>
+    <tr><td class="muted">E-mail</td><td>{{ g.usuario.email }}</td></tr>
+    <tr><td class="muted">Entrou com</td><td>{{ provedores | map('replace', 'google', 'Google') | map('replace', 'demo', 'Demonstração') | join(', ') }}</td></tr>
+  </tbody></table>
+  <form method="post" action="{{ url_for('auth.sair') }}" style="margin-top:1rem">
+    <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da conta</button>
+  </form>
+  <details class="apagar">
+    <summary>Apagar minha conta</summary>
+    <form method="post" action="{{ url_for('auth.apagar_conta') }}" class="formulario" style="margin-top:.8rem">
+      <p class="nota" style="margin:0">Apaga teus dias, correios, grupos e dados pessoais. Registros de pagamento ficam guardados sem teus dados, por obrigação fiscal.</p>
+      <label class="campo">Digita APAGAR pra confirmar <input name="confirmo" autocomplete="off"></label>
+      <button class="botao fantasma cheio" style="color:#b4234d" type="submit">Apagar de vez</button>
+    </form>
+  </details>
+</section>
+{% endblock %}

@@ -46,16 +46,19 @@
   {% if pagamento_demo %}
   <p class="demo-aviso">{{ icone('info') }} <span><b>Modo demonstração.</b> Nenhum valor é cobrado: o Pix gerado é fictício e tu aprova com um botão.</span></p>
   {% endif %}
+  {% if not logado %}
+  <p class="muted" style="margin-bottom:1rem">Primeiro entra na tua conta: assim o Passe fica salvo contigo e vale em qualquer celular.</p>
+  <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina')) }}">Entrar pra comprar</a>
+  {% else %}
   <form method="post" action="{{ url_for('passe.comprar') }}" class="formulario">
-    <label class="campo">Teu e-mail (pro comprovante)
-      <input type="email" name="email" required maxlength="120" autocomplete="email" placeholder="voce@email.com">
-    </label>
+    <p class="muted" style="font-size:.88rem">Conta: <b>{{ g.usuario.email }}</b></p>
     <label class="aceite">
       <input type="checkbox" name="aceite" value="sim" required>
-      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }}</b>, vale para {{ passe.validade }}, fica ligado a este aparelho até o login chegar, e que posso pedir o dinheiro de volta em até 7 dias.</span>
+      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }}</b>, vale para {{ passe.validade }}, fica ligado à minha conta, e que posso pedir o dinheiro de volta em até 7 dias.</span>
     </label>
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix de R$ {{ preco_passe }}</button>
   </form>
+  {% endif %}
 </section>
 
 <section class="cartao">

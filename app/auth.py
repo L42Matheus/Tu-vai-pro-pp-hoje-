@@ -1,0 +1,345 @@
+"""Login: Google (OAuth 2.0 / OpenID Connect) ou modo demonstração.
+
+Cada navegador começa como visitante anônimo (usuarios.id no cookie). Ao entrar,
+a identidade do Google é ligada a uma conta e tudo o que o visitante fez
+(dias, votos, interesses, correios, pagamentos) vai junto para ela.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import re
+import secrets
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import date, datetime, timezone
+from functools import wraps
+from typing import Optional
+
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
+                   request, session, url_for)
+
+from . import data
+from .db import get_db
+
+bp = Blueprint("auth", __name__)
+
+GOOGLE_AUTH = "https://accounts.google.com/o/oauth2/v2/auth"
+GOOGLE_TOKEN = "https://oauth2.googleapis.com/token"
+GOOGLE_USERINFO = "https://openidconnect.googleapis.com/v1/userinfo"
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+NOME_PADRAO = "Forrozeiro(a)"
+IDADE_MINIMA_SOCIAL = 18
+
+
+class ErroLogin(Exception):
+    pass
+
+
+# ------------------------------------------------------------------ cliente Google
+class GoogleOAuth:
+    def __init__(self, client_id: str, client_secret: str, timeout: float = 15):
+        self.client_id = client_id
+        self.client_secret = client_secret
+        self.timeout = timeout
+
+    def url_autorizacao(self, state: str, code_challenge: str, redirect_uri: str) -> str:
+        return GOOGLE_AUTH + "?" + urllib.parse.urlencode({
+            "client_id": self.client_id,
+            "redirect_uri": redirect_uri,
+            "response_type": "code",
+            "scope": "openid email profile",
+            "state": state,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "S256",
+            "prompt": "select_account",
+        })
+
+    def _json(self, req) -> dict:
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            raise ErroLogin(f"Google respondeu {e.code}: {e.read().decode(errors='replace')[:200]}") from e
+        except (urllib.error.URLError, TimeoutError) as e:
+            raise ErroLogin(f"Sem conexão com o Google: {e}") from e
+
+    def trocar_codigo(self, code: str, code_verifier: str, redirect_uri: str) -> dict:
+        """Troca o código pelo token e devolve o perfil {sub, email, email_verified, name, picture}."""
+        corpo = urllib.parse.urlencode({
+            "code": code, "client_id": self.client_id, "client_secret": self.client_secret,
+            "redirect_uri": redirect_uri, "grant_type": "authorization_code", "code_verifier": code_verifier,
+        }).encode()
+        token = self._json(urllib.request.Request(GOOGLE_TOKEN, data=corpo, method="POST",
+                                                  headers={"Content-Type": "application/x-www-form-urlencoded"}))
+        if "access_token" not in token:
+            raise ErroLogin("Google não devolveu o token de acesso.")
+        req = urllib.request.Request(GOOGLE_USERINFO, headers={"Authorization": f"Bearer {token['access_token']}"})
+        return self._json(req)
+
+
+def criar_google(config: dict) -> Optional[GoogleOAuth]:
+    if config.get("GOOGLE_CLIENT_ID") and config.get("GOOGLE_CLIENT_SECRET"):
+        return GoogleOAuth(config["GOOGLE_CLIENT_ID"], config["GOOGLE_CLIENT_SECRET"])
+    return None
+
+
+def google() -> Optional[GoogleOAuth]:
+    return current_app.extensions.get("google")
+
+
+# ------------------------------------------------------------------ estado do usuário
+def esta_logado(uid: str = None) -> bool:
+    uid = uid or g.get("uid")
+    return bool(uid) and get_db().execute(
+        "SELECT 1 FROM identidades WHERE user_id = ?", (uid,)).fetchone() is not None
+
+
+def idade(nascimento: Optional[str], hoje: date = None) -> Optional[int]:
+    if not nascimento:
+        return None
+    try:
+        n = date.fromisoformat(nascimento)
+    except ValueError:
+        return None
+    hoje = hoje or date.today()
+    return hoje.year - n.year - ((hoje.month, hoje.day) < (n.month, n.day))
+
+
+def proximo_seguro(valor: Optional[str], padrao: str) -> str:
+    if valor and valor.startswith("/") and not valor.startswith("//") and "\\" not in valor:
+        return valor
+    return padrao
+
+
+def requer_login(view):
+    @wraps(view)
+    def envolvida(*args, **kwargs):
+        if not esta_logado():
+            return redirect(url_for("auth.entrar", proximo=request.full_path.rstrip("?")))
+        return view(*args, **kwargs)
+    return envolvida
+
+
+def requer_social(view):
+    """Parte social: precisa de login, do Passe e de ter 18 anos ou mais."""
+    from .passe import tem_passe  # evita import circular
+
+    @wraps(view)
+    def envolvida(*args, **kwargs):
+        if not esta_logado():
+            flash("Entra na tua conta pra usar a parte de conhecer gente.")
+            return redirect(url_for("auth.entrar", proximo=url_for("passe.pagina")))
+        if not tem_passe():
+            from .passe import preco_formatado
+            flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu libera tudo na temporada!")
+            return redirect(url_for("passe.pagina"))
+        anos = idade(g.usuario["nascimento"])
+        if anos is None:
+            flash("Antes, confirma tua data de nascimento: a parte social é só pra maiores de 18.")
+            return redirect(url_for("auth.perfil", completar=1))
+        if anos < IDADE_MINIMA_SOCIAL:
+            flash("A parte de conhecer gente é só pra maiores de 18. O resto do app é todo teu!")
+            return redirect(url_for("auth.perfil"))
+        return view(*args, **kwargs)
+    return envolvida
+
+
+@bp.app_context_processor
+def contexto_auth():
+    logado = esta_logado() if "uid" in g else False
+    return {"logado": logado, "login_demo": google() is None}
+
+
+# ------------------------------------------------------------------ juntar visitante -> conta
+def mesclar(de: str, para: str):
+    """Leva os dados do visitante `de` para a conta `para` e apaga o visitante."""
+    db = get_db()
+    for tabela, cols in [("presencas", "dia"), ("votos", "enquete_id, opcao"), ("curtidas", "meme_id"),
+                         ("interesses", "interesse"), ("missoes_feitas", "missao_id"),
+                         ("grupo_membros", "grupo_id")]:
+        db.execute(f"INSERT OR IGNORE INTO {tabela} (user_id, {cols}) SELECT ?, {cols} FROM {tabela} WHERE user_id = ?",
+                   (para, de))
+    # o correio de boas-vindas que todo visitante recebe não deve aparecer duplicado
+    bv = data.CORREIO_BOAS_VINDAS
+    db.execute("""DELETE FROM correios WHERE user_id = ? AND direcao = 'recebido' AND perfil_id = ? AND mensagem = ?
+                  AND EXISTS (SELECT 1 FROM correios WHERE user_id = ? AND direcao = 'recebido' AND perfil_id = ? AND mensagem = ?)""",
+               (de, bv["perfil_id"], bv["mensagem"], para, bv["perfil_id"], bv["mensagem"]))
+    db.execute("UPDATE correios SET user_id = ? WHERE user_id = ?", (para, de))
+    db.execute("UPDATE pagamentos SET user_id = ? WHERE user_id = ?", (para, de))
+    db.execute("UPDATE grupos SET criador = ? WHERE criador = ?", (para, de))
+    db.execute("DELETE FROM usuarios WHERE id = ?", (de,))
+
+
+def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Optional[str]) -> str:
+    """Liga a identidade a uma conta, leva junto os dados do visitante e abre a sessão."""
+    db = get_db()
+    atual = g.uid
+    atual_logado = esta_logado(atual)
+    row = db.execute("SELECT user_id FROM identidades WHERE provedor = ? AND sub = ?", (provedor, sub)).fetchone()
+    if row:
+        conta = row["user_id"]
+        if conta != atual and not atual_logado:
+            mesclar(atual, conta)
+    else:
+        if atual_logado:
+            # outra conta já está aberta neste aparelho: a nova identidade ganha conta própria
+            conta = uuid.uuid4().hex
+            db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (conta, data.TOTAL_DIAS_PADRAO))
+        else:
+            conta = atual  # o visitante vira a conta, com tudo o que já fez
+        db.execute("INSERT INTO identidades (provedor, sub, user_id, email) VALUES (?, ?, ?, ?)",
+                   (provedor, sub, conta, email))
+    db.execute(
+        """UPDATE usuarios SET email = ?, foto = COALESCE(?, foto), logado_em = ?,
+               nome = CASE WHEN nome = ? AND ? IS NOT NULL THEN ? ELSE nome END
+           WHERE id = ?""",
+        (email, foto, datetime.now(timezone.utc).isoformat(), NOME_PADRAO, nome, (nome or "")[:30], conta))
+    db.commit()
+    # sessão nova a cada login (evita fixação de sessão)
+    session.clear()
+    session.permanent = True
+    session["uid"] = conta
+    return conta
+
+
+# ------------------------------------------------------------------ rotas
+@bp.get("/entrar")
+def entrar():
+    proximo = proximo_seguro(request.args.get("proximo"), url_for("auth.perfil"))
+    if esta_logado():
+        return redirect(proximo)
+    return render_template("entrar.html", proximo=proximo)
+
+
+def _pkce() -> tuple:
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    return verifier, challenge
+
+
+@bp.get("/entrar/google")
+def entrar_google():
+    cliente = google()
+    if cliente is None:
+        abort(404)
+    verifier, challenge = _pkce()
+    state = secrets.token_urlsafe(24)
+    session["oauth"] = {"state": state, "verifier": verifier,
+                        "proximo": proximo_seguro(request.args.get("proximo"), url_for("auth.perfil"))}
+    return redirect(cliente.url_autorizacao(state, challenge, url_for("auth.google_retorno", _external=True)))
+
+
+@bp.get("/entrar/google/retorno")
+def google_retorno():
+    cliente = google()
+    pendente = session.pop("oauth", None)
+    if cliente is None or not pendente:
+        abort(404)
+    if request.args.get("error"):
+        flash("Login cancelado.")
+        return redirect(url_for("auth.entrar"))
+    if not secrets.compare_digest(request.args.get("state", ""), pendente["state"]):
+        abort(400)
+    try:
+        perfil = cliente.trocar_codigo(request.args.get("code", ""), pendente["verifier"],
+                                       url_for("auth.google_retorno", _external=True))
+    except ErroLogin as e:
+        current_app.logger.warning("Falha no login Google: %s", e)
+        flash("Não deu pra entrar com o Google agora. Tenta de novo.")
+        return redirect(url_for("auth.entrar"))
+    if not perfil.get("sub") or not perfil.get("email") or not perfil.get("email_verified"):
+        flash("Tua conta Google precisa ter um e-mail verificado.")
+        return redirect(url_for("auth.entrar"))
+    logar("google", perfil["sub"], perfil["email"].lower(), perfil.get("given_name") or perfil.get("name"),
+          perfil.get("picture"))
+    flash("Pronto, tu entrou! Teu São João tá salvo na tua conta.")
+    return redirect(pendente["proximo"])
+
+
+@bp.post("/entrar/demo")
+def entrar_demo():
+    """Só existe enquanto o Google não está configurado."""
+    if google() is not None:
+        abort(404)
+    nome = (request.form.get("nome") or "").strip()[:30]
+    email = (request.form.get("email") or "").strip().lower()[:120]
+    if not nome or not EMAIL_RE.match(email):
+        flash("Coloca teu nome e um e-mail válido.")
+        return redirect(url_for("auth.entrar", proximo=request.form.get("proximo")))
+    logar("demo", email, email, nome, None)
+    flash("Pronto, tu entrou! (modo demonstração)")
+    return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
+
+
+@bp.post("/sair")
+def sair():
+    session.clear()
+    flash("Tu saiu da conta. Até a próxima noite no PP!")
+    return redirect(url_for("main.inicio"))
+
+
+# ------------------------------------------------------------------ perfil
+@bp.get("/perfil")
+@requer_login
+def perfil():
+    from . import core
+    from .passe import passe_ativo, pode_reembolsar
+    db = get_db()
+    dias = db.execute("SELECT COUNT(*) FROM presencas WHERE user_id = ?", (g.uid,)).fetchone()[0]
+    total = g.usuario["total_dias"]
+    interesses = [r["interesse"] for r in db.execute("SELECT interesse FROM interesses WHERE user_id = ?", (g.uid,))]
+    provedores = [r["provedor"] for r in db.execute("SELECT provedor FROM identidades WHERE user_id = ?", (g.uid,))]
+    pag = passe_ativo()
+    return render_template(
+        "perfil.html", dias=dias, total=total, titulo=core.titulo(dias, total),
+        interesses=interesses, provedores=provedores, pag=pag, pode_reembolsar=pode_reembolsar(pag),
+        anos=idade(g.usuario["nascimento"]), completar=request.args.get("completar"),
+        hoje=date.today().isoformat())
+
+
+@bp.post("/perfil")
+@requer_login
+def salvar_perfil():
+    nome = (request.form.get("nome") or "").strip()[:30] or NOME_PADRAO
+    cidade = (request.form.get("cidade") or "").strip()[:40] or None
+    bio = (request.form.get("bio") or "").strip()[:140] or None
+    nascimento = (request.form.get("nascimento") or "").strip() or None
+    if nascimento:
+        anos = idade(nascimento)
+        if anos is None or anos < 0 or anos > 110:
+            flash("Data de nascimento inválida.")
+            return redirect(url_for("auth.perfil"))
+    db = get_db()
+    # a data de nascimento não muda depois de informada (evita burlar o 18+)
+    db.execute("""UPDATE usuarios SET nome = ?, cidade = ?, bio = ?,
+                  nascimento = COALESCE(nascimento, ?) WHERE id = ?""",
+               (nome, cidade, bio, nascimento, g.uid))
+    db.commit()
+    flash("Perfil salvo!")
+    return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
+
+
+@bp.post("/perfil/apagar")
+@requer_login
+def apagar_conta():
+    if request.form.get("confirmo") != "APAGAR":
+        flash("Pra apagar, digita APAGAR no campo de confirmação.")
+        return redirect(url_for("auth.perfil"))
+    db = get_db()
+    uid = g.uid
+    for tabela in ["identidades", "presencas", "votos", "curtidas", "interesses", "missoes_feitas",
+                   "grupo_membros", "correios"]:
+        db.execute(f"DELETE FROM {tabela} WHERE user_id = ?", (uid,))
+    db.execute("UPDATE grupos SET criador = NULL WHERE criador = ?", (uid,))
+    # pagamentos ficam guardados (obrigação fiscal), mas sem dados pessoais
+    db.execute("UPDATE pagamentos SET email = '' WHERE user_id = ?", (uid,))
+    db.execute("""UPDATE usuarios SET nome = 'Conta apagada', email = NULL, foto = NULL, cidade = NULL,
+                  bio = NULL, nascimento = NULL WHERE id = ?""", (uid,))
+    db.commit()
+    session.clear()
+    flash("Tua conta foi apagada.")
+    return redirect(url_for("main.inicio"))
