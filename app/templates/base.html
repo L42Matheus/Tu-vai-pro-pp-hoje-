@@ -25,7 +25,7 @@
   {% set abas = {
     'main.inicio': 'inicio', 'main.meu_sao_joao': 'meu-sj', 'main.correio': 'correio',
     'main.passaporte': 'passaporte', 'main.mais': 'mais'} %}
-  {% set secao = abas.get(request.endpoint, 'mais') %}
+  {% set secao = 'correio' if request.blueprint == 'cartas' else abas.get(request.endpoint, 'mais') %}
   {% set raiz = request.endpoint in abas %}
 
   <header class="appbar">

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Conversa com {{ outro.nome }} • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}{{ outro.nome }}{% endblock %}
+
+{% block hero %}
+  <div class="perfil-topo">
+    {% if outro.foto %}<img class="foto-perfil" src="{{ outro.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<span class="foto-perfil letra">{{ outro.nome[0] | upper }}</span>{% endif %}
+    <div>
+      <h1>{{ outro.nome }}{% if outro_idade %}, {{ outro_idade }}{% endif %}</h1>
+      <p class="lead">{{ outro.cidade or 'Vai pro PP' }} • deu match no correio elegante</p>
+    </div>
+  </div>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao chat" data-novas="{{ url_for('cartas.novas', cid=carta.id) }}" data-enviar="{{ url_for('cartas.mandar_mensagem', cid=carta.id) }}">
+  <div class="carta-origem">
+    <small>{{ 'Teu correio' if carta_inicial_minha else 'O correio que tu recebeu' }}</small>
+    <p>“{{ carta.mensagem }}”</p>
+  </div>
+  <ol class="mensagens" id="mensagens" aria-live="polite">
+    {% for m in mensagens %}
+      <li class="msg {{ 'minha' if m.minha }}" data-id="{{ m.id }}"><span>{{ m.texto }}</span><time>{{ m.hora }}</time></li>
+    {% endfor %}
+  </ol>
+  <p class="nota vazio" {% if mensagens %}hidden{% endif %}>Vocês deram match! Quebra o gelo: combina de se encontrar num lugar movimentado do PP.</p>
+  <form method="post" action="{{ url_for('cartas.mandar_mensagem', cid=carta.id) }}" class="campo-msg" id="fim">
+    <input name="texto" maxlength="500" placeholder="Escreve uma mensagem…" autocomplete="off" required>
+    <button class="botao icone" type="submit" aria-label="Enviar">{{ icone('enviar') }}</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>{{ icone('info') }} Segurança</h2>
+  <p class="nota" style="margin:0 0 1rem">Encontro só em lugar público e movimentado. Nunca mande dinheiro nem dados pessoais. Se algo te incomodar, bloqueia e denuncia.</p>
+  <div class="acoes">
+    <form method="post" action="{{ url_for('cartas.bloquear', cid=carta.id) }}" onsubmit='return confirm({{ ("Bloquear " ~ outro.nome ~ "? Vocês não vão mais se ver no app.") | tojson }})'>
+      <button class="botao fantasma cheio" type="submit">Bloquear</button>
+    </form>
+    <a class="botao fantasma" style="color:#b4234d" href="{{ url_for('cartas.denunciar', cid=carta.id) }}">Denunciar</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const chat = document.querySelector('.chat');
+  const lista = document.getElementById('mensagens');
+  const vazio = document.querySelector('.chat .vazio');
+  const form = document.querySelector('.campo-msg');
+  const ultimoId = () => Number(lista.lastElementChild?.dataset.id || 0);
+
+  function adicionar(m) {
+    if (lista.querySelector(`[data-id="${m.id}"]`)) return;
+    const li = document.createElement('li');
+    li.className = 'msg' + (m.minha ? ' minha' : '');
+    li.dataset.id = m.id;
+    const span = document.createElement('span'); span.textContent = m.texto;
+    const t = document.createElement('time'); t.textContent = m.hora;
+    li.append(span, t); lista.append(li);
+    vazio.hidden = true;
+  }
+  async function buscar() {
+    try {
+      const r = await fetch(`${chat.dataset.novas}?depois=${ultimoId()}`, { headers: { Accept: 'application/json' } });
+      if (r.ok) {
+        const novas = (await r.json()).mensagens;
+        novas.forEach(adicionar);
+        if (novas.length) window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      }
+    } catch (e) { /* sem rede: tenta de novo */ }
+  }
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const campo = form.texto; const texto = campo.value.trim();
+    if (!texto) return;
+    campo.value = '';
+    const corpo = new URLSearchParams({ texto });
+    try {
+      await fetch(chat.dataset.enviar, { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+    } catch (e) { campo.value = texto; return; }
+    await buscar();
+    campo.focus();
+  });
+  setInterval(buscar, 4000);
+  window.scrollTo(0, document.body.scrollHeight);
+</script>
+{% endblock %}

@@ -3,6 +3,11 @@
 {% block titulo %}Correio elegante • Tu vai pro PP hoje?{% endblock %}
 {% block appbar %}Correio elegante{% endblock %}
 
+{% macro foto(pessoa, tamanho=48) -%}
+  {% if pessoa.foto %}<img class="avatar foto" src="{{ pessoa.foto }}" alt="" referrerpolicy="no-referrer" style="width:{{ tamanho }}px;height:{{ tamanho }}px">
+  {%- else %}<div class="avatar av-{{ (pessoa.nome | length) % 6 }}" style="width:{{ tamanho }}px;height:{{ tamanho }}px">{{ pessoa.nome[0] | upper }}</div>{% endif %}
+{%- endmacro %}
+
 {% block hero %}
   <p class="kicker">{{ icone('carta') }} Correio elegante digital</p>
   <h1>O amor tá no ar <em>(e no PP)</em></h1>
@@ -10,12 +15,31 @@
 {% endblock %}
 
 {% block conteudo %}
-{% for r in recebidos if r.status == 'pendente' %}
+{# ---------------- correios recebidos (reais e de demonstração) #}
+{% for r in reais.recebidas %}
 <section class="cartao carta-recebida">
   <span class="carimbo">{{ icone('coracao') }}</span>
   <p class="kicker" style="color:var(--chita)">Chegou um correio elegante!</p>
   <blockquote>“{{ r.mensagem }}”</blockquote>
   <p class="nota">De alguém que também vai ao PP. A identidade aparece se tu retribuir.</p>
+  <div class="acoes">
+    <form method="post" action="{{ url_for('cartas.responder', cid=r.id) }}"><input type="hidden" name="acao" value="recusar"><button class="botao fantasma cheio">Recusar</button></form>
+    {% if tem_passe %}
+    <form method="post" action="{{ url_for('cartas.responder', cid=r.id) }}"><input type="hidden" name="acao" value="retribuir"><button class="botao cheio">{{ icone('coracao') }} Retribuir</button></form>
+    {% else %}
+    <a class="botao cheio" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Ver quem foi</a>
+    {% endif %}
+  </div>
+  <a class="link-denuncia" href="{{ url_for('cartas.denunciar', cid=r.id) }}">Denunciar esse correio</a>
+</section>
+{% endfor %}
+
+{% for r in recebidos if r.status == 'pendente' %}
+<section class="cartao carta-recebida">
+  <span class="carimbo">{{ icone('coracao') }}</span>
+  <p class="kicker" style="color:var(--chita)">Chegou um correio elegante!</p>
+  <blockquote>“{{ r.mensagem }}”</blockquote>
+  <p class="nota"><span class="tag">demonstração</span> Exemplo de como chega um correio no app.</p>
   <div class="acoes">
     <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="recusar"><button class="botao fantasma cheio">Recusar</button></form>
     {% if tem_passe %}
@@ -27,6 +51,24 @@
 </section>
 {% endfor %}
 
+{# ---------------- conversas (matches reais) #}
+{% if reais.conversas %}
+<section class="cartao">
+  <h2>{{ icone('balao') }} Conversas</h2>
+  {% for c in reais.conversas %}
+  <a class="pessoa conversa-item" href="{{ url_for('cartas.conversa', cid=c.id) }}">
+    {{ foto(c.outro) }}
+    <div class="corpo">
+      <b>{{ c.outro.nome }}{% if c.outro_idade %}, {{ c.outro_idade }}{% endif %}</b>
+      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Deu match! Manda um oi.{% endif %}</p>
+    </div>
+    {% if c.nao_lidas %}<span class="contador-msg">{{ c.nao_lidas }}</span>{% else %}{{ icone('seta') }}{% endif %}
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+{# ---------------- mandar #}
 {% if not tem_passe %}
 <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
@@ -38,9 +80,16 @@
   <h2>{{ icone('enviar') }} Mandar um correio</h2>
   <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario">
     <label class="campo">Pra quem?
-      <select name="perfil_id" required>
+      <select name="destino" required>
         <option value="">Escolhe uma pessoa</option>
-        {% for p in perfis %}<option value="{{ p.id }}" {{ 'selected' if para == p.id }}>{{ p.nome }}, {{ p.idade }} • {{ p.cidade }}</option>{% endfor %}
+        {% if pessoas %}
+        <optgroup label="Quem vai pro PP">
+          {% for p in pessoas %}<option value="u:{{ p.id }}" {{ 'selected' if para == 'u:' ~ p.id }}>{{ p.nome }}, {{ p.idade }}{{ (' • ' ~ p.cidade) if p.cidade }}</option>{% endfor %}
+        </optgroup>
+        {% endif %}
+        <optgroup label="Perfis de demonstração">
+          {% for p in perfis %}<option value="d:{{ p.id }}" {{ 'selected' if para == 'd:' ~ p.id }}>{{ p.nome }}, {{ p.idade }} • {{ p.cidade }}</option>{% endfor %}
+        </optgroup>
       </select>
     </label>
     <div class="campo">Escolhe uma cantada
@@ -54,37 +103,61 @@
       <textarea name="mensagem_livre" maxlength="280" rows="2" placeholder="Deixa em branco pra usar a cantada escolhida"></textarea>
     </label>
     <button class="botao cheio" type="submit">{{ icone('enviar') }} Enviar correio</button>
+    <p class="nota" style="margin:0">Respeito sempre: assédio dá bloqueio e denúncia. Quem recebe só descobre que foi tu se retribuir.</p>
   </form>
 </section>
 {% endif %}
 
+{# ---------------- quem vai #}
 <section class="cartao">
-  <h2>{{ icone('pessoas') }} Quem vai pro PP <small>perfis fictícios</small></h2>
+  <h2>{{ icone('pessoas') }} Quem vai pro PP</h2>
+  {% for p in pessoas %}
+  <div class="pessoa">
+    {{ foto(p) }}
+    <div class="corpo">
+      <b>{{ p.nome }}, {{ p.idade }}</b>
+      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+      {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
+    </div>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para='u:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
+  </div>
+  {% endfor %}
+  {% if not pessoas %}
+    <p class="nota" style="margin:0 0 .4rem">{% if logado %}Ainda ninguém com Passe por aqui além de ti. Enquanto isso, conhece os perfis de demonstração:{% else %}Entra na tua conta pra ver quem de verdade vai pro PP. Por enquanto, perfis de demonstração:{% endif %}</p>
+  {% endif %}
   {% for p in perfis %}
   <div class="pessoa">
     <div class="avatar av-{{ p.id % 6 }}">{{ p.nome[0] }}</div>
     <div class="corpo">
-      <b>{{ p.nome }}, {{ p.idade }}</b>
+      <b>{{ p.nome }}, {{ p.idade }}</b> <span class="tag">demonstração</span>
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
       <p class="bio">{{ p.bio }}</p>
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para=p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para='d:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% endfor %}
 </section>
 
+{# ---------------- histórico #}
 {% set historico = enviados + (recebidos | rejectattr('status', 'equalto', 'pendente') | list) %}
-{% if historico %}
+{% if historico or reais.enviadas %}
 <section class="cartao">
   <h2>{{ icone('carta') }} Meus correios</h2>
   <ul class="lista historico">
+  {% for c in reais.enviadas %}
+    <li class="item">
+      {{ foto(c.outro, 40) }}
+      <div class="corpo"><b>Para {{ c.outro.nome }}</b><span>“{{ c.mensagem }}”</span></div>
+      <span class="tag aguardando">Aguardando</span>
+    </li>
+  {% endfor %}
   {% for c in historico %}
     <li class="item {{ 'ok' if c.status == 'match' }}">
       <div class="avatar av-{{ c.perfil.id % 6 }}" style="width:40px;height:40px;border-radius:13px;font-size:1rem">{{ c.perfil.nome[0] }}</div>
       <div class="corpo">
         <b>{{ 'Para' if c.direcao == 'enviado' else 'De' }} {{ c.perfil.nome }}</b>
         <span>“{{ c.mensagem }}”</span>
-        {% if c.status == 'match' %}<small>Conversa liberada — o chat chega na versão 0.3.</small>{% endif %}
+        {% if c.status == 'match' %}<small>Perfil de demonstração: aqui não tem conversa.</small>{% endif %}
       </div>
       <span class="tag {{ c.status }}">{{ {'match': 'Match!', 'aguardando': 'Aguardando', 'recusado': 'Recusado'}[c.status] }}</span>
     </li>

@@ -552,3 +552,23 @@ td:last-child { text-align: right; }
 
 .apagar { margin-top: 1rem; border-top: 1px solid var(--linha-2); padding-top: .8rem; }
 .apagar summary { cursor: pointer; color: #b4234d; font-weight: 600; font-size: .88rem; }
+
+/* ------------------------------------------------------------ correio real e conversa */
+img.avatar.foto { object-fit: cover; border-radius: 16px; }
+.conversa-item { text-decoration: none; color: inherit; }
+.conversa-item .bio { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.contador-msg { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 99px; background: var(--chita); color: #fff; font: 800 .8rem var(--f-titulo); display: grid; place-items: center; }
+.link-denuncia { display: inline-block; margin-top: .8rem; font-size: .8rem; color: var(--tinta-2); }
+
+.chat { display: flex; flex-direction: column; gap: .8rem; }
+.carta-origem { background: #fff0f5; border: 1px dashed #e9b8c9; border-radius: var(--raio-p); padding: .7rem .9rem; }
+.carta-origem small { color: var(--chita); font-weight: 700; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; }
+.carta-origem p { font-family: var(--f-titulo); font-weight: 600; margin-top: .2rem; }
+.mensagens { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .4rem; }
+.msg { align-self: flex-start; max-width: 80%; background: var(--linha-2); border-radius: 18px 18px 18px 6px; padding: .55rem .8rem; display: grid; gap: .1rem; }
+.msg span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg time { font-size: .68rem; color: var(--tinta-2); justify-self: end; }
+.msg.minha { align-self: flex-end; background: linear-gradient(160deg, var(--fogueira), var(--brasa)); color: #fff; border-radius: 18px 18px 6px 18px; }
+.msg.minha time { color: rgba(255,255,255,.75); }
+.campo-msg { display: flex; gap: .5rem; position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + .5rem); background: #fff; padding-top: .3rem; }
+.campo-msg input { flex: 1; min-width: 0; border-radius: 999px; }

@@ -8,7 +8,8 @@ from markupsafe import escape
 
 from . import core, data
 from .db import get_db
-from .auth import requer_social
+from . import cartas
+from .auth import esta_logado, requer_social
 from .passe import tem_passe
 
 bp = Blueprint("main", __name__)
@@ -48,6 +49,8 @@ def contexto_global():
         pendentes = get_db().execute(
             "SELECT COUNT(*) FROM correios WHERE user_id = ? AND direcao = 'recebido' AND status = 'pendente'",
             (g.uid,)).fetchone()[0]
+        if esta_logado():
+            pendentes += cartas.contagem_avisos(g.uid)
     return {"edicao": data.EDICAO, "correios_pendentes": pendentes}
 
 
@@ -161,19 +164,35 @@ def correio():
     rows = get_db().execute(
         "SELECT * FROM correios WHERE user_id = ? ORDER BY id DESC", (g.uid,)).fetchall()
     itens = [{**dict(r), "perfil": PERFIS_POR_ID.get(r["perfil_id"])} for r in rows]
+    logado = esta_logado()
+    reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
     return render_template(
         "correio.html", perfis=data.PERFIS, mensagens=data.MENSAGENS_PRONTAS,
         recebidos=[i for i in itens if i["direcao"] == "recebido"],
         enviados=[i for i in itens if i["direcao"] == "enviado"],
-        para=request.args.get("para", type=int),
+        pessoas=cartas.pessoas_reais(g.uid) if logado else [],
+        reais=reais, para=request.args.get("para", ""),
     )
 
 
 @bp.post("/correio/enviar")
 @requer_social
 def enviar_correio():
-    perfil = PERFIS_POR_ID.get(request.form.get("perfil_id", type=int))
     mensagem = (request.form.get("mensagem_livre") or "").strip() or (request.form.get("mensagem") or "").strip()
+    destino = request.form.get("destino") or f"d:{request.form.get('perfil_id', '')}"
+    if destino.startswith("u:"):
+        try:
+            resultado = cartas.enviar(g.uid, destino[2:], mensagem)
+        except cartas.ErroCarta as e:
+            flash(str(e))
+            return redirect(url_for("main.correio"))
+        flash("Era recíproco: deu match! A conversa tá liberada." if resultado == "match"
+              else "Correio enviado! Se a pessoa retribuir, vocês podem conversar.")
+        return redirect(url_for("main.correio"))
+    try:
+        perfil = PERFIS_POR_ID.get(int(destino[2:]))
+    except ValueError:
+        perfil = None
     if perfil is None or not mensagem:
         flash("Escolhe alguém e uma mensagem.")
         return redirect(url_for("main.correio"))

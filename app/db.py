@@ -82,6 +82,44 @@ CREATE TABLE IF NOT EXISTS pagamentos (
 );
 CREATE INDEX IF NOT EXISTS idx_pagamentos_user ON pagamentos(user_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pagamentos_externo ON pagamentos(provedor, externo_id);
+-- Correio elegante entre contas reais
+CREATE TABLE IF NOT EXISTS cartas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    de_user TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    para_user TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    mensagem TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'match', 'recusado')),
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    respondido_em TEXT,
+    CHECK (de_user != para_user)
+);
+CREATE INDEX IF NOT EXISTS idx_cartas_para ON cartas(para_user, status);
+CREATE INDEX IF NOT EXISTS idx_cartas_de ON cartas(de_user, criado_em);
+CREATE TABLE IF NOT EXISTS mensagens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    carta_id INTEGER NOT NULL REFERENCES cartas(id) ON DELETE CASCADE,
+    autor TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    texto TEXT NOT NULL,
+    lida INTEGER NOT NULL DEFAULT 0,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_mensagens_carta ON mensagens(carta_id, id);
+CREATE TABLE IF NOT EXISTS bloqueios (
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    bloqueado_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, bloqueado_id)
+);
+CREATE TABLE IF NOT EXISTS denuncias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    denunciante TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    denunciado TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    carta_id INTEGER REFERENCES cartas(id) ON DELETE SET NULL,
+    motivo TEXT NOT NULL,
+    detalhe TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_denuncias_denunciado ON denuncias(denunciado);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,

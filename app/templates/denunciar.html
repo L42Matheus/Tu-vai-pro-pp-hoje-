@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Denunciar • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Denunciar{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Segurança</p>
+  <h1>O que <em>aconteceu?</em></h1>
+  <p class="lead">A denúncia é sigilosa: a pessoa não fica sabendo que foi tu. Ela também é bloqueada na hora.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <form method="post" class="formulario">
+    <div class="escolhas">
+      {% for valor, rotulo in motivos %}
+        <label class="escolha"><input type="radio" name="motivo" value="{{ valor }}" required><span>{{ rotulo }}</span></label>
+      {% endfor %}
+    </div>
+    <label class="campo">Quer contar mais? (opcional)
+      <textarea name="detalhe" maxlength="500" rows="3" placeholder="O que foi dito ou feito"></textarea>
+    </label>
+    <button class="botao cheio" type="submit">Enviar denúncia</button>
+  </form>
+  <p class="nota">Em perigo agora? Liga 190. Violência contra a mulher: 180.</p>
+</section>
+{% endblock %}
