@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Bora junto? • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<h1>Bora junto hoje?</h1>
+<p class="intro">Tá sozinho(a) ou quer uma turma pra um show? Entra num grupo ou cria o teu.</p>
+
+{% for gr in grupos %}
+<section class="cartao grupo">
+  <div>
+    <b>{{ gr.nome }}</b>{% if gr.patrocinado %} <span class="tag patrocinado">Patrocinado</span>{% endif %}
+    <p class="nota">{{ gr.descricao }}</p>
+    <small>{{ gr.participantes }} participante{{ 's' if gr.participantes != 1 }}</small>
+  </div>
+  <form method="post" action="{{ url_for('main.entrar_grupo', grupo_id=gr.id) }}">
+    <button class="botao {{ 'secundario' if gr.sou_membro }}">{{ 'Sair' if gr.sou_membro else 'Entrar' }}</button>
+  </form>
+</section>
+{% endfor %}
+
+<section class="cartao">
+  <h2>Criar um grupo</h2>
+  <form method="post" action="{{ url_for('main.criar_grupo') }}" class="formulario">
+    <label>Nome <input name="nome" maxlength="60" required placeholder="Ex.: Turma de Natal no show de sábado"></label>
+    <label>Descrição <input name="descricao" maxlength="140" placeholder="Sou de Recife, cheguei hoje e procuro uma turma…"></label>
+    <button class="botao" type="submit">Criar grupo</button>
+  </form>
+  <p class="nota">Os grupos iniciais são demonstrativos; mensagens nos grupos chegam na versão 0.3.</p>
+</section>
+{% endblock %}

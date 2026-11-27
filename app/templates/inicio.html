@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<section class="destaque">
+  <p class="eyebrow">Meu São João</p>
+  <div class="placar"><strong>{{ contador.qtd }}</strong>/{{ contador.total }}</div>
+  <p>dias vividos no Parque do Povo</p>
+  {% if contador.titulo %}<p class="selo">🏅 {{ contador.titulo }}</p>{% endif %}
+  {% if contador.proxima %}<p class="nota claro">Faltam {{ contador.proxima.faltam }} dia(s) para <b>{{ contador.proxima.nome }}</b></p>{% endif %}
+  <a class="botao claro" href="{{ url_for('main.meu_sao_joao') }}">Marcar presença</a>
+</section>
+
+<section class="cartao">
+  {% set voltar = url_for('main.inicio') %}
+  {% include "_enquete.html" %}
+</section>
+
+{% if correios_pendentes %}
+<a class="cartao chamada" href="{{ url_for('main.correio') }}">
+  💌 <b>Chegou um correio elegante!</b><br>Alguém que também vai pro PP te mandou uma mensagem.
+</a>
+{% endif %}
+
+<section class="cartao meme">
+  <p class="eyebrow">Meme do dia</p>
+  <p class="meme-texto">{{ meme.texto }}</p>
+  <a href="{{ url_for('main.resenha') }}">Ver mais na Resenha do PP →</a>
+</section>
+
+<section class="grade">
+  <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span>🙌</span>Bora junto?<small>Ache uma turma pro show</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span>💃</span>Meu par de forró<small>Interesses em comum</small></a>
+  <a class="atalho" href="{{ url_for('main.passaporte') }}"><span>🎫</span>Passaporte junino<small>Pontos e descontos</small></a>
+  <a class="atalho" href="{{ url_for('main.guia') }}"><span>🧭</span>Bora, guia!<small>Roteiro pelo teu orçamento</small></a>
+</section>
+
+<p class="rodape"><a href="{{ url_for('main.status') }}">Status da versão 0.1</a></p>
+{% endblock %}

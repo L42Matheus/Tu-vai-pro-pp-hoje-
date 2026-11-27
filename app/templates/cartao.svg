@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a1f12"/>
+      <stop offset="1" stop-color="#c2410c"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1920" fill="url(#fundo)"/>
+  {% for i in range(12) %}
+  <polygon points="{{ i * 90 }},0 {{ i * 90 + 90 }},0 {{ i * 90 + 45 }},90"
+           fill="{{ ['#facc15', '#16a34a', '#2563eb', '#f97316'][i % 4] }}"/>
+  {% endfor %}
+  <g font-family="Arial, Helvetica, sans-serif" fill="#fff7ed" text-anchor="middle">
+    <text x="540" y="330" font-size="76" font-weight="900">TU VAI PRO PP HOJE?</text>
+    <text x="540" y="430" font-size="44" letter-spacing="6" fill="#fde68a">MEU SÃO JOÃO 2027</text>
+    <text x="540" y="900" font-size="340" font-weight="900">{{ c.qtd }}/{{ c.total }}</text>
+    <text x="540" y="1010" font-size="52">dias vividos no Parque do Povo</text>
+    {% if c.titulo %}
+    <rect x="190" y="1110" width="700" height="120" rx="60" fill="#facc15"/>
+    <text x="540" y="1190" font-size="56" font-weight="800" fill="#7a1f12">{{ c.titulo }}</text>
+    {% endif %}
+    <text x="540" y="1420" font-size="60" font-weight="700">{{ nome }}</text>
+    <text x="540" y="1780" font-size="34" fill="#fde68a">Espaço para patrocinador da temporada</text>
+    <text x="540" y="1840" font-size="30" opacity=".8">Campina Grande – PB</text>
+  </g>
+</svg>

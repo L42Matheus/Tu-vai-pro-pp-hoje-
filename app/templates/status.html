@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Status • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<h1>Versão 0.1</h1>
+<p class="intro">Protótipo funcional em Python (Flask + SQLite). Perfis, grupos, ofertas e roteiros são demonstrativos.</p>
+<section class="cartao">
+  <table><thead><tr><th>Funcionalidade</th><th>Situação</th></tr></thead><tbody>
+  {% for f, s in [
+    ('Identidade e tela inicial', 'Implementado'), ('Navegação entre telas', 'Implementado'),
+    ('Contador de presença', 'Implementado'), ('Arte pro story (SVG)', 'Implementado'),
+    ('Banco de dados (SQLite)', 'Implementado'), ('Correio elegante', 'Simulação'),
+    ('Grupos sociais', 'Simulação'), ('Meu par de forró', 'Simulação'),
+    ('Passaporte junino', 'Simulação'), ('Memes e enquetes', 'Protótipo interativo'),
+    ('Explorador turístico', 'Protótipo sem IA'), ('Autenticação e chat real', 'Pendente'),
+    ('Pagamentos', 'Pendente'), ('Publicação Android e iOS', 'Pendente')] %}
+    <tr><td>{{ f }}</td><td><span class="tag {{ s.split()[0] | lower }}">{{ s }}</span></td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<section class="cartao">
+  <h2>Próximas versões</h2>
+  <p><b>0.2 — Identidade:</b> logotipo, RG Junino, cartões com foto, perfil do usuário.</p>
+  <p><b>0.3 — Rede social:</b> login, perfis reais, correio, grupos e mensagens.</p>
+  <p><b>0.4 — Monetização:</b> painel comercial, cupons, QR Codes, patrocinadores, pagamentos.</p>
+  <p><b>0.5 — IA:</b> recomendações turísticas (RAG), compatibilidade e moderação.</p>
+</section>
+{% endblock %}

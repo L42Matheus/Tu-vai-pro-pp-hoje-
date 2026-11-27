@@ -1,0 +1,16 @@
+{# Espera: enquete (resultado), pergunta, voltar #}
+<div class="enquete">
+  <h3>{{ pergunta }}</h3>
+  {% for op in enquete.opcoes %}
+    <form method="post" action="{{ url_for('main.votar', enquete_id=enquete.id) }}">
+      <input type="hidden" name="opcao" value="{{ loop.index0 }}">
+      <input type="hidden" name="voltar" value="{{ voltar }}">
+      <button class="opcao {{ 'escolhida' if enquete.meu_voto == loop.index0 }}" type="submit">
+        {% if enquete.meu_voto is not none %}<i style="width: {{ op.pct }}%"></i>{% endif %}
+        <span>{{ op.texto }}</span>
+        {% if enquete.meu_voto is not none %}<em>{{ op.pct }}%</em>{% endif %}
+      </button>
+    </form>
+  {% endfor %}
+  <p class="nota">{% if enquete.meu_voto is none %}Vota pra ver o resultado.{% else %}Resultados com votos simulados na demonstração.{% endif %}</p>
+</div>

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Correio elegante • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<h1>Correio elegante digital</h1>
+<p class="intro">Manda um correio pra quem também vai pro PP. Se o interesse for mútuo, a conversa é liberada.</p>
+
+{% set pendentes = recebidos | selectattr('status', 'equalto', 'pendente') | list %}
+{% for r in pendentes %}
+<section class="cartao chamada">
+  <p class="eyebrow">Chegou um correio elegante!</p>
+  <blockquote>“{{ r.mensagem }}”</blockquote>
+  <p class="nota">De alguém que também vai ao PP. A identidade aparece se tu retribuir.</p>
+  <div class="acoes">
+    <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="recusar"><button class="botao secundario">Recusar</button></form>
+    <form method="post" action="{{ url_for('main.responder_correio', correio_id=r.id) }}"><input type="hidden" name="acao" value="retribuir"><button class="botao">Retribuir 💛</button></form>
+  </div>
+</section>
+{% endfor %}
+
+<section class="cartao">
+  <h2>Mandar um correio</h2>
+  <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario">
+    <label>Pra quem?
+      <select name="perfil_id" required>
+        <option value="">Escolhe uma pessoa</option>
+        {% for p in perfis %}<option value="{{ p.id }}" {{ 'selected' if para == p.id }}>{{ p.nome }}, {{ p.idade }} • {{ p.cidade }}</option>{% endfor %}
+      </select>
+    </label>
+    <fieldset>
+      <legend>Mensagem pronta</legend>
+      {% for m in mensagens %}
+        <label class="radio"><input type="radio" name="mensagem" value="{{ m }}" {{ 'checked' if loop.first }}> {{ m }}</label>
+      {% endfor %}
+    </fieldset>
+    <label>…ou escreve a tua <textarea name="mensagem_livre" maxlength="280" rows="2" placeholder="Deixa em branco pra usar a mensagem pronta"></textarea></label>
+    <button class="botao" type="submit">Enviar correio 💌</button>
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Quem vai pro PP</h2>
+  {% for p in perfis %}
+  <div class="perfil">
+    <div class="avatar">{{ p.nome[0] }}</div>
+    <div><b>{{ p.nome }}, {{ p.idade }}</b> <small>{{ p.cidade }}</small><br><span class="nota">{{ p.bio }}</span></div>
+    <a class="botao mini" href="{{ url_for('main.correio', para=p.id) }}">💌</a>
+  </div>
+  {% endfor %}
+  <p class="nota">Perfis fictícios para demonstração.</p>
+</section>
+
+{% set historico = enviados + (recebidos | rejectattr('status', 'equalto', 'pendente') | list) %}
+{% if historico %}
+<section class="cartao">
+  <h2>Meus correios</h2>
+  {% for c in historico %}
+  <div class="historico">
+    <span class="tag {{ c.status }}">{{ {'match': 'Match! 💛', 'aguardando': 'Aguardando', 'recusado': 'Recusado'}[c.status] }}</span>
+    {{ '→' if c.direcao == 'enviado' else '←' }} <b>{{ c.perfil.nome }}</b>: “{{ c.mensagem }}”
+    {% if c.status == 'match' %}<p class="nota">Conversa liberada — o chat real chega na versão 0.3.</p>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

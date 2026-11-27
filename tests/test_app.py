@@ -1,0 +1,141 @@
+import pytest
+
+from app import core, create_app, data
+
+
+@pytest.fixture
+def client(tmp_path):
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
+    return app.test_client()
+
+
+# ---------------------------------------------------------------- regras
+def test_titulos():
+    assert core.titulo(0, 30) is None
+    assert core.titulo(1, 30) == "Estreante do PP"
+    assert core.titulo(10, 30) == "Forrozeiro oficial"
+    assert core.titulo(29, 30) == "Só falta morar no PP"
+    assert core.titulo(30, 30) == "Lenda do PP"
+    assert core.titulo(3, 3) == "Lenda do PP"
+
+
+def test_proxima_conquista():
+    assert core.proxima_conquista(0, 30) == {"nome": "Estreante do PP", "faltam": 1}
+    assert core.proxima_conquista(26, 30) == {"nome": "Lenda do PP", "faltam": 4}
+    assert core.proxima_conquista(30, 30) is None
+
+
+def test_recompensas_respeitam_total():
+    r = core.recompensas(10, 12)
+    assert [x["marco"] for x in r] == ["5/12", "10/12", "12/12"]
+    assert [x["liberada"] for x in r] == [True, True, False]
+
+
+def test_compatibilidade():
+    assert core.compatibilidade([], ["a"]) == 0
+    assert core.compatibilidade(["a", "b"], ["b", "c"]) == 50
+
+
+def test_roteiro_cabe_no_orcamento_e_prioriza_pp():
+    r = core.montar_roteiro(150, [], data.SLOTS_GUIA)
+    assert r["usado"] + r["saldo"] == 150
+    assert sum(i["custo"] for i in r["itens"]) == r["usado"] <= 150
+    assert any(i["titulo"] == "Parque do Povo" for i in r["itens"])
+    so_pp = core.montar_roteiro(35, ["gastronomia"], data.SLOTS_GUIA)
+    assert [i["titulo"] for i in so_pp["itens"] if i["custo"]] == ["Parque do Povo"]
+    horas = [i["hora"] for i in r["itens"]]
+    assert horas == sorted(horas)
+
+
+def test_roteiro_respeita_horario_inicial():
+    r = core.montar_roteiro(500, [], data.SLOTS_GUIA, inicio=17.5)
+    assert min(i["hora"] for i in r["itens"]) >= 17.5
+
+
+# ---------------------------------------------------------------- telas
+@pytest.mark.parametrize("url", ["/", "/meu-sao-joao", "/correio", "/bora-junto", "/meu-par",
+                                 "/passaporte", "/resenha", "/guia", "/guia?orcamento=150", "/status",
+                                 "/meu-sao-joao/cartao.svg", "/saude"])
+def test_paginas_abrem(client, url):
+    assert client.get(url).status_code == 200
+
+
+def test_contador_marca_e_desmarca(client):
+    client.post("/meu-sao-joao/dia/3")
+    client.post("/meu-sao-joao/dia/4")
+    assert "<strong>2</strong>/30" in client.get("/meu-sao-joao").get_data(as_text=True)
+    client.post("/meu-sao-joao/dia/3")
+    assert "<strong>1</strong>/30" in client.get("/meu-sao-joao").get_data(as_text=True)
+    assert client.post("/meu-sao-joao/dia/31").status_code == 400
+
+
+def test_config_reduz_total_e_apaga_dias_fora(client):
+    client.post("/meu-sao-joao/dia/10")
+    client.post("/meu-sao-joao/config", data={"nome": "Lucas", "total_dias": "5"})
+    html = client.get("/meu-sao-joao").get_data(as_text=True)
+    assert "<strong>0</strong>/5" in html
+    assert "Lucas" in client.get("/meu-sao-joao/cartao.svg").get_data(as_text=True)
+
+
+def test_cartao_escapa_nome(client):
+    client.post("/meu-sao-joao/config", data={"nome": "<script>x", "total_dias": "30"})
+    svg = client.get("/meu-sao-joao/cartao.svg").get_data(as_text=True)
+    assert "<script>" not in svg and "&lt;script&gt;" in svg
+
+
+def test_correio_match_e_resposta(client):
+    client.get("/")
+    r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}, follow_redirects=True)
+    assert "Deu match com Mariana" in r.get_data(as_text=True)
+    r = client.post("/correio/enviar", data={"perfil_id": "2", "mensagem": "Oi"}, follow_redirects=True)
+    assert "Agora é esperar" in r.get_data(as_text=True)
+    r = client.post("/correio/1/responder", data={"acao": "retribuir"}, follow_redirects=True)
+    assert "Interesse mútuo" in r.get_data(as_text=True)
+    assert client.post("/correio/1/responder", data={"acao": "retribuir"}).status_code == 404
+
+
+def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
+    a, b = app.test_client(), app.test_client()
+    a.get("/")
+    b.get("/")
+    assert b.post("/correio/1/responder", data={"acao": "recusar"}).status_code == 404
+
+
+def test_grupos_entrar_sair_criar(client):
+    html = client.get("/bora-junto").get_data(as_text=True)
+    assert "Turistas de Recife" in html
+    client.post("/bora-junto/1/entrar")
+    assert "13 participantes" in client.get("/bora-junto").get_data(as_text=True)
+    client.post("/bora-junto/1/entrar")
+    assert "12 participantes" in client.get("/bora-junto").get_data(as_text=True)
+    r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal"}, follow_redirects=True)
+    assert "Turma de Natal" in r.get_data(as_text=True)
+
+
+def test_meu_par_mostra_compativeis(client):
+    client.post("/meu-par/interesses", data={"interesse": ["Encontrar um xodó", "invalido"]})
+    html = client.get("/meu-par").get_data(as_text=True)
+    assert "Larissa" in html and "Rafael" in html and "Mariana, 26" not in html
+
+
+def test_passaporte_pontos(client):
+    client.post("/passaporte/comida")
+    client.post("/passaporte/desafio")
+    html = client.get("/passaporte").get_data(as_text=True)
+    assert "<strong>300</strong>" in html
+    assert client.post("/passaporte/nao-existe").status_code == 404
+
+
+def test_votar_e_curtir(client):
+    r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "0"}, follow_redirects=True)
+    assert "votos simulados" in r.get_data(as_text=True)
+    assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
+    assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
+    client.post("/resenha/meme/1/curtir")
+    assert "❤️ 249" in client.get("/resenha").get_data(as_text=True)
+
+
+def test_voltar_nao_redireciona_para_fora(client):
+    r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "1", "voltar": "//evil.com"})
+    assert r.headers["Location"].endswith("/resenha")

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Meu São João • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<section class="destaque">
+  <p class="eyebrow">Meu São João 2027</p>
+  <div class="placar"><strong>{{ c.qtd }}</strong>/{{ c.total }}</div>
+  <p>Dias vividos no Parque do Povo</p>
+  <div class="barra"><i style="width: {{ c.pct }}%"></i></div>
+  {% if c.titulo %}<p class="selo">🏅 {{ c.titulo }}</p>{% endif %}
+  {% if c.proxima %}<p class="nota claro">Faltam {{ c.proxima.faltam }} dia(s) para <b>{{ c.proxima.nome }}</b></p>{% endif %}
+</section>
+
+<section class="cartao">
+  <h2>Meu calendário <small>{{ c.total }} dias</small></h2>
+  <div class="calendario">
+    {% for dia in range(1, c.total + 1) %}
+      <form method="post" action="{{ url_for('main.alternar_dia', dia=dia) }}">
+        <button type="submit" class="dia {{ 'marcado' if dia in c.dias }}" aria-pressed="{{ 'true' if dia in c.dias else 'false' }}" aria-label="Dia {{ dia }}">{{ dia }}</button>
+      </form>
+    {% endfor %}
+  </div>
+  <p class="nota">Toca nos dias para registrar tua presença.</p>
+  <div class="acoes">
+    <button class="botao" type="button" id="compartilhar">Compartilhar meu São João</button>
+    <a class="botao secundario" href="{{ url_for('main.cartao') }}" target="_blank" rel="noopener">Ver arte pro story</a>
+  </div>
+</section>
+
+<section class="cartao">
+  <h2>Conquistas</h2>
+  <table>
+    <thead><tr><th>Presenças</th><th>Título</th></tr></thead>
+    <tbody>
+    {% for l in c.conquistas %}
+      <tr class="{{ 'ok' if l.liberada }}"><td>{{ l.rotulo }}</td><td>{{ '✅ ' if l.liberada }}{{ l.nome }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="cartao">
+  <h2>Recompensas patrocinadas</h2>
+  <table>
+    <tbody>
+    {% for r in c.recompensas %}
+      <tr class="{{ 'ok' if r.liberada }}"><td>{{ r.marco }}</td><td>{{ '🎁 ' if r.liberada }}{{ r.descricao }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="nota">Exemplos de benefícios. Nesta versão não há parceiros reais.</p>
+</section>
+
+<section class="cartao">
+  <h2>Meu perfil</h2>
+  <form method="post" action="{{ url_for('main.configurar') }}" class="formulario">
+    <label>Nome no cartão <input name="nome" maxlength="30" value="{{ g.usuario.nome }}"></label>
+    <label>Total de dias da festa <input name="total_dias" type="number" min="1" max="60" value="{{ c.total }}"></label>
+    <button class="botao" type="submit">Salvar</button>
+  </form>
+  <p class="nota">30 dias é uma referência: a duração oficial de 2027 ainda precisa ser confirmada.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('compartilhar').addEventListener('click', async () => {
+    const texto = `Meu São João 2027: {{ c.qtd }}/{{ c.total }} dias no Parque do Povo{{ (' • ' ~ c.titulo) if c.titulo }}! Tu vai pro PP hoje?`;
+    try {
+      if (navigator.share) { await navigator.share({ text: texto, url: location.origin }); return; }
+      await navigator.clipboard.writeText(texto + ' ' + location.origin);
+      alert('Texto copiado! Cola no teu story.');
+    } catch (e) { /* usuário cancelou */ }
+  });
+</script>
+{% endblock %}

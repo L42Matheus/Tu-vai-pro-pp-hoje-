@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titulo %}Passaporte junino • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<section class="destaque">
+  <p class="eyebrow">Passaporte junino</p>
+  <div class="placar"><strong>{{ pontos }}</strong> pts</div>
+  {% if proxima %}
+    {% set ant = (recompensas | selectattr('pontos', 'lt', proxima.pontos) | map(attribute='pontos') | list | last) or 0 %}
+    <div class="barra"><i style="width: {{ (100 * (pontos - ant) / (proxima.pontos - ant)) | round | int }}%"></i></div>
+    <p>Faltam {{ proxima.faltam }} pontos para: <b>{{ proxima.descricao }}</b></p>
+  {% else %}
+    <p class="selo">🏆 Todas as recompensas desbloqueadas!</p>
+  {% endif %}
+</section>
+
+<section class="cartao">
+  <h2>Missões</h2>
+  {% for m in missoes %}
+  <form method="post" action="{{ url_for('main.checkin', missao_id=m.id) }}">
+    <button class="missao {{ 'feita' if m.id in feitas }}" type="submit">
+      <span class="check">{{ '✔' if m.id in feitas else '' }}</span>
+      <span>{{ m.titulo }}</span>
+      <em>+{{ m.pontos }}</em>
+    </button>
+  </form>
+  {% endfor %}
+  <p class="nota">Na versão final o check-in será feito pelo QR Code do estabelecimento. Aqui é só tocar.</p>
+</section>
+
+<section class="cartao">
+  <h2>Recompensas</h2>
+  <table><tbody>
+  {% for r in recompensas %}
+    <tr class="{{ 'ok' if pontos >= r.pontos }}"><td>{{ r.pontos }} pts</td><td>{{ '🎁 ' if pontos >= r.pontos }}{{ r.descricao }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+  <p class="nota">Exemplos de benefícios promocionais.</p>
+</section>
+
+<section class="cartao">
+  <h2>Circuitos</h2>
+  <table><tbody>
+  {% for nome, parceiros in circuitos %}<tr><td><b>{{ nome }}</b></td><td>{{ parceiros }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Resenha do PP • Tu vai pro PP hoje?{% endblock %}
+{% block conteudo %}
+<h1>Resenha do PP</h1>
+
+{% for m in memes %}
+<section class="cartao meme" id="meme-{{ m.id }}">
+  <p class="eyebrow">Tu vai? • Meme</p>
+  <p class="meme-texto">{{ m.texto }}</p>
+  <div class="acoes">
+    <form method="post" action="{{ url_for('main.curtir', meme_id=m.id) }}">
+      <button class="botao mini {{ '' if m.curtido else 'secundario' }}">{{ '❤️' if m.curtido else '🤍' }} {{ m.total }}</button>
+    </form>
+    <button class="botao mini secundario copiar" data-texto="{{ m.texto }}">Copiar</button>
+  </div>
+</section>
+{% endfor %}
+
+{% for e in enquetes %}
+<section class="cartao">
+  {% set enquete = e %}{% set pergunta = e.pergunta %}{% set voltar = url_for('main.resenha') %}
+  {% include "_enquete.html" %}
+</section>
+{% endfor %}
+
+<section class="cartao">
+  <h2>Vem aí</h2>
+  <p class="nota">Flagra junino • O maior perdido do PP • Ranking dos looks • Confissões moderadas • Bingo junino • RG do forrozeiro</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.querySelectorAll('.copiar').forEach(b => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.texto + '\n— Tu vai pro PP hoje?'); b.textContent = 'Copiado!'; }
+    catch (e) { b.textContent = 'Não deu'; }
+  }));
+</script>
+{% endblock %}
