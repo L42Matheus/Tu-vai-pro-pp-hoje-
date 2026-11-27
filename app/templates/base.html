@@ -1,36 +1,47 @@
+{% from "_icones.html" import icone %}
 <!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#7a1f12">
+  <meta name="theme-color" content="#160f33">
+  <meta name="description" content="Tu vai pro PP hoje? O app do São João de Campina Grande: contador de presença, correio elegante, grupos, passaporte junino e mais.">
   <title>{% block titulo %}Tu vai pro PP hoje?{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23160f33'/%3E%3Cpath d='M6 9 L13 10 L9 19Z' fill='%23ffc73a'/%3E%3Cpath d='M14 10.3 L21 10.3 L17.5 20Z' fill='%23e63970'/%3E%3Cpath d='M22 10 L28 9 L25.5 18Z' fill='%231fa67a'/%3E%3C/svg%3E">
 </head>
 <body>
-  <div class="bandeirinhas" aria-hidden="true"></div>
+  {% set secoes = {
+    'main.inicio': 'inicio', 'main.meu_sao_joao': 'meu-sj', 'main.correio': 'correio',
+    'main.passaporte': 'passaporte'} %}
+  {% set secao = secoes.get(request.endpoint, 'mais') %}
+
   <header class="topo">
-    <a href="{{ url_for('main.inicio') }}" class="marca">Tu vai pro PP hoje?</a>
-    <span class="sub">{{ edicao }} • Campina Grande – PB</span>
+    <div class="bandeirinhas" aria-hidden="true"></div>
+    <div class="bandeirinhas baixo" aria-hidden="true"></div>
+    <div class="barra-topo">
+      <a href="{{ url_for('main.inicio') }}" class="marca">{{ icone('fogo') }} Tu vai pro PP hoje?</a>
+      <span class="edicao">{{ edicao }}</span>
+    </div>
+    <div class="hero">{% block hero %}{% endblock %}</div>
   </header>
 
   <main class="conteudo">
     {% with msgs = get_flashed_messages() %}
-      {% for m in msgs %}<div class="aviso" role="status">{{ m }}</div>{% endfor %}
+      {% for m in msgs %}<div class="aviso" role="status">{{ icone('estrela') }} {{ m }}</div>{% endfor %}
     {% endwith %}
     {% block conteudo %}{% endblock %}
   </main>
 
-  {% set ep = request.endpoint %}
   <nav class="menu" aria-label="Navegação principal">
-    <a href="{{ url_for('main.inicio') }}" class="{{ 'ativo' if ep == 'main.inicio' }}"><span>🏠</span>Início</a>
-    <a href="{{ url_for('main.meu_sao_joao') }}" class="{{ 'ativo' if ep == 'main.meu_sao_joao' }}"><span>📅</span>Meu SJ</a>
-    <a href="{{ url_for('main.correio') }}" class="{{ 'ativo' if ep == 'main.correio' }}"><span>💌</span>Correio{% if correios_pendentes %}<b class="badge">{{ correios_pendentes }}</b>{% endif %}</a>
-    <a href="{{ url_for('main.bora_junto') }}" class="{{ 'ativo' if ep == 'main.bora_junto' }}"><span>🙌</span>Bora junto</a>
-    <a href="{{ url_for('main.meu_par') }}" class="{{ 'ativo' if ep == 'main.meu_par' }}"><span>💃</span>Meu par</a>
-    <a href="{{ url_for('main.passaporte') }}" class="{{ 'ativo' if ep == 'main.passaporte' }}"><span>🎫</span>Passaporte</a>
-    <a href="{{ url_for('main.resenha') }}" class="{{ 'ativo' if ep == 'main.resenha' }}"><span>😂</span>Resenha</a>
-    <a href="{{ url_for('main.guia') }}" class="{{ 'ativo' if ep == 'main.guia' }}"><span>🧭</span>Guia</a>
+    <a href="{{ url_for('main.inicio') }}" class="{{ 'ativo' if secao == 'inicio' }}">{{ icone('casa') }}Início</a>
+    <a href="{{ url_for('main.meu_sao_joao') }}" class="{{ 'ativo' if secao == 'meu-sj' }}">{{ icone('calendario') }}Meu SJ</a>
+    <a href="{{ url_for('main.correio') }}" class="{{ 'ativo' if secao == 'correio' }}">{{ icone('carta') }}Correio{% if correios_pendentes %}<b class="badge">{{ correios_pendentes }}</b>{% endif %}</a>
+    <a href="{{ url_for('main.passaporte') }}" class="{{ 'ativo' if secao == 'passaporte' }}">{{ icone('ticket') }}Passaporte</a>
+    <a href="{{ url_for('main.mais') }}" class="{{ 'ativo' if secao == 'mais' }}">{{ icone('grade') }}Explorar</a>
   </nav>
   {% block scripts %}{% endblock %}
 </body>

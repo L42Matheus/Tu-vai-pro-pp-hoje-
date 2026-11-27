@@ -1,45 +1,60 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Bora, guia! • Tu vai pro PP hoje?{% endblock %}
-{% block conteudo %}
-<h1>Bora, guia!</h1>
-<p class="intro">Teu assistente turístico. Diz quanto tu tem e do que gosta, que eu monto o roteiro até o PP.</p>
 
+{% block hero %}
+  <p class="kicker">{{ icone('bussola') }} Bora, guia!</p>
+  <h1>Diz quanto tu tem, <em>eu monto o rolê</em></h1>
+  <p class="lead">Roteiro por Campina Grande até o Parque do Povo, cabendo no teu bolso.</p>
+{% endblock %}
+
+{% block conteudo %}
 <section class="cartao">
   <form method="get" class="formulario">
-    <label>Quanto tu tem? (R$) <input name="orcamento" type="number" min="0" max="5000" step="5" value="{{ orcamento if orcamento is not none else 150 }}"></label>
-    <label>A partir de que horas?
-      <select name="inicio">
-        {% for h, r in [(14, '14h'), (15, '15h'), (16, '16h'), (17.5, '17h30'), (19, '19h')] %}
-          <option value="{{ h }}" {{ 'selected' if inicio == h }}>{{ r }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <div class="chips">
-      {% for i in opcoes_interesse %}
-        <label class="chip"><input type="checkbox" name="interesse" value="{{ i }}" {{ 'checked' if i in interesses }}><span>{{ i }}</span></label>
-      {% endfor %}
+    <div class="linha-2">
+      <label class="campo">Quanto tu tem? (R$)
+        <input name="orcamento" type="number" inputmode="numeric" min="0" max="5000" step="5" value="{{ orcamento if orcamento is not none else 150 }}">
+      </label>
+      <label class="campo">A partir de
+        <select name="inicio">
+          {% for h, r in [(14, '14h'), (15, '15h'), (16, '16h'), (17.5, '17h30'), (19, '19h')] %}
+            <option value="{{ h }}" {{ 'selected' if inicio == h }}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </label>
     </div>
-    <button class="botao" type="submit">Montar roteiro</button>
+    <div class="campo">Curto…
+      <div class="chips">
+        {% for i in opcoes_interesse %}
+          <label class="chip"><input type="checkbox" name="interesse" value="{{ i }}" {{ 'checked' if i in interesses }}><span>{{ i | capitalize }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <button class="botao cheio" type="submit">{{ icone('bussola') }} Montar roteiro</button>
   </form>
 </section>
 
 {% if roteiro %}
 <section class="cartao">
-  <h2>Teu roteiro</h2>
+  <h2>{{ icone('relogio') }} Teu roteiro</h2>
+  {% if roteiro.itens %}
+  <ol class="linha-tempo">
   {% for it in roteiro.itens %}
-  <div class="parada">
-    <b class="hora">{{ it.rotulo }}</b>
-    <div><b>{{ it.titulo }}</b><br><span class="nota">{{ it.descricao }}</span></div>
-    <em>{{ 'R$ 0' if it.custo == 0 else 'R$ %d' % it.custo }}</em>
-  </div>
-  {% else %}
-  <p>Com esse orçamento, a dica é passear de graça pelo Açude Velho. Bora juntar mais um pouquinho?</p>
+    <li class="parada">
+      <span class="hora">{{ it.rotulo }}</span>
+      <div class="corpo"><b>{{ it.titulo }}</b><p>{{ it.descricao }}</p></div>
+      <span class="preco {{ 'gratis' if it.custo == 0 }}">{{ 'Grátis' if it.custo == 0 else 'R$ %d' % it.custo }}</span>
+    </li>
   {% endfor %}
+  </ol>
+  {% else %}
+  <p class="muted">Com esse orçamento, a dica é passear de graça pelo Açude Velho. Bora juntar mais um pouquinho?</p>
+  {% endif %}
   <div class="totais">
-    <span>Orçamento usado <b>R$ {{ roteiro.usado }}</b></span>
-    <span>Saldo <b>R$ {{ roteiro.saldo }}</b></span>
+    <div><small>Orçamento usado</small><b>R$ {{ roteiro.usado }}</b></div>
+    <div class="saldo"><small>Sobra</small><b>R$ {{ roteiro.saldo }}</b></div>
   </div>
-  <p class="nota">Simulação ilustrativa, sem confirmação de preços, horários ou programação de 2027. A IA de verdade chega na versão 0.5.</p>
+  <p class="nota">{{ icone('info') }} Simulação ilustrativa, sem confirmação de preços, horários ou programação de 2027. A IA de verdade chega na versão 0.5.</p>
 </section>
 {% endif %}
 {% endblock %}

@@ -54,7 +54,7 @@ def test_roteiro_respeita_horario_inicial():
 
 # ---------------------------------------------------------------- telas
 @pytest.mark.parametrize("url", ["/", "/meu-sao-joao", "/correio", "/bora-junto", "/meu-par",
-                                 "/passaporte", "/resenha", "/guia", "/guia?orcamento=150", "/status",
+                                 "/passaporte", "/resenha", "/guia", "/guia?orcamento=150", "/status", "/explorar",
                                  "/meu-sao-joao/cartao.svg", "/saude"])
 def test_paginas_abrem(client, url):
     assert client.get(url).status_code == 200
@@ -63,9 +63,9 @@ def test_paginas_abrem(client, url):
 def test_contador_marca_e_desmarca(client):
     client.post("/meu-sao-joao/dia/3")
     client.post("/meu-sao-joao/dia/4")
-    assert "<strong>2</strong>/30" in client.get("/meu-sao-joao").get_data(as_text=True)
+    assert "<strong>2</strong><span>/30</span>" in client.get("/meu-sao-joao").get_data(as_text=True)
     client.post("/meu-sao-joao/dia/3")
-    assert "<strong>1</strong>/30" in client.get("/meu-sao-joao").get_data(as_text=True)
+    assert "<strong>1</strong><span>/30</span>" in client.get("/meu-sao-joao").get_data(as_text=True)
     assert client.post("/meu-sao-joao/dia/31").status_code == 400
 
 
@@ -73,7 +73,7 @@ def test_config_reduz_total_e_apaga_dias_fora(client):
     client.post("/meu-sao-joao/dia/10")
     client.post("/meu-sao-joao/config", data={"nome": "Lucas", "total_dias": "5"})
     html = client.get("/meu-sao-joao").get_data(as_text=True)
-    assert "<strong>0</strong>/5" in html
+    assert "<strong>0</strong><span>/5</span>" in html
     assert "Lucas" in client.get("/meu-sao-joao/cartao.svg").get_data(as_text=True)
 
 
@@ -133,7 +133,8 @@ def test_votar_e_curtir(client):
     assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
     assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
     client.post("/resenha/meme/1/curtir")
-    assert "❤️ 249" in client.get("/resenha").get_data(as_text=True)
+    html = client.get("/resenha").get_data(as_text=True)
+    assert 'aria-pressed="true"' in html and " 249" in html
 
 
 def test_voltar_nao_redireciona_para_fora(client):

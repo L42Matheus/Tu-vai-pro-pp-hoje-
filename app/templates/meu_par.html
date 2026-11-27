@@ -1,9 +1,14 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Meu par de forró • Tu vai pro PP hoje?{% endblock %}
-{% block conteudo %}
-<h1>Meu par de forró</h1>
-<p class="intro">Conexões por interesses em comum. Vale pra solteiros, casais e grupos de amigos.</p>
 
+{% block hero %}
+  <p class="kicker">{{ icone('coracao') }} Meu par de forró</p>
+  <h1>Ache teu par <em>(de dança, de resenha ou de vida)</em></h1>
+  <p class="lead">Conexões por interesses em comum. Vale pra solteiros, casais e grupos de amigos.</p>
+{% endblock %}
+
+{% block conteudo %}
 <section class="cartao">
   <h2>O que tu procura no São João?</h2>
   <form method="post" action="{{ url_for('main.salvar_interesses') }}">
@@ -12,28 +17,30 @@
         <label class="chip"><input type="checkbox" name="interesse" value="{{ i }}" {{ 'checked' if i in meus }}><span>{{ i }}</span></label>
       {% endfor %}
     </div>
-    <p class="nota">{{ meus | length }} interesse{{ 's' if meus|length != 1 }} selecionado{{ 's' if meus|length != 1 }}</p>
-    <button class="botao" type="submit">Encontrar pessoas</button>
+    <div class="acoes">
+      <button class="botao" type="submit">{{ icone('coracao') }} Encontrar pessoas</button>
+    </div>
   </form>
 </section>
 
 {% if meus %}
 <section class="cartao">
-  <h2>Compatíveis contigo</h2>
+  <h2>{{ icone('estrela') }} Compatíveis contigo <small>{{ pares | length }} pessoa{{ 's' if pares|length != 1 }}</small></h2>
   {% for p in pares %}
-  <div class="perfil">
-    <div class="avatar">{{ p.nome[0] }}</div>
-    <div>
-      <b>{{ p.nome }}, {{ p.idade }}</b> <small>{{ p.cidade }}</small>
-      <div class="barra fina"><i style="width: {{ p.compat }}%"></i></div>
-      <span class="nota">{{ p.comuns | length }} em comum: {{ p.comuns | join(', ') }}</span>
+  <div class="pessoa">
+    <div class="avatar av-{{ p.id % 6 }}">{{ p.nome[0] }}</div>
+    <div class="corpo">
+      <b>{{ p.nome }}, {{ p.idade }}</b>
+      <small>{{ icone('pin') }} {{ p.cidade }}</small>
+      <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
+      <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
     </div>
-    <a class="botao mini" href="{{ url_for('main.correio', para=p.id) }}" title="Mandar correio">💌</a>
+    <a class="botao icone secundario" href="{{ url_for('main.correio', para=p.id) }}#enviar" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% else %}
-  <p>Ninguém com esses interesses ainda. Tenta marcar outros!</p>
+  <p class="muted">Ninguém com esses interesses ainda. Tenta marcar outros!</p>
   {% endfor %}
-  <p class="nota">Perfis fictícios para demonstração.</p>
+  <p class="nota">{{ icone('info') }} Perfis fictícios para demonstração.</p>
 </section>
 {% endif %}
 {% endblock %}

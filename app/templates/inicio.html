@@ -1,37 +1,53 @@
 {% extends "base.html" %}
-{% block conteudo %}
-<section class="destaque">
-  <p class="eyebrow">Meu São João</p>
-  <div class="placar"><strong>{{ contador.qtd }}</strong>/{{ contador.total }}</div>
-  <p>dias vividos no Parque do Povo</p>
-  {% if contador.titulo %}<p class="selo">🏅 {{ contador.titulo }}</p>{% endif %}
-  {% if contador.proxima %}<p class="nota claro">Faltam {{ contador.proxima.faltam }} dia(s) para <b>{{ contador.proxima.nome }}</b></p>{% endif %}
-  <a class="botao claro" href="{{ url_for('main.meu_sao_joao') }}">Marcar presença</a>
-</section>
+{% from "_icones.html" import icone, anel %}
 
-<section class="cartao">
-  {% set voltar = url_for('main.inicio') %}
+{% block hero %}
+  <p class="kicker">{{ icone('fogo') }} Quem vai, vai junto</p>
+  <h1>Tu vai pro <em>PP</em> hoje?</h1>
+  {% set voltar = url_for('main.inicio') %}{% set pilulas = True %}
   {% include "_enquete.html" %}
-</section>
+{% endblock %}
+
+{% block conteudo %}
+<a class="cartao contador" href="{{ url_for('main.meu_sao_joao') }}" style="text-decoration:none;color:inherit">
+  {{ anel(contador.qtd, contador.total, 'dias no PP') }}
+  <div class="contador-info">
+    <p class="kicker" style="color:var(--brasa)">Meu São João</p>
+    <h2>{{ contador.titulo or 'Bora estrear?' }}</h2>
+    {% if contador.proxima %}
+      <p class="progresso-texto">Faltam <b>{{ contador.proxima.faltam }} dia{{ 's' if contador.proxima.faltam != 1 }}</b> para {{ contador.proxima.nome }}</p>
+    {% else %}
+      <p class="progresso-texto">Temporada completa. Lenda!</p>
+    {% endif %}
+    <span class="botao mini" style="margin-top:.8rem">{{ icone('check') }} Marcar presença</span>
+  </div>
+</a>
 
 {% if correios_pendentes %}
 <a class="cartao chamada" href="{{ url_for('main.correio') }}">
-  💌 <b>Chegou um correio elegante!</b><br>Alguém que também vai pro PP te mandou uma mensagem.
+  <span class="chip-icone cor-chita">{{ icone('carta') }}</span>
+  <div class="corpo">
+    <b>Chegou um correio elegante!</b>
+    <p class="muted" style="font-size:.88rem">Alguém que também vai pro PP te mandou uma mensagem.</p>
+  </div>
+  {{ icone('seta') }}
 </a>
 {% endif %}
 
-<section class="cartao meme">
-  <p class="eyebrow">Meme do dia</p>
-  <p class="meme-texto">{{ meme.texto }}</p>
-  <a href="{{ url_for('main.resenha') }}">Ver mais na Resenha do PP →</a>
-</section>
-
+<div class="secao-titulo"><h2>Explorar</h2><a href="{{ url_for('main.mais') }}">Ver tudo</a></div>
 <section class="grade">
-  <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span>🙌</span>Bora junto?<small>Ache uma turma pro show</small></a>
-  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span>💃</span>Meu par de forró<small>Interesses em comum</small></a>
-  <a class="atalho" href="{{ url_for('main.passaporte') }}"><span>🎫</span>Passaporte junino<small>Pontos e descontos</small></a>
-  <a class="atalho" href="{{ url_for('main.guia') }}"><span>🧭</span>Bora, guia!<small>Roteiro pelo teu orçamento</small></a>
+  <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Ache uma turma pro show</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Gente com teus interesses</small></a>
+  <a class="atalho" href="{{ url_for('main.passaporte') }}"><span class="chip-icone cor-mato">{{ icone('ticket') }}</span><b>Passaporte junino</b><small>Pontos e descontos</small></a>
+  <a class="atalho" href="{{ url_for('main.guia') }}"><span class="chip-icone cor-milho">{{ icone('bussola') }}</span><b>Bora, guia!</b><small>Roteiro pelo teu bolso</small></a>
 </section>
 
-<p class="rodape"><a href="{{ url_for('main.status') }}">Status da versão 0.1</a></p>
+<div class="secao-titulo"><h2>Resenha do PP</h2><a href="{{ url_for('main.resenha') }}">Mais memes</a></div>
+<section class="cartao meme">
+  <p class="kicker">{{ icone('balao') }} Meme do dia</p>
+  <p class="meme-texto">{{ meme.texto }}</p>
+  <a href="{{ url_for('main.resenha') }}">Curtir e compartilhar {{ icone('seta') }}</a>
+</section>
+
+<p class="rodape">Versão 0.1 • <a href="{{ url_for('main.status') }}">o que já funciona</a></p>
 {% endblock %}

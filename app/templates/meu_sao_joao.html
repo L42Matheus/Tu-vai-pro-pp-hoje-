@@ -1,74 +1,88 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone, anel %}
 {% block titulo %}Meu São João • Tu vai pro PP hoje?{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('calendario') }} Meu São João 2027</p>
+  <h1>Quantos dias tu <em>já viveu</em> no PP?</h1>
+{% endblock %}
+
 {% block conteudo %}
-<section class="destaque">
-  <p class="eyebrow">Meu São João 2027</p>
-  <div class="placar"><strong>{{ c.qtd }}</strong>/{{ c.total }}</div>
-  <p>Dias vividos no Parque do Povo</p>
-  <div class="barra"><i style="width: {{ c.pct }}%"></i></div>
-  {% if c.titulo %}<p class="selo">🏅 {{ c.titulo }}</p>{% endif %}
-  {% if c.proxima %}<p class="nota claro">Faltam {{ c.proxima.faltam }} dia(s) para <b>{{ c.proxima.nome }}</b></p>{% endif %}
+<section class="cartao painel-escuro escuro contador">
+  {{ anel(c.qtd, c.total, 'dias') }}
+  <div class="contador-info">
+    <h2>{{ c.titulo or 'Ainda não estreou' }}</h2>
+    {% if c.proxima %}
+      <p class="progresso-texto">Faltam <b>{{ c.proxima.faltam }} dia{{ 's' if c.proxima.faltam != 1 }}</b> para <b>{{ c.proxima.nome }}</b></p>
+    {% else %}
+      <p class="progresso-texto"><b>Temporada completa!</b> Tu é lenda.</p>
+    {% endif %}
+    <div class="acoes" style="margin-top:.9rem">
+      <button class="botao milho mini" type="button" id="compartilhar">{{ icone('compartilhar') }} Compartilhar</button>
+      <a class="botao secundario mini" style="background:rgba(255,255,255,.12);color:#fff" href="{{ url_for('main.cartao') }}" target="_blank" rel="noopener">{{ icone('imagem') }} Story</a>
+    </div>
+  </div>
 </section>
 
 <section class="cartao">
-  <h2>Meu calendário <small>{{ c.total }} dias</small></h2>
+  <h2>{{ icone('calendario') }} Meu calendário <small>{{ c.total }} dias</small></h2>
   <div class="calendario">
     {% for dia in range(1, c.total + 1) %}
       <form method="post" action="{{ url_for('main.alternar_dia', dia=dia) }}">
-        <button type="submit" class="dia {{ 'marcado' if dia in c.dias }}" aria-pressed="{{ 'true' if dia in c.dias else 'false' }}" aria-label="Dia {{ dia }}">{{ dia }}</button>
+        <button type="submit" class="dia {{ 'marcado' if dia in c.dias }}" aria-pressed="{{ 'true' if dia in c.dias else 'false' }}" aria-label="Dia {{ dia }}{{ ', presente' if dia in c.dias }}">{{ dia }}</button>
       </form>
     {% endfor %}
   </div>
-  <p class="nota">Toca nos dias para registrar tua presença.</p>
-  <div class="acoes">
-    <button class="botao" type="button" id="compartilhar">Compartilhar meu São João</button>
-    <a class="botao secundario" href="{{ url_for('main.cartao') }}" target="_blank" rel="noopener">Ver arte pro story</a>
-  </div>
+  <p class="nota">Toca num dia pra marcar (ou desmarcar) tua presença.</p>
 </section>
 
 <section class="cartao">
-  <h2>Conquistas</h2>
-  <table>
-    <thead><tr><th>Presenças</th><th>Título</th></tr></thead>
-    <tbody>
-    {% for l in c.conquistas %}
-      <tr class="{{ 'ok' if l.liberada }}"><td>{{ l.rotulo }}</td><td>{{ '✅ ' if l.liberada }}{{ l.nome }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <h2>{{ icone('trofeu') }} Conquistas</h2>
+  <ul class="lista">
+  {% for l in c.conquistas %}
+    <li class="item {{ 'ok' if l.liberada else 'bloqueado' }}">
+      <span class="marcador">{% if l.liberada %}{{ icone('check') }}{% else %}{{ l.rotulo.split()[0] if l.rotulo[0].isdigit() else '★' }}{% endif %}</span>
+      <div class="corpo"><b>{{ l.nome }}</b><small>{{ l.rotulo }}</small></div>
+    </li>
+  {% endfor %}
+  </ul>
 </section>
 
 <section class="cartao">
-  <h2>Recompensas patrocinadas</h2>
-  <table>
-    <tbody>
-    {% for r in c.recompensas %}
-      <tr class="{{ 'ok' if r.liberada }}"><td>{{ r.marco }}</td><td>{{ '🎁 ' if r.liberada }}{{ r.descricao }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table>
-  <p class="nota">Exemplos de benefícios. Nesta versão não há parceiros reais.</p>
+  <h2>{{ icone('presente') }} Recompensas</h2>
+  <ul class="lista">
+  {% for r in c.recompensas %}
+    <li class="item {{ 'ok' if r.liberada else 'bloqueado' }}">
+      <span class="marcador">{% if r.liberada %}{{ icone('presente') }}{% else %}{{ r.marco.split('/')[0] }}{% endif %}</span>
+      <div class="corpo"><b>{{ r.descricao }}</b><small>{{ r.marco }} dias • parceiro patrocinador</small></div>
+    </li>
+  {% endfor %}
+  </ul>
+  <p class="nota">{{ icone('info') }} Exemplos de benefícios — ainda sem parceiros reais.</p>
 </section>
 
 <section class="cartao">
-  <h2>Meu perfil</h2>
+  <h2>{{ icone('pessoas') }} Meu perfil</h2>
   <form method="post" action="{{ url_for('main.configurar') }}" class="formulario">
-    <label>Nome no cartão <input name="nome" maxlength="30" value="{{ g.usuario.nome }}"></label>
-    <label>Total de dias da festa <input name="total_dias" type="number" min="1" max="60" value="{{ c.total }}"></label>
-    <button class="botao" type="submit">Salvar</button>
+    <div class="linha-2">
+      <label class="campo">Nome no cartão <input name="nome" maxlength="30" value="{{ g.usuario.nome }}"></label>
+      <label class="campo">Dias de festa <input name="total_dias" type="number" min="1" max="60" value="{{ c.total }}"></label>
+    </div>
+    <button class="botao fantasma" type="submit">Salvar perfil</button>
   </form>
-  <p class="nota">30 dias é uma referência: a duração oficial de 2027 ainda precisa ser confirmada.</p>
+  <p class="nota">30 dias é referência: a duração oficial de 2027 ainda será confirmada.</p>
 </section>
 {% endblock %}
+
 {% block scripts %}
 <script>
   document.getElementById('compartilhar').addEventListener('click', async () => {
-    const texto = `Meu São João 2027: {{ c.qtd }}/{{ c.total }} dias no Parque do Povo{{ (' • ' ~ c.titulo) if c.titulo }}! Tu vai pro PP hoje?`;
+    const texto = {{ ('Meu São João 2027: ' ~ c.qtd ~ '/' ~ c.total ~ ' dias no Parque do Povo' ~ ((' • ' ~ c.titulo) if c.titulo else '') ~ '! Tu vai pro PP hoje?') | tojson }};
     try {
       if (navigator.share) { await navigator.share({ text: texto, url: location.origin }); return; }
       await navigator.clipboard.writeText(texto + ' ' + location.origin);
       alert('Texto copiado! Cola no teu story.');
-    } catch (e) { /* usuário cancelou */ }
+    } catch (e) { /* cancelado */ }
   });
 </script>
 {% endblock %}

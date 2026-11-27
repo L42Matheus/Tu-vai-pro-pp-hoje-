@@ -1,26 +1,51 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
   <defs>
-    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#7a1f12"/>
-      <stop offset="1" stop-color="#c2410c"/>
+    <linearGradient id="noite" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#160f33"/>
+      <stop offset="1" stop-color="#2a1a5e"/>
     </linearGradient>
+    <radialGradient id="brilho" cx=".85" cy=".05" r=".7">
+      <stop offset="0" stop-color="#ff6b1a" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff6b1a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fogueira" cx=".5" cy="1" r=".6">
+      <stop offset="0" stop-color="#ff6b1a" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ff6b1a" stop-opacity="0"/>
+    </radialGradient>
   </defs>
-  <rect width="1080" height="1920" fill="url(#fundo)"/>
-  {% for i in range(12) %}
-  <polygon points="{{ i * 90 }},0 {{ i * 90 + 90 }},0 {{ i * 90 + 45 }},90"
-           fill="{{ ['#facc15', '#16a34a', '#2563eb', '#f97316'][i % 4] }}"/>
+  <rect width="1080" height="1920" fill="url(#noite)"/>
+  <rect width="1080" height="1920" fill="url(#brilho)"/>
+  <rect y="1300" width="1080" height="620" fill="url(#fogueira)"/>
+  {% for x, y in [(120, 420), (300, 560), (860, 380), (980, 620), (70, 900), (1000, 1080), (200, 1250), (780, 1500)] %}
+  <circle cx="{{ x }}" cy="{{ y }}" r="3" fill="#fff" opacity=".7"/>
   {% endfor %}
-  <g font-family="Arial, Helvetica, sans-serif" fill="#fff7ed" text-anchor="middle">
-    <text x="540" y="330" font-size="76" font-weight="900">TU VAI PRO PP HOJE?</text>
-    <text x="540" y="430" font-size="44" letter-spacing="6" fill="#fde68a">MEU SÃO JOÃO 2027</text>
-    <text x="540" y="900" font-size="340" font-weight="900">{{ c.qtd }}/{{ c.total }}</text>
-    <text x="540" y="1010" font-size="52">dias vividos no Parque do Povo</text>
+  {% set cores = ['#ffc73a', '#e63970', '#1fa67a', '#3b82f6', '#ff6b1a'] %}
+  {% for fileira in [(0, 40, 70), (1, 150, 50)] %}
+  {% set f, y0, sag = fileira %}
+  <path d="M-20 {{ y0 }} Q540 {{ y0 + sag * 2 }} 1100 {{ y0 }}" stroke="#fff" stroke-opacity=".35" stroke-width="3" fill="none"/>
+  {% for i in range(14) %}
+    {% set x = i * 80 + f * 40 %}
+    {% set t = x / 1080 %}
+    {% set y = y0 + sag * 4 * t * (1 - t) %}
+    <polygon points="{{ x - 26 }},{{ y }} {{ x + 26 }},{{ y }} {{ x }},{{ y + 70 }}" fill="{{ cores[(i + f * 2) % 5] }}" opacity="{{ 1 if f == 0 else 0.6 }}"/>
+  {% endfor %}
+  {% endfor %}
+  <g font-family="'Bricolage Grotesque', 'DM Sans', Arial, sans-serif" fill="#fff" text-anchor="middle">
+    <text x="540" y="420" font-size="40" font-weight="700" letter-spacing="10" fill="#ffc73a">MEU SÃO JOÃO 2027</text>
+    <text x="540" y="520" font-size="84" font-weight="800">Tu vai pro PP hoje?</text>
+    <circle cx="540" cy="900" r="270" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="34"/>
+    {% set circ = 1696.46 %}
+    <circle cx="540" cy="900" r="270" fill="none" stroke="#ffc73a" stroke-width="34" stroke-linecap="round"
+            stroke-dasharray="{{ circ }}" stroke-dashoffset="{{ circ * (1 - (c.qtd / c.total if c.total else 0)) }}"
+            transform="rotate(-90 540 900)"/>
+    <text x="540" y="950" font-size="210" font-weight="800">{{ c.qtd }}<tspan font-size="90" fill-opacity=".65">/{{ c.total }}</tspan></text>
+    <text x="540" y="1030" font-size="40" fill-opacity=".75">dias no Parque do Povo</text>
     {% if c.titulo %}
-    <rect x="190" y="1110" width="700" height="120" rx="60" fill="#facc15"/>
-    <text x="540" y="1190" font-size="56" font-weight="800" fill="#7a1f12">{{ c.titulo }}</text>
+    <rect x="200" y="1250" width="680" height="120" rx="60" fill="#ffc73a"/>
+    <text x="540" y="1330" font-size="54" font-weight="800" fill="#160f33">{{ c.titulo }}</text>
     {% endif %}
-    <text x="540" y="1420" font-size="60" font-weight="700">{{ nome }}</text>
-    <text x="540" y="1780" font-size="34" fill="#fde68a">Espaço para patrocinador da temporada</text>
-    <text x="540" y="1840" font-size="30" opacity=".8">Campina Grande – PB</text>
+    <text x="540" y="1500" font-size="64" font-weight="800">{{ nome }}</text>
+    <text x="540" y="1790" font-size="34" fill="#ffc73a">Espaço para patrocinador da temporada</text>
+    <text x="540" y="1850" font-size="30" fill-opacity=".7">Quem vai, vai junto • Campina Grande – PB</text>
   </g>
 </svg>

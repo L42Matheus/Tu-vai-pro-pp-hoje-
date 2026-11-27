@@ -1,46 +1,62 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Passaporte junino • Tu vai pro PP hoje?{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Passaporte junino</p>
+  <h1>Rode a cidade, <em>ganhe pontos</em></h1>
+  <p class="lead">Faz check-in nos parceiros, cumpre missões e troca por descontos.</p>
+{% endblock %}
+
 {% block conteudo %}
-<section class="destaque">
-  <p class="eyebrow">Passaporte junino</p>
-  <div class="placar"><strong>{{ pontos }}</strong> pts</div>
+<section class="cartao passaporte-capa">
+  <p class="kicker" style="color:#fff;opacity:.85">Tu vai? • São João 2027</p>
+  <p class="pontos" aria-label="{{ pontos }} pontos"><strong>{{ pontos }}</strong> <small>pontos</small></p>
   {% if proxima %}
     {% set ant = (recompensas | selectattr('pontos', 'lt', proxima.pontos) | map(attribute='pontos') | list | last) or 0 %}
-    <div class="barra"><i style="width: {{ (100 * (pontos - ant) / (proxima.pontos - ant)) | round | int }}%"></i></div>
-    <p>Faltam {{ proxima.faltam }} pontos para: <b>{{ proxima.descricao }}</b></p>
+    <div class="trilho-claro"><i style="width: {{ (100 * (pontos - ant) / (proxima.pontos - ant)) | round | int }}%"></i></div>
+    <p>Faltam <b>{{ proxima.faltam }} pontos</b> para: {{ proxima.descricao }}</p>
   {% else %}
-    <p class="selo">🏆 Todas as recompensas desbloqueadas!</p>
+    <p>{{ icone('trofeu') }} Todas as recompensas desbloqueadas!</p>
   {% endif %}
 </section>
 
 <section class="cartao">
-  <h2>Missões</h2>
+  <h2>{{ icone('check') }} Missões</h2>
   {% for m in missoes %}
   <form method="post" action="{{ url_for('main.checkin', missao_id=m.id) }}">
-    <button class="missao {{ 'feita' if m.id in feitas }}" type="submit">
-      <span class="check">{{ '✔' if m.id in feitas else '' }}</span>
-      <span>{{ m.titulo }}</span>
+    <button class="missao {{ 'feita' if m.id in feitas }}" type="submit" aria-pressed="{{ 'true' if m.id in feitas else 'false' }}">
+      <span class="check">{% if m.id in feitas %}{{ icone('check') }}{% endif %}</span>
+      <span class="corpo">{{ m.titulo }}</span>
       <em>+{{ m.pontos }}</em>
     </button>
   </form>
   {% endfor %}
-  <p class="nota">Na versão final o check-in será feito pelo QR Code do estabelecimento. Aqui é só tocar.</p>
+  <p class="nota">{{ icone('info') }} Na versão final o check-in é pelo QR Code do estabelecimento. Aqui é só tocar.</p>
 </section>
 
 <section class="cartao">
-  <h2>Recompensas</h2>
-  <table><tbody>
+  <h2>{{ icone('presente') }} Recompensas</h2>
+  <ul class="lista">
   {% for r in recompensas %}
-    <tr class="{{ 'ok' if pontos >= r.pontos }}"><td>{{ r.pontos }} pts</td><td>{{ '🎁 ' if pontos >= r.pontos }}{{ r.descricao }}</td></tr>
+    <li class="item {{ 'ok' if pontos >= r.pontos else 'bloqueado' }}">
+      <span class="marcador">{% if pontos >= r.pontos %}{{ icone('presente') }}{% else %}{{ r.pontos }}{% endif %}</span>
+      <div class="corpo"><b>{{ r.descricao }}</b><small>{{ r.pontos }} pontos</small></div>
+    </li>
   {% endfor %}
-  </tbody></table>
-  <p class="nota">Exemplos de benefícios promocionais.</p>
+  </ul>
 </section>
 
 <section class="cartao">
-  <h2>Circuitos</h2>
-  <table><tbody>
-  {% for nome, parceiros in circuitos %}<tr><td><b>{{ nome }}</b></td><td>{{ parceiros }}</td></tr>{% endfor %}
-  </tbody></table>
+  <h2>{{ icone('pin') }} Circuitos</h2>
+  <div class="grade">
+  {% set cores = ['cor-milho', 'cor-fogo', 'cor-noite', 'cor-chita', 'cor-mato', 'cor-ceu'] %}
+  {% for nome, parceiros in circuitos %}
+    <div class="item" style="flex-direction:column;align-items:flex-start;gap:.5rem">
+      <span class="chip-icone {{ cores[loop.index0 % 6] }}" style="width:34px;height:34px;border-radius:11px">{{ icone('pin') }}</span>
+      <div class="corpo"><b style="font-size:.9rem">{{ nome }}</b><small>{{ parceiros }}</small></div>
+    </div>
+  {% endfor %}
+  </div>
 </section>
 {% endblock %}

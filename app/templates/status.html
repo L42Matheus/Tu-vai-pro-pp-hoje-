@@ -1,10 +1,16 @@
 {% extends "base.html" %}
+{% from "_icones.html" import icone %}
 {% block titulo %}Status • Tu vai pro PP hoje?{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Versão 0.1</p>
+  <h1>O que já <em>funciona</em></h1>
+  <p class="lead">Protótipo em Python (Flask + SQLite). Perfis, grupos, ofertas e roteiros são demonstrativos.</p>
+{% endblock %}
+
 {% block conteudo %}
-<h1>Versão 0.1</h1>
-<p class="intro">Protótipo funcional em Python (Flask + SQLite). Perfis, grupos, ofertas e roteiros são demonstrativos.</p>
 <section class="cartao">
-  <table><thead><tr><th>Funcionalidade</th><th>Situação</th></tr></thead><tbody>
+  <table><tbody>
   {% for f, s in [
     ('Identidade e tela inicial', 'Implementado'), ('Navegação entre telas', 'Implementado'),
     ('Contador de presença', 'Implementado'), ('Arte pro story (SVG)', 'Implementado'),
@@ -17,11 +23,14 @@
   {% endfor %}
   </tbody></table>
 </section>
+
 <section class="cartao">
-  <h2>Próximas versões</h2>
-  <p><b>0.2 — Identidade:</b> logotipo, RG Junino, cartões com foto, perfil do usuário.</p>
-  <p><b>0.3 — Rede social:</b> login, perfis reais, correio, grupos e mensagens.</p>
-  <p><b>0.4 — Monetização:</b> painel comercial, cupons, QR Codes, patrocinadores, pagamentos.</p>
-  <p><b>0.5 — IA:</b> recomendações turísticas (RAG), compatibilidade e moderação.</p>
+  <h2>{{ icone('estrela') }} Próximas versões</h2>
+  <ul class="lista">
+    <li class="item"><span class="marcador">0.2</span><div class="corpo"><b>Identidade</b><small>Logotipo, RG Junino, cartões com foto, perfil</small></div></li>
+    <li class="item"><span class="marcador">0.3</span><div class="corpo"><b>Rede social</b><small>Login, perfis reais, correio, grupos e mensagens</small></div></li>
+    <li class="item"><span class="marcador">0.4</span><div class="corpo"><b>Monetização</b><small>Painel comercial, cupons, QR Codes, patrocinadores</small></div></li>
+    <li class="item"><span class="marcador">0.5</span><div class="corpo"><b>Inteligência artificial</b><small>Guia com RAG, compatibilidade, moderação</small></div></li>
+  </ul>
 </section>
 {% endblock %}

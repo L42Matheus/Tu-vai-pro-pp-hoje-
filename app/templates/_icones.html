@@ -1,0 +1,41 @@
+{% set P = {
+  'casa': '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  'calendario': '<rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',
+  'carta': '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+  'ticket': '<path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M14.5 7v10" stroke-dasharray="1.5 2.5"/>',
+  'grade': '<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
+  'pessoas': '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  'coracao': '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/>',
+  'balao': '<path d="M4 5h16v11H9.5L4 20z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/>',
+  'bussola': '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  'compartilhar': '<path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+  'fogo': '<path d="M12 21c-4 0-7-2.7-7-6.5 0-3.5 3-5.5 4-9 2 1.5 3 3.5 3 5.5 1-1 1.5-2 1.5-3.5 2.5 2 4.5 4.5 4.5 7S16 21 12 21z"/>',
+  'check': '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  'seta': '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  'trofeu': '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4"/>',
+  'presente': '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8S10.5 4 8 4.5 7.5 8 12 8zm0 0s1.5-4 4-3.5S16.5 8 12 8z"/>',
+  'info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  'copiar': '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  'pin': '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  'relogio': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'mais': '<path d="M12 5v14M5 12h14"/>',
+  'imagem': '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>',
+  'sair': '<path d="M15 12H4M8 8l-4 4 4 4"/><path d="M13 4h5a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5"/>',
+  'enviar': '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+  'estrela': '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.5 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
+} %}
+{% macro icone(nome, classe='') -%}
+<svg class="ic {{ classe }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ P[nome] | safe }}</svg>
+{%- endmacro %}
+
+{# Anel de progresso: valor/total #}
+{% macro anel(valor, total, rotulo='') -%}
+{% set c = 326.73 %}{% set frac = (valor / total) if total else 0 %}
+<div class="anel" role="img" aria-label="{{ valor }} de {{ total }}">
+  <svg viewBox="0 0 120 120">
+    <circle cx="60" cy="60" r="52" class="anel-fundo"/>
+    <circle cx="60" cy="60" r="52" class="anel-valor" stroke-dasharray="{{ c }}" stroke-dashoffset="{{ c * (1 - frac) }}"/>
+  </svg>
+  <div class="anel-texto"><div><strong>{{ valor }}</strong><span>/{{ total }}</span></div>{% if rotulo %}<small>{{ rotulo }}</small>{% endif %}</div>
+</div>
+{%- endmacro %}

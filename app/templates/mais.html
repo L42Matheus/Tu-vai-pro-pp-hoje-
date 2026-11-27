@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Explorar • Tu vai pro PP hoje?{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('grade') }} Explorar</p>
+  <h1>Tudo do teu <em>São João</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+<section class="grade">
+  <a class="atalho" href="{{ url_for('main.meu_sao_joao') }}"><span class="chip-icone cor-fogo">{{ icone('calendario') }}</span><b>Meu São João</b><small>Contador, conquistas e story</small></a>
+  <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Cantadas e interesse mútuo</small></a>
+  <a class="atalho" href="{{ url_for('main.bora_junto') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Turmas pros shows</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Interesses em comum</small></a>
+  <a class="atalho" href="{{ url_for('main.passaporte') }}"><span class="chip-icone cor-mato">{{ icone('ticket') }}</span><b>Passaporte junino</b><small>Pontos e descontos</small></a>
+  <a class="atalho" href="{{ url_for('main.resenha') }}"><span class="chip-icone cor-noite">{{ icone('balao') }}</span><b>Resenha do PP</b><small>Memes e enquetes</small></a>
+  <a class="atalho" href="{{ url_for('main.guia') }}"><span class="chip-icone cor-milho">{{ icone('bussola') }}</span><b>Bora, guia!</b><small>Roteiro pelo teu bolso</small></a>
+  <a class="atalho" href="{{ url_for('main.status') }}"><span class="chip-icone cor-noite">{{ icone('info') }}</span><b>Sobre a versão</b><small>O que já funciona</small></a>
+</section>
+{% endblock %}

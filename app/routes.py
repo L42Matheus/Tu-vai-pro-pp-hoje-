@@ -343,6 +343,11 @@ def guia():
                            opcoes_interesse=data.INTERESSES_GUIA, roteiro=roteiro)
 
 
+@bp.get("/explorar")
+def mais():
+    return render_template("mais.html")
+
+
 @bp.get("/status")
 def status():
     return render_template("status.html")
