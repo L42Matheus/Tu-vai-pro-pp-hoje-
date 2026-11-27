@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Programação • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Programação{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('musica') }} Parque do Povo</p>
+  <h1>Qual é a <em>boa</em> hoje?</h1>
+  <p class="lead">Grade de exemplo: a programação oficial de 2027 ainda não foi divulgada.</p>
+{% endblock %}
+
+{% block conteudo %}
+{% for dia in programacao %}
+<section class="cartao">
+  <h2>{{ icone('calendario') }} {{ dia.dia }} <small>a confirmar</small></h2>
+  <ol class="linha-tempo">
+    {% for hora, atracao, palco in dia.atracoes %}
+    <li class="parada">
+      <span class="hora">{{ hora }}</span>
+      <div class="corpo"><b>{{ atracao }}</b><p>{{ icone('pin') }} {{ palco }}</p></div>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endfor %}
+
+<a class="cartao chamada" href="{{ url_for('turmas.lista') }}">
+  <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span>
+  <div class="corpo"><b>Vai em algum desses?</b><p class="muted" style="font-size:.88rem">Ache uma turma pra ir junto no Bora junto.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endblock %}

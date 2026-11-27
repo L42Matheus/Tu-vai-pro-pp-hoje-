@@ -104,8 +104,9 @@ MEMES = [
 
 ENQUETE_HOJE = {
     "pergunta": "Tu vai pro PP hoje?",
-    "opcoes": ["Vou com certeza", "Vou se encontrar companhia", "Só se tiver dinheiro", "Hoje vou descansar"],
-    "base": [120, 64, 51, 23],  # votos simulados para a demonstração
+    "opcoes": ["Vou com certeza!", "Vou se encontrar companhia.", "Hoje não vou."],
+    "base": [120, 64, 38],  # votos simulados para a demonstração
+    "vou": [0, 1],  # opções que contam como "vai hoje"
 }
 
 ENQUETES = [
@@ -149,3 +150,22 @@ TIPOS_FORROZEIRO = [
     "Turista apaixonado(a)", "Patrimônio do PP", "Perdido(a) no PP",
 ]
 DANCAS = ["Xote", "Baião", "Arrasta-pé", "Forró pé de serra", "Quadrilha", "Só balanço o pé"]
+
+
+# ---------------------------------------------------------------- Programação (exemplo)
+# A grade oficial de 2027 ainda não saiu: tudo aqui é ilustrativo.
+PROGRAMACAO = [
+    {"dia": "Sexta", "atracoes": [("19h", "Quadrilha junina", "Palco das quadrilhas"),
+                                  ("21h", "Trio pé de serra", "Ilhas de forró"),
+                                  ("23h", "Show principal", "Palco principal")]},
+    {"dia": "Sábado", "atracoes": [("18h", "Forró pé de serra", "Ilhas de forró"),
+                                   ("21h", "Atração nacional", "Palco principal"),
+                                   ("00h", "Forró até amanhecer", "Ilhas de forró")]},
+    {"dia": "Domingo", "atracoes": [("17h", "Sanfoneiros da região", "Palco alternativo"),
+                                    ("20h", "Show de encerramento", "Palco principal")]},
+]
+
+OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
+
+# avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
+QUEM_VAI_EXEMPLO = ["Mariana", "Pedro", "Larissa", "Rafael", "Bianca"]

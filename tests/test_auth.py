@@ -46,7 +46,7 @@ def uid(client):
 
 def test_visitante_ve_entrar_e_perfil_exige_login(client):
     html = client.get("/").get_data(as_text=True)
-    assert ">Entrar</a>" in html
+    assert 'aria-label="Entrar"' in html
     assert "/entrar" in client.get("/perfil").headers["Location"]
 
 
@@ -91,7 +91,7 @@ def test_sair_volta_a_ser_visitante(client):
     client.post("/sair")
     client.get("/")
     assert uid(client) != conta
-    assert ">Entrar</a>" in client.get("/").get_data(as_text=True)
+    assert 'aria-label="Entrar"' in client.get("/").get_data(as_text=True)
 
 
 def test_google_login(app, client):

@@ -21,38 +21,46 @@
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-  {% set abas = {
-    'main.inicio': 'inicio', 'main.meu_sao_joao': 'meu-sj', 'main.correio': 'correio',
-    'main.passaporte': 'passaporte', 'main.mais': 'mais'} %}
-  {% set secao = 'correio' if request.blueprint == 'cartas' else abas.get(request.endpoint, 'mais') %}
-  {% set raiz = request.endpoint in abas %}
+<body class="{% block classe_body %}{% endblock %}">
+  {% set ep = request.endpoint or '' %}
+  {% set bp_ = request.blueprint or '' %}
+  {% if ep in ('main.inicio', 'main.meu_sao_joao') or bp_ == 'artes' %}{% set secao = 'inicio' %}
+  {% elif ep == 'main.resenha' %}{% set secao = 'resenha' %}
+  {% elif ep in ('main.conexoes', 'main.correio', 'main.meu_par') or bp_ in ('cartas', 'turmas') %}{% set secao = 'conexoes' %}
+  {% elif bp_ in ('auth', 'passe') %}{% set secao = 'perfil' %}
+  {% else %}{% set secao = 'explorar' %}{% endif %}
+  {% set raiz = ep in ('main.inicio', 'main.resenha', 'main.conexoes', 'main.mais', 'auth.perfil', 'auth.entrar') %}
 
   <header class="appbar">
     <div class="appbar-in">
       {% if not raiz %}
-        <a class="voltar" href="{{ url_for('main.mais') }}" aria-label="Voltar"
+        <a class="voltar" href="{{ url_for('main.inicio') }}" aria-label="Voltar"
            onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">{{ icone('seta') }}</a>
       {% endif %}
-      <a class="appbar-titulo" href="{{ url_for('main.inicio') }}">{% if raiz %}{{ icone('fogo') }}{% endif %}{% block appbar %}Tu vai pro PP hoje?{% endblock %}</a>
+      <a class="appbar-titulo" href="{{ url_for('main.inicio') }}">
+        <span class="appbar-nome">{% block appbar %}Tu vai pro PP hoje?{% endblock %}</span>
+        {% if ep == 'main.inicio' %}<small class="appbar-sub">Campina Grande • {{ edicao }}</small>{% endif %}
+      </a>
+      <a class="acao-topo" href="{{ url_for('main.conexoes') }}" aria-label="Notificações{{ (' (' ~ correios_pendentes ~ ')') if correios_pendentes }}">
+        {{ icone('sino') }}{% if correios_pendentes %}<b class="ponto"></b>{% endif %}
+      </a>
       {% if logado %}
-        {% if not tem_passe and request.blueprint != 'passe' %}
-          <a class="pill-passe" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Passe</a>
-        {% endif %}
         <a class="avatar-topo {{ 'com-passe' if tem_passe }}" href="{{ url_for('auth.perfil') }}" aria-label="Meu perfil">
           {% if g.usuario.foto %}<img src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">{% else %}{{ g.usuario.nome[0] | upper }}{% endif %}
         </a>
-      {% elif request.endpoint != 'auth.entrar' %}
-        <a class="pill-passe ativo" href="{{ url_for('auth.entrar', proximo=request.path) }}">Entrar</a>
+      {% else %}
+        <a class="acao-topo" href="{{ url_for('auth.entrar', proximo=request.path) }}" aria-label="Entrar">{{ icone('usuario') }}</a>
       {% endif %}
     </div>
   </header>
 
+  {% block topo %}
   <div class="topo">
     <div class="bandeirinhas" aria-hidden="true"></div>
     <div class="bandeirinhas baixo" aria-hidden="true"></div>
     <div class="hero">{% block hero %}{% endblock %}</div>
   </div>
+  {% endblock %}
 
   <main class="conteudo">
     {% with msgs = get_flashed_messages() %}
@@ -65,13 +73,13 @@
     <div class="menu-in">
       {% for chave, rota, ic, rotulo in [
         ('inicio', 'main.inicio', 'casa', 'Início'),
-        ('meu-sj', 'main.meu_sao_joao', 'calendario', 'Meu SJ'),
-        ('correio', 'main.correio', 'carta', 'Correio'),
-        ('passaporte', 'main.passaporte', 'ticket', 'Passaporte'),
-        ('mais', 'main.mais', 'grade', 'Explorar')] %}
-      <a href="{{ url_for(rota) }}" class="{{ 'ativo' if secao == chave }}" {{ 'aria-current="page"' | safe if request.endpoint == rota }}>
+        ('resenha', 'main.resenha', 'fogo', 'Resenha'),
+        ('conexoes', 'main.conexoes', 'pessoas', 'Conexões'),
+        ('explorar', 'main.mais', 'bussola', 'Explorar'),
+        ('perfil', 'auth.perfil' if logado else 'auth.entrar', 'usuario', 'Perfil')] %}
+      <a href="{{ url_for(rota) }}" class="{{ 'ativo' if secao == chave }}" {{ 'aria-current="page"' | safe if ep == rota }}>
         <span class="icone-tab">{{ icone(ic) }}</span>{{ rotulo }}
-        {% if chave == 'correio' and correios_pendentes %}<b class="badge">{{ correios_pendentes }}</b>{% endif %}
+        {% if chave == 'conexoes' and correios_pendentes %}<b class="badge">{{ correios_pendentes }}</b>{% endif %}
       </a>
       {% endfor %}
     </div>

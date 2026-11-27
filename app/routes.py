@@ -114,8 +114,41 @@ def inicio():
         contador=_resumo_contador(),
         enquete=_resultado(_enquete_hoje_id(), hoje["opcoes"], hoje["base"]),
         pergunta=hoje["pergunta"],
-        meme=data.MEMES[date.today().toordinal() % len(data.MEMES)],
+        quem_vai=_quem_vai_hoje(),
+        exemplos=data.QUEM_VAI_EXEMPLO,
+        oferta=data.OFERTA_EXEMPLO,
     )
+
+
+def _quem_vai_hoje() -> list:
+    """Pessoas reais que disseram que vão hoje. Só aparece pra quem tem conta e Passe
+    (a mesma regra de quem pode ver perfis no correio)."""
+    if not esta_logado() or not tem_passe():
+        return []
+    vou = data.ENQUETE_HOJE["vou"]
+    ids = {r["user_id"] for r in get_db().execute(
+        f"SELECT user_id FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
+        (_enquete_hoje_id(), *vou))}
+    return [p for p in cartas.pessoas_reais(g.uid) if p["id"] in ids][:12]
+
+
+@bp.get("/conexoes")
+def conexoes():
+    logado = esta_logado()
+    reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
+    demo_pendentes = get_db().execute(
+        "SELECT COUNT(*) FROM correios WHERE user_id = ? AND direcao = 'recebido' AND status = 'pendente'",
+        (g.uid,)).fetchone()[0]
+    turmas = get_db().execute(
+        """SELECT gr.id, gr.nome, gr.quando FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
+           WHERE m.user_id = ? ORDER BY gr.id DESC""", (g.uid,)).fetchall()
+    return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]) + demo_pendentes,
+                           turmas=turmas, interesses=_meus_interesses())
+
+
+@bp.get("/programacao")
+def programacao():
+    return render_template("programacao.html", programacao=data.PROGRAMACAO)
 
 
 # ------------------------------------------------------------------ Meu São João

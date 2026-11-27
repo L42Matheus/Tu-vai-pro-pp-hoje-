@@ -592,3 +592,80 @@ img.avatar.foto { object-fit: cover; border-radius: 16px; }
 .previa-story { display: grid; place-items: center; background: var(--papel); border-radius: var(--raio-p); padding: .8rem; }
 .previa-story canvas { width: min(100%, 300px); height: auto; aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 14px 30px -12px rgba(22,15,51,.5); }
 label.botao { cursor: pointer; }
+
+/* ------------------------------------------------------------ topo: título, subtítulo e ações */
+.appbar-titulo { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.15; }
+.appbar-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.appbar-sub { font: 500 .72rem var(--f-texto); color: rgba(255,255,255,.7); }
+.acao-topo { position: relative; flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center; color: #fff; border-radius: 50%; }
+.acao-topo:active { background: rgba(255,255,255,.12); }
+.acao-topo .ic { width: 23px; height: 23px; }
+.acao-topo .ponto { position: absolute; top: 6px; right: 7px; width: 9px; height: 9px; border-radius: 50%; background: var(--chita); border: 2px solid var(--noite); }
+
+/* ------------------------------------------------------------ home (estilo do mockup) */
+body.home .conteudo { margin-top: 1rem; gap: 1.1rem; }
+.bandeirinhas.faixa { background-color: var(--noite); height: 30px; background-size: 120px 30px; }
+.contador-home { background: linear-gradient(155deg, #8a4630, #6e3424); color: #fff; border: 0; box-shadow: 0 14px 30px -14px rgba(110,52,36,.7); padding: 1.1rem 1.2rem 1rem; }
+.contador-home-topo { display: flex; justify-content: space-between; align-items: flex-start; }
+.contador-home .rotulo { font-size: .85rem; color: rgba(255,255,255,.8); }
+.placar-home { font: 800 1.15rem var(--f-titulo); margin-top: .35rem; color: rgba(255,255,255,.85); }
+.placar-home strong { font-size: 2.1rem; color: #fff; }
+.titulo-home { font-size: .82rem; color: rgba(255,255,255,.75); margin-top: .1rem; }
+.chama { color: var(--milho); }
+.chama .ic { width: 30px; height: 30px; }
+.trilho-home { height: 7px; border-radius: 99px; background: rgba(255,255,255,.22); margin: .9rem 0 .75rem; overflow: hidden; }
+.trilho-home i { display: block; height: 100%; background: var(--milho); border-radius: 99px; }
+.contador-home-acoes { display: flex; justify-content: space-between; }
+.contador-home-acoes a { display: inline-flex; align-items: center; gap: .45rem; color: #fff; text-decoration: none; font-size: .9rem; font-weight: 600; padding: .25rem 0; }
+.contador-home-acoes .ic { color: var(--milho); width: 1.15em; height: 1.15em; }
+
+.bloco { display: grid; gap: .6rem; }
+.titulo-bloco { font-size: 1.12rem; }
+.titulo-linha { display: flex; justify-content: space-between; align-items: baseline; }
+.titulo-linha small, .titulo-linha a { font-size: .8rem; color: var(--tinta-2); text-decoration: none; font-weight: 600; }
+.titulo-linha a { color: var(--brasa); }
+
+.radios { display: grid; gap: .55rem; }
+.radios form { margin: 0; }
+.radio-opcao {
+  position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; gap: .7rem;
+  padding: .8rem .9rem; border-radius: 14px; border: 1.5px solid var(--linha); background: #fff;
+  font: 500 .95rem var(--f-texto); color: var(--tinta); text-align: left; cursor: pointer;
+}
+.radio-opcao i { position: absolute; inset: 0 auto 0 0; background: #fff0e4; z-index: 0; }
+.radio-opcao > :not(i) { position: relative; z-index: 1; }
+.radio-opcao .bolinha { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #b9b2c6; flex-shrink: 0; }
+.radio-opcao .texto { flex: 1; }
+.radio-opcao em { font-style: normal; font: 800 .9rem var(--f-titulo); color: var(--tinta-2); }
+.radio-opcao.marcada { border-color: var(--brasa); }
+.radio-opcao.marcada .bolinha { border-color: var(--brasa); box-shadow: inset 0 0 0 3px #fff; background: var(--brasa); }
+
+.avatares { display: flex; gap: 1rem; overflow-x: auto; padding: .1rem .1rem .3rem; scrollbar-width: none; justify-content: space-between; }
+.avatar-item { display: grid; justify-items: center; gap: .3rem; text-decoration: none; color: var(--tinta-2); flex-shrink: 0; min-width: 56px; }
+.avatar-item span, .avatar-item img { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font: 800 1.1rem var(--f-titulo); color: var(--tinta); object-fit: cover; }
+.avatar-item small { font-size: .78rem; }
+.tom-0 { background: #ead9bf; } .tom-1 { background: #d3e3da; } .tom-2 { background: #ecc9c9; } .tom-3 { background: #d4dce9; } .tom-4 { background: #ece0b8; }
+
+.divisor { border: 0; border-top: 1px solid var(--linha); margin: .2rem 0; }
+
+.grade-boa { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+.grade-boa a {
+  position: relative; display: grid; gap: .55rem; align-content: start; min-height: 84px; padding: .9rem 1rem;
+  background: #fff; border: 1.5px solid var(--linha); border-radius: 14px; text-decoration: none; color: var(--tinta);
+}
+.grade-boa a:active { transform: scale(.985); }
+.grade-boa .ic { color: var(--brasa); width: 22px; height: 22px; }
+.grade-boa b { font-size: .98rem; }
+.badge-inline { position: absolute; top: .7rem; right: .8rem; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--chita); color: #fff; font: 800 .7rem var(--f-titulo); display: grid; place-items: center; }
+
+.oferta { display: block; padding: .9rem 1rem; background: #fff; border: 1.5px solid var(--linha); border-radius: 14px; text-decoration: none; color: var(--tinta); }
+.oferta small { color: var(--tinta-2); font-size: .78rem; }
+.oferta-linha { display: flex; align-items: center; gap: .7rem; margin-top: .35rem; }
+.oferta-icone { color: var(--brasa); } .oferta-icone .ic { width: 28px; height: 28px; }
+.oferta .corpo { flex: 1; }
+.oferta .corpo b { display: block; }
+.oferta .corpo span { font-size: .85rem; color: var(--tinta-2); }
+.oferta strong { font: 800 1.15rem var(--f-titulo); color: #2f7a3b; }
+
+/* abas: ícones novos com o mesmo tamanho */
+.menu a .icone-tab .ic { width: 23px; height: 23px; }

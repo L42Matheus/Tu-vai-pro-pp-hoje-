@@ -1,53 +1,93 @@
 {% extends "base.html" %}
-{% from "_icones.html" import icone, anel %}
-
-{% block hero %}
-  <p class="kicker">{{ icone('fogo') }} Quem vai, vai junto</p>
-  <h1>Tu vai pro <em>PP</em> hoje?</h1>
-  {% set voltar = url_for('main.inicio') %}{% set pilulas = True %}
-  {% include "_enquete.html" %}
-{% endblock %}
+{% from "_icones.html" import icone %}
+{% block classe_body %}home{% endblock %}
+{% block topo %}<div class="bandeirinhas faixa" aria-hidden="true"></div>{% endblock %}
 
 {% block conteudo %}
-<a class="cartao contador" href="{{ url_for('main.meu_sao_joao') }}" style="text-decoration:none;color:inherit">
-  {{ anel(contador.qtd, contador.total, 'dias no PP') }}
-  <div class="contador-info">
-    <p class="kicker" style="color:var(--brasa)">Meu São João</p>
-    <h2>{{ contador.titulo or 'Bora estrear?' }}</h2>
-    {% if contador.proxima %}
-      <p class="progresso-texto">Faltam <b>{{ contador.proxima.faltam }} dia{{ 's' if contador.proxima.faltam != 1 }}</b> para {{ contador.proxima.nome }}</p>
+{# ---------------- contador #}
+<section class="cartao contador-home">
+  <div class="contador-home-topo">
+    <div>
+      <p class="rotulo">Meu São João</p>
+      <p class="placar-home"><strong>{{ contador.qtd }}</strong>/{{ contador.total }}</p>
+      <p class="titulo-home">{{ contador.titulo or 'Bora estrear no PP?' }}</p>
+    </div>
+    <span class="chama">{{ icone('fogo') }}</span>
+  </div>
+  <div class="trilho-home"><i style="width: {{ contador.pct }}%"></i></div>
+  <div class="contador-home-acoes">
+    <a href="{{ url_for('main.meu_sao_joao') }}">{{ icone('calendario') }} Marcar presença</a>
+    <a href="{{ url_for('artes.pagina') }}">{{ icone('compartilhar') }} Compartilhar</a>
+  </div>
+</section>
+
+{# ---------------- tu vai hoje? #}
+<section class="bloco">
+  <h2 class="titulo-bloco">Tu vai hoje?</h2>
+  <div class="radios">
+    {% for op in enquete.opcoes %}
+    <form method="post" action="{{ url_for('main.votar', enquete_id=enquete.id) }}">
+      <input type="hidden" name="opcao" value="{{ loop.index0 }}">
+      <input type="hidden" name="voltar" value="{{ url_for('main.inicio') }}">
+      <button class="radio-opcao {{ 'marcada' if enquete.meu_voto == loop.index0 }}" type="submit" aria-pressed="{{ 'true' if enquete.meu_voto == loop.index0 else 'false' }}">
+        {% if enquete.meu_voto is not none %}<i style="width: {{ op.pct }}%"></i>{% endif %}
+        <span class="bolinha"></span>
+        <span class="texto">{{ op.texto }}</span>
+        {% if enquete.meu_voto is not none %}<em>{{ op.pct }}%</em>{% endif %}
+      </button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+
+{# ---------------- quem vai hoje? #}
+<section class="bloco">
+  <div class="titulo-linha">
+    <h2 class="titulo-bloco">Quem vai hoje?</h2>
+    {% if quem_vai %}<a href="{{ url_for('main.correio') }}">Ver no correio</a>{% else %}<small>Perfis de exemplo</small>{% endif %}
+  </div>
+  <div class="avatares">
+    {% if quem_vai %}
+      {% for p in quem_vai %}
+      <a class="avatar-item" href="{{ url_for('main.correio', para='u:' ~ p.id) }}#enviar">
+        {% if p.foto %}<img src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="tom-{{ loop.index0 % 5 }}">{{ p.nome[0] | upper }}</span>{% endif %}
+        <small>{{ p.nome.split(' ')[0] }}</small>
+      </a>
+      {% endfor %}
     {% else %}
-      <p class="progresso-texto">Temporada completa. Lenda!</p>
+      {% for nome in exemplos %}
+      <div class="avatar-item"><span class="tom-{{ loop.index0 % 5 }}">{{ nome[0] }}</span><small>{{ nome }}</small></div>
+      {% endfor %}
     {% endif %}
-    <span class="botao mini" style="margin-top:.8rem">{{ icone('check') }} Marcar presença</span>
   </div>
-</a>
-
-{% if correios_pendentes %}
-<a class="cartao chamada" href="{{ url_for('main.correio') }}">
-  <span class="chip-icone cor-chita">{{ icone('carta') }}</span>
-  <div class="corpo">
-    <b>Chegou um correio elegante!</b>
-    <p class="muted" style="font-size:.88rem">Alguém que também vai pro PP te mandou uma mensagem.</p>
-  </div>
-  {{ icone('seta') }}
-</a>
-{% endif %}
-
-<div class="secao-titulo"><h2>Explorar</h2><a href="{{ url_for('main.mais') }}">Ver tudo</a></div>
-<section class="grade">
-  <a class="atalho" href="{{ url_for('turmas.lista') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Ache uma turma pro show</small></a>
-  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Gente com teus interesses</small></a>
-  <a class="atalho" href="{{ url_for('main.passaporte') }}"><span class="chip-icone cor-mato">{{ icone('ticket') }}</span><b>Passaporte junino</b><small>Pontos e descontos</small></a>
-  <a class="atalho" href="{{ url_for('main.guia') }}"><span class="chip-icone cor-milho">{{ icone('bussola') }}</span><b>Bora, guia!</b><small>Roteiro pelo teu bolso</small></a>
+  {% if not quem_vai and not tem_passe %}
+    <p class="nota">Com o Passe tu vê quem de verdade vai hoje e manda um correio.</p>
+  {% endif %}
 </section>
 
-<div class="secao-titulo"><h2>Resenha do PP</h2><a href="{{ url_for('main.resenha') }}">Mais memes</a></div>
-<section class="cartao meme">
-  <p class="kicker">{{ icone('balao') }} Meme do dia</p>
-  <p class="meme-texto">{{ meme.texto }}</p>
-  <a href="{{ url_for('main.resenha') }}">Curtir e compartilhar {{ icone('seta') }}</a>
+<hr class="divisor">
+
+{# ---------------- qual é a boa? #}
+<section class="bloco">
+  <h2 class="titulo-bloco">Qual é a boa?</h2>
+  <div class="grade-boa">
+    <a href="{{ url_for('main.programacao') }}">{{ icone('musica') }}<b>Programação</b></a>
+    <a href="{{ url_for('main.correio') }}">{{ icone('carta') }}<b>Correio elegante</b>{% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}</a>
+    <a href="{{ url_for('turmas.lista') }}">{{ icone('pessoas') }}<b>Bora junto</b></a>
+    <a href="{{ url_for('main.meu_par') }}">{{ icone('coracao') }}<b>Meu par de forró</b></a>
+  </div>
 </section>
 
-<p class="rodape">Versão 0.1 • <a href="{{ url_for('main.status') }}">o que já funciona</a></p>
+{# ---------------- benefícios #}
+<section class="bloco">
+  <h2 class="titulo-bloco">Benefícios perto de ti</h2>
+  <a class="oferta" href="{{ url_for('main.passaporte') }}">
+    <small>Oferta patrocinada • Exemplo</small>
+    <div class="oferta-linha">
+      <span class="oferta-icone">{{ icone('talheres') }}</span>
+      <div class="corpo"><b>{{ oferta.titulo }}</b><span>{{ oferta.parceiro }}</span></div>
+      <strong>{{ oferta.desconto }}</strong>
+    </div>
+  </a>
+</section>
 {% endblock %}

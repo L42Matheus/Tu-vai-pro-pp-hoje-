@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Conexões • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Conexões{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('pessoas') }} Conexões</p>
+  <h1>Quem vai, <em>vai junto</em></h1>
+  <p class="lead">Teus correios, conversas, pares e turmas num lugar só.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="grade">
+  <a class="atalho" href="{{ url_for('main.correio') }}">
+    <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
+    <small>{% if pendentes %}{{ pendentes }} esperando resposta{% else %}Manda uma cantada{% endif %}</small>
+  </a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}">
+    <span class="chip-icone cor-fogo">{{ icone('coracao') }}</span><b>Meu par de forró</b>
+    <small>{% if interesses %}{{ interesses | length }} interesse{{ 's' if interesses|length != 1 }} marcados{% else %}Marca teus interesses{% endif %}</small>
+  </a>
+  <a class="atalho" href="{{ url_for('turmas.lista') }}">
+    <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b>
+    <small>{% if turmas %}Tu tá em {{ turmas | length }} turma{{ 's' if turmas|length != 1 }}{% else %}Ache uma turma{% endif %}</small>
+  </a>
+  <a class="atalho" href="{{ url_for('main.programacao') }}">
+    <span class="chip-icone cor-noite">{{ icone('musica') }}</span><b>Programação</b>
+    <small>Combina o rolê do dia</small>
+  </a>
+</section>
+
+{% if reais.conversas %}
+<section class="cartao">
+  <h2>{{ icone('balao') }} Conversas</h2>
+  {% for c in reais.conversas %}
+  <a class="pessoa conversa-item" href="{{ url_for('cartas.conversa', cid=c.id) }}">
+    {% if c.outro.foto %}<img class="avatar foto" src="{{ c.outro.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<div class="avatar av-{{ (c.outro.nome | length) % 6 }}">{{ c.outro.nome[0] | upper }}</div>{% endif %}
+    <div class="corpo">
+      <b>{{ c.outro.nome }}</b>
+      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Deu match! Manda um oi.{% endif %}</p>
+    </div>
+    {% if c.nao_lidas %}<span class="contador-msg">{{ c.nao_lidas }}</span>{% else %}{{ icone('seta') }}{% endif %}
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if turmas %}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Minhas turmas</h2>
+  {% for t in turmas %}
+  <a class="pessoa conversa-item" href="{{ url_for('turmas.turma', gid=t.id) }}">
+    <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span>
+    <div class="corpo"><b>{{ t.nome }}</b>{% if t.quando %}<p class="bio">{{ t.quando }}</p>{% endif %}</div>
+    {{ icone('seta') }}
+  </a>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if not tem_passe %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>Libera as conexões com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada: correio, Meu par e Bora junto.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
+{% endblock %}
