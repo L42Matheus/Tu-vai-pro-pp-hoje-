@@ -1166,6 +1166,35 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .cartao-auth a:not(.botao-google), .auth-rodape a { color: var(--brasa); font-weight: 700; }
 .auth-divisor { display: flex; align-items: center; gap: .75rem; color: var(--tinta-2); font-size: .85rem; }
 .auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; border-top: 1px solid var(--linha); }
+/* Telas de conta: noite de São João, convite de papel e fogueira acesa. */
+body.conta-junina {
+  background:
+    radial-gradient(70% 45% at 50% 100%, rgba(255, 107, 26, .32), transparent 70%),
+    linear-gradient(180deg, var(--noite-2) 0, var(--noite) 60%);
+  background-attachment: fixed;
+}
+.conta-junina .topo-noite { background: transparent; }
+.conta-junina .segmentos { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); box-shadow: none; }
+.conta-junina .segmentos a { color: rgba(255, 255, 255, .78); }
+.conta-junina .segmentos a.ativo { background: var(--milho); color: var(--noite); }
+.conta-junina .cartao-auth {
+  background: #fff8ea; border: 0; padding: 1.5rem 1.35rem;
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, .6);
+  outline: 2px dashed rgba(232, 70, 30, .45); outline-offset: -10px;
+}
+.conta-junina .cartao-auth input { background: #fff; border-color: #ead7bd; }
+.conta-junina .auth-rodape, .conta-junina > .conteudo > .auth-rodape { color: rgba(255, 255, 255, .7); }
+.conta-junina .conteudo > .auth-rodape a { color: var(--milho); }
+.conta-fogueira { display: grid; place-items: center; margin-top: .5rem; }
+.conta-fogueira svg { width: 96px; height: 72px; overflow: visible; filter: drop-shadow(0 0 18px rgba(255, 140, 40, .65)); }
+.conta-fogueira .chama-1 { fill: var(--fogueira); }
+.conta-fogueira .chama-2 { fill: var(--milho); }
+.conta-fogueira .lenha { fill: none; stroke: #8a4b2a; stroke-width: 9; stroke-linecap: round; }
+.conta-fogueira .chama-1, .conta-fogueira .chama-2 { transform-origin: 60px 70px; animation: chama 1.6s ease-in-out infinite alternate; }
+.conta-fogueira .chama-2 { animation-duration: 1.1s; }
+@keyframes chama { from { transform: scale(1, 1); } to { transform: scale(.94, 1.06) skewX(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .conta-fogueira path { animation: none; } }
+
 .auth-senha { position: relative; }
 .auth-senha input { width: 100%; padding-right: 3.25rem; }
 .auth-mostrar-senha {

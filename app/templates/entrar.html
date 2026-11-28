@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{% from "_conta.html" import abas_conta, campo_senha %}
+{% from "_conta.html" import abas_conta, campo_senha, fogueira %}
+{% block classe_body %}conta-junina{% endblock %}
 {% block titulo %}Entrar • PPzeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
 
 {% block hero %}
-  <h1>Entrar no <em>PPzeiros</em></h1>
+  <h1>Bora voltar pro <em>arraiá</em></h1>
+  <p class="lead">A fogueira tá acesa e a quadrilha te espera.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -16,7 +18,7 @@
     <label class="campo">E-mail <input type="email" name="email" maxlength="120" required autocomplete="username" placeholder="teu@email.com"></label>
     {{ campo_senha("Senha") }}
     <a class="auth-recuperar" href="{{ url_for('auth.recuperar_senha', proximo=proximo) }}">Esqueci minha senha</a>
-    <button class="botao cheio" type="submit">Entrar</button>
+    <button class="botao cheio" type="submit">Bora pro arraiá</button>
   </form>
   {% if google_disponivel %}
   <p class="auth-divisor">ou</p>
@@ -29,6 +31,7 @@
 {% if login_demo %}
 <p class="auth-rodape"><a href="{{ url_for('auth.tela_demo', proximo=proximo) }}">Testar o app em modo demonstração</a></p>
 {% endif %}
+{{ fogueira() }}
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}
