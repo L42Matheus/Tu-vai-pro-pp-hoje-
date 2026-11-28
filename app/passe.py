@@ -11,7 +11,6 @@ from .db import get_db
 from .pagamentos import APROVADO, CANCELADO, EXPIRADO, PENDENTE, ErroPagamento
 
 bp = Blueprint("passe", __name__)
-DIAS_ARREPENDIMENTO = 7
 
 
 # ------------------------------------------------------------------ consulta e bloqueio
@@ -33,16 +32,6 @@ def passe_ativo(uid: str = None):
     return get_db().execute(
         "SELECT * FROM pagamentos WHERE user_id = ? AND produto = ? AND status = ? ORDER BY id DESC LIMIT 1",
         (uid, data.PASSE["produto"], APROVADO)).fetchone()
-
-
-def pode_reembolsar(pag) -> bool:
-    """Direito de arrependimento: até 7 dias depois da aprovação."""
-    if pag is None or not pag["aprovado_em"]:
-        return False
-    aprovado = datetime.fromisoformat(pag["aprovado_em"])
-    if aprovado.tzinfo is None:
-        aprovado = aprovado.replace(tzinfo=timezone.utc)
-    return datetime.now(timezone.utc) - aprovado <= timedelta(days=DIAS_ARREPENDIMENTO)
 
 
 @bp.app_context_processor
@@ -178,27 +167,6 @@ def simular(pag_id):
     if row["status"] == PENDENTE:
         _definir_status(pag_id, APROVADO)
     return redirect(url_for("passe.pagamento", pag_id=pag_id))
-
-
-@bp.post("/passe/reembolso")
-def reembolso():
-    from .auth import esta_logado
-    if not esta_logado():
-        abort(404)
-    pag = passe_ativo()
-    if not pode_reembolsar(pag):
-        flash("O prazo de 7 dias pra reembolso já passou.")
-        return redirect(url_for("auth.perfil"))
-    try:
-        if pag["provedor"] == provedor().nome and pag["externo_id"]:
-            provedor().reembolsar(pag["externo_id"])
-    except ErroPagamento as e:
-        current_app.logger.error("Falha no reembolso %s: %s", pag["id"], e)
-        flash("Não deu pra fazer o reembolso agora. Tenta de novo em instantes.")
-        return redirect(url_for("auth.perfil"))
-    _definir_status(pag["id"], CANCELADO)
-    flash(f"Reembolso pedido: os R$ {preco_formatado(pag['valor_centavos'])} voltam pela mesma conta do Pix.")
-    return redirect(url_for("auth.perfil"))
 
 
 # ------------------------------------------------------------------ webhook

@@ -55,9 +55,6 @@ class ProvedorSimulado:
         # No modo simulado o status só muda pelo botão "simular pagamento".
         return PENDENTE
 
-    def reembolsar(self, externo_id: str) -> None:
-        return None
-
 
 class ProvedorMercadoPago:
     nome = "mercadopago"
@@ -107,9 +104,6 @@ class ProvedorMercadoPago:
         r = self._req("GET", f"/v1/payments/{int(externo_id)}")
         return _STATUS_MP.get(r.get("status"), PENDENTE)
 
-    def reembolsar(self, externo_id: str) -> None:
-        """Devolve o valor total do pagamento."""
-        self._req("POST", f"/v1/payments/{int(externo_id)}/refunds", {}, chave=f"tuvai-reembolso-{externo_id}")
 
 
 def criar_provedor(config: dict):

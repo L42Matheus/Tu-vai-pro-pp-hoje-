@@ -5,11 +5,18 @@
 
 {% block hero %}
   <div class="perfil-topo">
-    {% if g.usuario.foto %}
-      <img class="foto-perfil" src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
-    {% else %}
-      <span class="foto-perfil letra">{{ g.usuario.nome[0] | upper }}</span>
-    {% endif %}
+    <form class="troca-foto" method="post" action="{{ url_for('auth.enviar_foto') }}" enctype="multipart/form-data" id="form-foto">
+      <label aria-label="Trocar foto de perfil">
+        {% if g.usuario.foto %}
+          <img class="foto-perfil" id="foto-atual" src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
+        {% else %}
+          <span class="foto-perfil letra" id="foto-atual">{{ g.usuario.nome[0] | upper }}</span>
+        {% endif %}
+        <span class="camera">{{ icone('imagem') }}</span>
+        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/*" hidden id="input-foto">
+      </label>
+      <noscript><button class="botao mini" type="submit">Enviar foto</button></noscript>
+    </form>
     <div>
       <h1>{{ g.usuario.nome }}</h1>
       <p class="lead">{{ g.usuario.cidade or 'De onde tu é?' }}{% if anos %} • {{ anos }} anos{% endif %}</p>
@@ -19,6 +26,7 @@
 {% endblock %}
 
 {% block conteudo %}
+<p class="aviso enviando-foto" id="enviando-foto" hidden>{{ icone('imagem') }} Enviando tua foto…</p>
 {% if completar %}
 <div class="aviso">{{ icone('info') }} Completa tua data de nascimento pra liberar a parte social.</div>
 {% endif %}
@@ -62,6 +70,13 @@
     </div>
     <button class="botao cheio" type="submit">Salvar perfil</button>
   </form>
+  <div class="foto-acoes">
+    <label class="botao secundario mini" for="input-foto">{{ icone('imagem') }} {{ 'Trocar foto' if g.usuario.foto else 'Colocar foto' }}</label>
+    {% if g.usuario.foto %}
+    <form method="post" action="{{ url_for('auth.remover_foto') }}" onsubmit="return confirm('Remover tua foto?')"><button class="botao fantasma mini" type="submit">Remover foto</button></form>
+    {% endif %}
+  </div>
+  <p class="nota">Tua foto aparece no correio, nas turmas, na Resenha e nas artes do story. Usa uma foto tua: foto de outra pessoa pode ser denunciada.</p>
 </section>
 
 <section class="cartao">
@@ -74,11 +89,7 @@
       {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}<tr><td class="muted">Comprado em</td><td>{{ d[2] }}/{{ d[1] }}/{{ d[0] }}</td></tr>
       <tr><td class="muted">Valor</td><td>R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix</td></tr>
     </tbody></table>
-    {% if pode_reembolsar %}
-      <form method="post" action="{{ url_for('passe.reembolso') }}" onsubmit="return confirm('Pedir o reembolso? O Passe é cancelado e o valor volta pelo Pix.')">
-        <button class="botao fantasma cheio" style="margin-top:1rem" type="submit">Pedir reembolso (até 7 dias)</button>
-      </form>
-    {% endif %}
+    <p class="nota">Pagamento único: sem mensalidade e sem renovação automática.</p>
   {% else %}
     <p class="muted">Tu ainda não tem o Passe. Ele libera correio, Meu par e Bora junto por R$ {{ preco_passe }} na temporada inteira.</p>
     <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Pegar o Passe</a></div>
@@ -103,4 +114,34 @@
     </form>
   </details>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Reduz a foto no próprio celular (máx. 512px) antes de enviar.
+  const input = document.getElementById('input-foto');
+  const aviso = document.getElementById('enviando-foto');
+  input.addEventListener('change', async () => {
+    const arquivo = input.files[0];
+    if (!arquivo) return;
+    aviso.hidden = false;
+    try {
+      const url = URL.createObjectURL(arquivo);
+      const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+      const lado = 512, s = Math.max(lado / img.width, lado / img.height);
+      const c = document.createElement('canvas'); c.width = lado; c.height = lado;
+      const sw = lado / s, sh = lado / s;
+      c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, lado, lado);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      const dados = new FormData(); dados.append('foto', blob, 'foto.jpg');
+      const r = await fetch({{ url_for('auth.enviar_foto') | tojson }}, { method: 'POST', body: dados, headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.erro);
+      location.reload();
+    } catch (e) {
+      aviso.hidden = true;
+      alert(e.message || 'Não deu pra usar essa foto. Tenta outra.');
+    }
+  });
+</script>
 {% endblock %}

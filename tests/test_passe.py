@@ -117,7 +117,7 @@ def test_mercadopago_webhook_aprova(app, client):
     assert client.post("/webhooks/mercadopago", json={"type": "payment", "data": {"id": "1000"}}).status_code == 200
     assert client.get(f"/passe/pagamento/{pag}/status").get_json()["status"] == "aprovado"
     assert client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}).headers["Location"].endswith("/correio")
-    # estorno (reembolso em 7 dias) revoga o passe
+    # estorno feito pelo painel do Mercado Pago revoga o passe
     falso.status["1000"] = "cancelado"
     client.post("/webhooks/mercadopago", json={"type": "payment", "data": {"id": "1000"}})
     assert client.get(f"/passe/pagamento/{pag}/status").get_json()["status"] == "cancelado"

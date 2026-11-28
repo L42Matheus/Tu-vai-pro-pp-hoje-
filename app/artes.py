@@ -50,7 +50,8 @@ def pagina():
     tipo = request.args.get("tipo", "contador")
     if tipo not in ("contador", "rg"):
         tipo = "contador"
-    tem_foto = bool(esta_logado() and g.usuario["foto"] and _foto_permitida(g.usuario["foto"]))
+    foto = g.usuario["foto"] or ""
+    tem_foto = bool(esta_logado() and (foto.startswith("/fotos/") or _foto_permitida(foto)))
     return render_template("artes.html", tipo=tipo, dados=dados_arte(), tem_foto_perfil=tem_foto,
                            tipos=data.TIPOS_FORROZEIRO, dancas=data.DANCAS)
 
@@ -101,6 +102,8 @@ def foto_perfil():
     if not esta_logado():
         abort(404)
     url = g.usuario["foto"]
+    if url and url.startswith("/fotos/"):
+        return redirect(url)  # já é da mesma origem
     if not url or not _foto_permitida(url):
         abort(404)
     try:

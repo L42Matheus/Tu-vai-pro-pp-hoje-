@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import secrets
 import urllib.error
@@ -19,8 +20,8 @@ from datetime import date, datetime, timezone
 from functools import wraps
 from typing import Optional
 
-from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template,
-                   request, session, url_for)
+from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template,
+                   request, send_from_directory, session, url_for)
 
 from . import data
 from .db import get_db
@@ -194,7 +195,7 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
         db.execute("INSERT INTO identidades (provedor, sub, user_id, email) VALUES (?, ?, ?, ?)",
                    (provedor, sub, conta, email))
     db.execute(
-        """UPDATE usuarios SET email = ?, foto = COALESCE(?, foto), logado_em = ?,
+        """UPDATE usuarios SET email = ?, foto = COALESCE(foto, ?), logado_em = ?,
                nome = CASE WHEN nome = ? AND ? IS NOT NULL THEN ? ELSE nome END
            WHERE id = ?""",
         (email, foto, datetime.now(timezone.utc).isoformat(), NOME_PADRAO, nome, (nome or "")[:30], conta))
@@ -287,7 +288,7 @@ def sair():
 @requer_login
 def perfil():
     from . import core
-    from .passe import passe_ativo, pode_reembolsar
+    from .passe import passe_ativo
     db = get_db()
     dias = db.execute("SELECT COUNT(*) FROM presencas WHERE user_id = ?", (g.uid,)).fetchone()[0]
     total = g.usuario["total_dias"]
@@ -296,7 +297,7 @@ def perfil():
     pag = passe_ativo()
     return render_template(
         "perfil.html", dias=dias, total=total, titulo=core.titulo(dias, total),
-        interesses=interesses, provedores=provedores, pag=pag, pode_reembolsar=pode_reembolsar(pag),
+        interesses=interesses, provedores=provedores, pag=pag,
         anos=idade(g.usuario["nascimento"]), completar=request.args.get("completar"),
         hoje=date.today().isoformat())
 
@@ -323,6 +324,80 @@ def salvar_perfil():
     return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
 
 
+# ------------------------------------------------------------------ foto de perfil
+LIMITE_FOTO = 2 * 1024 * 1024
+NOME_FOTO = re.compile(r"^[0-9a-f]{32}\.(jpg|png|webp)$")
+TIPOS_FOTO = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
+def tipo_da_imagem(dados: bytes) -> Optional[str]:
+    """Confere pelos bytes (não pelo nome do arquivo): só JPEG, PNG ou WebP."""
+    if dados[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if dados[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if dados[:4] == b"RIFF" and dados[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def _apagar_arquivo_foto(url: Optional[str]):
+    if url and url.startswith("/fotos/"):
+        nome = url.rsplit("/", 1)[-1]
+        if NOME_FOTO.match(nome):
+            try:
+                os.remove(os.path.join(current_app.config["FOTOS_DIR"], nome))
+            except FileNotFoundError:
+                pass
+
+
+@bp.post("/perfil/foto")
+@requer_login
+def enviar_foto():
+    arquivo = request.files.get("foto")
+    dados = arquivo.read(LIMITE_FOTO + 1) if arquivo else b""
+    ext = tipo_da_imagem(dados)
+    if not dados or len(dados) > LIMITE_FOTO or ext is None:
+        msg = "Escolhe uma foto em JPG, PNG ou WebP de até 2 MB."
+        if request.accept_mimetypes.best == "application/json":
+            return jsonify(ok=False, erro=msg), 400
+        flash(msg)
+        return redirect(url_for("auth.perfil"))
+    nome = f"{secrets.token_hex(16)}.{ext}"
+    with open(os.path.join(current_app.config["FOTOS_DIR"], nome), "wb") as f:
+        f.write(dados)
+    _apagar_arquivo_foto(g.usuario["foto"])
+    db = get_db()
+    db.execute("UPDATE usuarios SET foto = ? WHERE id = ?", (f"/fotos/{nome}", g.uid))
+    db.commit()
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(ok=True, foto=f"/fotos/{nome}")
+    flash("Foto atualizada!")
+    return redirect(url_for("auth.perfil"))
+
+
+@bp.post("/perfil/foto/remover")
+@requer_login
+def remover_foto():
+    _apagar_arquivo_foto(g.usuario["foto"])
+    db = get_db()
+    db.execute("UPDATE usuarios SET foto = NULL WHERE id = ?", (g.uid,))
+    db.commit()
+    flash("Foto removida.")
+    return redirect(url_for("auth.perfil"))
+
+
+@bp.get("/fotos/<nome>")
+def foto(nome):
+    m = NOME_FOTO.match(nome)
+    if not m:
+        abort(404)
+    resp = send_from_directory(current_app.config["FOTOS_DIR"], nome, mimetype=TIPOS_FOTO[m.group(1)])
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    return resp
+
+
 @bp.post("/perfil/apagar")
 @requer_login
 def apagar_conta():
@@ -342,6 +417,7 @@ def apagar_conta():
     db.execute("DELETE FROM bloqueios WHERE user_id = ? OR bloqueado_id = ?", (uid, uid))
     # pagamentos ficam guardados (obrigação fiscal), mas sem dados pessoais
     db.execute("UPDATE pagamentos SET email = '' WHERE user_id = ?", (uid,))
+    _apagar_arquivo_foto(g.usuario["foto"])
     db.execute("""UPDATE usuarios SET nome = 'Conta apagada', email = NULL, foto = NULL, cidade = NULL,
                   bio = NULL, nascimento = NULL WHERE id = ?""", (uid,))
     db.commit()

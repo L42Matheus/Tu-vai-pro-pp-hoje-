@@ -142,14 +142,13 @@ def test_idade_e_regra_18(client):
     assert client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"}).headers["Location"].endswith("/perfil")
 
 
-def test_reembolso_em_7_dias(client):
+def test_perfil_mostra_passe_sem_reembolso(client):
     client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
     r = client.post("/passe/comprar", data={"aceite": "sim"})
     client.post(r.headers["Location"] + "/simular")
-    assert "Pedir reembolso" in client.get("/perfil").get_data(as_text=True)
-    r = client.post("/passe/reembolso", follow_redirects=True)
-    assert "Reembolso pedido" in r.get_data(as_text=True)
-    assert "Tu já tem o Passe" not in client.get("/passe").get_data(as_text=True)
+    pagina = client.get("/perfil").get_data(as_text=True)
+    assert "Passe do PP ativo" in pagina and "Pagamento único" in pagina and "reembolso" not in pagina.lower()
+    assert client.post("/passe/reembolso").status_code in (404, 405)
 
 
 def test_apagar_conta(client):

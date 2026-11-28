@@ -27,6 +27,11 @@ def create_app(config: dict = None) -> Flask:
     )
     if config:
         app.config.update(config)
+    # Fotos de perfil ficam ao lado do banco (no Railway: /data/fotos, dentro do volume)
+    app.config.setdefault("FOTOS_DIR", os.environ.get("FOTOS_PATH") or os.path.join(
+        os.path.dirname(os.path.abspath(app.config["DATABASE"])), "fotos"))
+    os.makedirs(app.config["FOTOS_DIR"], exist_ok=True)
+    app.config.setdefault("MAX_CONTENT_LENGTH", 4 * 1024 * 1024)
 
     # Railway fica atrás de um proxy: usa o host/esquema reais nas URLs externas
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)

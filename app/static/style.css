@@ -796,3 +796,12 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .menu-membro[open] > div { position: absolute; right: 0; top: 2.2rem; z-index: 5; display: grid; gap: .4rem; background: #fff; padding: .6rem; border-radius: 14px; box-shadow: var(--sombra-forte); min-width: 150px; }
 .menu-membro form { margin: 0; }
 .menu-membro .botao { width: 100%; }
+
+/* foto de perfil: toque pra trocar */
+.troca-foto { margin: 0; flex-shrink: 0; }
+.troca-foto label { position: relative; display: block; cursor: pointer; }
+.troca-foto .camera { position: absolute; right: -6px; bottom: -6px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--milho); color: var(--noite); box-shadow: 0 0 0 3px var(--noite-2); }
+.troca-foto .camera .ic { width: 16px; height: 16px; }
+.foto-acoes { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+.foto-acoes form { margin: 0; }

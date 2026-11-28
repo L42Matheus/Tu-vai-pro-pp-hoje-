@@ -54,7 +54,7 @@
     <p class="muted" style="font-size:.88rem">Conta: <b>{{ g.usuario.email }}</b></p>
     <label class="aceite">
       <input type="checkbox" name="aceite" value="sim" required>
-      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }}</b>, vale para {{ passe.validade }}, fica ligado à minha conta, e que posso pedir o dinheiro de volta em até 7 dias.</span>
+      <span>Entendi que o Passe custa <b>R$ {{ preco_passe }}</b>, vale para {{ passe.validade }}, fica ligado à minha conta e é um pagamento único, sem renovação automática.</span>
     </label>
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix de R$ {{ preco_passe }}</button>
   </form>
