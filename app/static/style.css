@@ -151,6 +151,7 @@ a.cartao:active, .atalho:active, .missao:active, .opcao:active { transform: scal
 .botao:focus-visible, .dia:focus-visible, .opcao:focus-visible, .missao:focus-visible { outline: 3px solid var(--ceu); outline-offset: 2px; }
 .botao.secundario { background: var(--linha-2); color: var(--tinta); box-shadow: none; }
 .botao.fantasma { background: transparent; color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--linha); }
+.botao.ceu { background: linear-gradient(180deg, #5c9bff, #2a5fd6); color: #fff; box-shadow: 0 6px 16px -6px rgba(42, 95, 214, .6), inset 0 1px 0 rgba(255,255,255,.25); }
 .botao.milho { background: var(--milho); color: var(--noite); box-shadow: 0 6px 16px -6px rgba(255, 199, 58, .7); }
 .botao.mini { padding: .5rem .85rem; font-size: .85rem; }
 .botao.icone { padding: .6rem; width: 42px; height: 42px; }

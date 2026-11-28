@@ -109,7 +109,7 @@
 
   <div class="conexoes-turmas-acoes">
     <a class="botao {{ 'secundario' if turmas }}" href="{{ url_for('turmas.lista') }}">{{ 'Explorar turmas' if turmas else 'Encontrar uma turma' }}</a>
-    <a class="botao fantasma" href="{{ url_for('turmas.lista') }}#criar">{{ icone('mais') }} Criar turma</a>
+    <a class="botao ceu" href="{{ url_for('turmas.lista') }}#criar">{{ icone('mais') }} Criar turma</a>
   </div>
 </section>
 {% endblock %}
