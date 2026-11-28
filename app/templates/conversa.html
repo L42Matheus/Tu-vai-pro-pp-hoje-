@@ -23,6 +23,7 @@
   <ol class="mensagens" id="mensagens" aria-live="polite">
     {% for m in mensagens %}
       <li class="msg {{ 'minha' if m.minha }}" data-id="{{ m.id }}"><span>{{ m.texto }}</span><time>{{ m.hora }}</time></li>
+      {% if m.alerta %}<li class="alerta-msg" role="note">⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.</li>{% endif %}
     {% endfor %}
   </ol>
   <p class="nota vazio" {% if mensagens %}hidden{% endif %}>Vocês deram match! Quebra o gelo: combina de se encontrar num lugar movimentado do PP.</p>
@@ -33,8 +34,15 @@
 </section>
 
 <section class="cartao">
-  <h2>{{ icone('info') }} Segurança</h2>
-  <p class="nota" style="margin:0 0 1rem">Encontro só em lugar público e movimentado. Nunca mande dinheiro nem dados pessoais. Se algo te incomodar, bloqueia e denuncia.</p>
+  <h2>{{ icone('info') }} Antes de encontrar</h2>
+  <ul class="checklist">
+    <li>Marca num lugar movimentado do PP (pirâmide, palco principal, ilhas de forró).</li>
+    <li>Avisa um amigo com quem e onde tu vai estar.</li>
+    <li>Não aceita bebida de quem tu acabou de conhecer.</li>
+    <li>Nunca manda dinheiro, Pix nem compra ingresso ou camarote de ninguém daqui.</li>
+    <li>Link, telefone e rede social só quando tu confiar (e depois de 10 mensagens).</li>
+  </ul>
+  <p class="nota">Algo estranho? Bloqueia e denuncia. Pedido de dinheiro suspende a conta na hora.</p>
   <div class="acoes">
     <form method="post" action="{{ url_for('cartas.bloquear', cid=carta.id) }}" onsubmit='return confirm({{ ("Bloquear " ~ outro.nome ~ "? Vocês não vão mais se ver no app.") | tojson }})'>
       <button class="botao fantasma cheio" type="submit">Bloquear</button>
@@ -50,7 +58,7 @@
   const lista = document.getElementById('mensagens');
   const vazio = document.querySelector('.chat .vazio');
   const form = document.querySelector('.campo-msg');
-  const ultimoId = () => Number(lista.lastElementChild?.dataset.id || 0);
+  const ultimoId = () => Number([...lista.querySelectorAll('li[data-id]')].pop()?.dataset.id || 0);
 
   function adicionar(m) {
     if (lista.querySelector(`[data-id="${m.id}"]`)) return;
@@ -60,6 +68,7 @@
     const span = document.createElement('span'); span.textContent = m.texto;
     const t = document.createElement('time'); t.textContent = m.hora;
     li.append(span, t); lista.append(li);
+    if (m.alerta) { const a = document.createElement('li'); a.className = 'alerta-msg'; a.textContent = '⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.' ; lista.append(a); }
     vazio.hidden = true;
   }
   async function buscar() {
@@ -79,7 +88,8 @@
     campo.value = '';
     const corpo = new URLSearchParams({ texto });
     try {
-      await fetch(chat.dataset.enviar, { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+      const r = await fetch(chat.dataset.enviar, { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+      if (!r.ok) { const j = await r.json().catch(() => ({})); campo.value = texto; alert(j.erro || 'Não deu pra enviar.'); return; }
     } catch (e) { campo.value = texto; return; }
     await buscar();
     campo.focus();

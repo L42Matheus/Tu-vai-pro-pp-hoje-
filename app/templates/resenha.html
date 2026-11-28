@@ -38,7 +38,7 @@
 </nav>
 
 {# ---------------- feed #}
-{% set motivos_denuncia = [('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
+{% set motivos_denuncia = [('dinheiro', 'Pediu dinheiro/Pix ou tentou vender algo'), ('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
 {% for p in posts %}
   {% include "_post.html" %}
   {% if not liberado and loop.last %}<div class="previa-fim" aria-hidden="true"></div>{% endif %}

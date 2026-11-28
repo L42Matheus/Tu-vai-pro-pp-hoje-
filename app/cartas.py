@@ -7,15 +7,20 @@ Regras:
 - Se A manda para B e B já tinha mandado para A, vira match na hora.
 - Bloqueio esconde as duas pessoas uma da outra e encerra a conversa.
 - 3 denúncias de pessoas diferentes suspendem a conta automaticamente
-  (some das listas) até alguém revisar.
+  (some das listas) até alguém revisar. Denúncia de "pediu dinheiro / tentou
+  vender algo" suspende na hora.
+- Só aparece (e só manda correio) quem ativou o Meu par e aceitou as regras.
+- Links e telefones na conversa só depois de algumas mensagens trocadas.
 """
 from __future__ import annotations
+
+import json
 
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import data
+from . import data, seguranca
 from .auth import idade, requer_login, requer_social, IDADE_MINIMA_SOCIAL
 from .db import get_db
 from .pagamentos import APROVADO
@@ -23,9 +28,21 @@ from .pagamentos import APROVADO
 bp = Blueprint("cartas", __name__)
 
 LIMITE_CARTAS_DIA = 20
+LIMITE_CARTAS_DIA_CONTA_NOVA = 5
+LIMITE_INTERESSES_DIA = 100
+LIMITE_INTERESSES_DIA_CONTA_NOVA = 20
+HORAS_CONTA_NOVA = 24
+OBJETIVOS = [
+    ("danca", "💃", "Par pra dançar"),
+    ("amizade", "🤝", "Amizade"),
+    ("resenha", "🍻", "Turma pra resenha"),
+    ("xodo", "💘", "Um xodó"),
+]
+OBJETIVOS_POR_ID = {o[0]: {"id": o[0], "emoji": o[1], "nome": o[2]} for o in OBJETIVOS}
 LIMITE_MENSAGEM = 500
 DENUNCIAS_PARA_SUSPENDER = 3
 MOTIVOS_DENUNCIA = [
+    ("dinheiro", "Pediu dinheiro/Pix ou tentou vender algo"),
     ("assedio", "Assédio ou mensagem ofensiva"),
     ("perfil_falso", "Perfil falso ou golpe"),
     ("menor", "Parece ser menor de idade"),
@@ -54,17 +71,41 @@ def bloqueados(uid: str) -> set:
 
 
 def suspensos() -> set:
+    """Suspensos até revisão: 3 denúncias de pessoas diferentes, ou 1 de pedir dinheiro/vender."""
     rows = get_db().execute(
-        "SELECT denunciado FROM denuncias GROUP BY denunciado HAVING COUNT(DISTINCT denunciante) >= ?",
+        """SELECT denunciado FROM denuncias GROUP BY denunciado
+           HAVING COUNT(DISTINCT denunciante) >= ? OR SUM(motivo = 'dinheiro') >= 1""",
         (DENUNCIAS_PARA_SUSPENDER,))
     return {r["denunciado"] for r in rows}
 
 
+def esta_suspenso(uid: str) -> bool:
+    return uid in suspensos()
+
+
+def par_ativo(uid: str) -> bool:
+    row = get_db().execute("SELECT meu_par_ativo FROM usuarios WHERE id = ?", (uid,)).fetchone()
+    return bool(row and row["meu_par_ativo"])
+
+
+def conta_nova(uid: str) -> bool:
+    row = get_db().execute("SELECT criado_em FROM usuarios WHERE id = ?", (uid,)).fetchone()
+    limite = (datetime.now(timezone.utc) - timedelta(hours=HORAS_CONTA_NOVA)).strftime("%Y-%m-%d %H:%M:%S")
+    return bool(row) and row["criado_em"] > limite
+
+
+def objetivos_de(texto) -> list:
+    try:
+        return [OBJETIVOS_POR_ID[o] for o in json.loads(texto or "[]") if o in OBJETIVOS_POR_ID]
+    except (ValueError, TypeError):
+        return []
+
+
 def pessoas_reais(uid: str) -> list:
-    """Contas que podem receber correio: login + Passe + 18+, sem bloqueio nem suspensão."""
+    """Contas visíveis: Meu par ativado + login + Passe + 18+, sem bloqueio nem suspensão."""
     rows = get_db().execute(
-        """SELECT u.id, u.nome, u.cidade, u.bio, u.foto, u.nascimento FROM usuarios u
-           WHERE u.id != ?
+        """SELECT u.id, u.nome, u.cidade, u.bio, u.foto, u.nascimento, u.objetivos FROM usuarios u
+           WHERE u.id != ? AND u.meu_par_ativo = 1
              AND EXISTS (SELECT 1 FROM identidades i WHERE i.user_id = u.id)
              AND EXISTS (SELECT 1 FROM pagamentos p WHERE p.user_id = u.id AND p.produto = ? AND p.status = ?)
            ORDER BY u.logado_em DESC""",
@@ -76,7 +117,7 @@ def pessoas_reais(uid: str) -> list:
         if r["id"] in fora or anos is None or anos < IDADE_MINIMA_SOCIAL:
             continue
         pessoas.append({"id": r["id"], "nome": r["nome"], "idade": anos, "cidade": r["cidade"],
-                        "bio": r["bio"], "foto": r["foto"]})
+                        "bio": r["bio"], "foto": r["foto"], "objetivos": objetivos_de(r["objetivos"])})
     return pessoas
 
 
@@ -147,6 +188,10 @@ def enviar(de: str, para: str, mensagem: str) -> str:
     mensagem = mensagem.strip()[:280]
     if not mensagem:
         raise ErroCarta("Escreve ou escolhe uma mensagem.")
+    if not par_ativo(de):
+        raise ErroCarta("Ativa teu Meu par pra mandar correio: assim tu também aparece pra galera.")
+    if seguranca.tem_contato_externo(mensagem):
+        raise ErroCarta("Correio não pode ter link, telefone nem rede social. Conversem aqui primeiro!")
     if para not in {p["id"] for p in pessoas_reais(de)}:
         raise ErroCarta("Essa pessoa não tá disponível pra receber correio.")
     ja = db.execute("SELECT 1 FROM cartas WHERE de_user = ? AND para_user = ? AND status IN ('pendente', 'match')",
@@ -155,8 +200,10 @@ def enviar(de: str, para: str, mensagem: str) -> str:
         raise ErroCarta("Tu já mandou um correio pra essa pessoa. Agora é esperar!")
     desde = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
     hoje = db.execute("SELECT COUNT(*) FROM cartas WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
-    if hoje >= LIMITE_CARTAS_DIA:
-        raise ErroCarta(f"Calma, forrozeiro(a)! O limite é {LIMITE_CARTAS_DIA} correios por dia.")
+    limite = LIMITE_CARTAS_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_CARTAS_DIA
+    if hoje >= limite:
+        raise ErroCarta(f"Calma, forrozeiro(a)! O limite é {limite} correios por dia"
+                        + (" nas primeiras 24 horas." if limite == LIMITE_CARTAS_DIA_CONTA_NOVA else "."))
     reciproca = db.execute("SELECT id FROM cartas WHERE de_user = ? AND para_user = ? AND status = 'pendente'",
                            (para, de)).fetchone()
     if reciproca:
@@ -167,6 +214,38 @@ def enviar(de: str, para: str, mensagem: str) -> str:
     db.execute("INSERT INTO cartas (de_user, para_user, mensagem) VALUES (?, ?, ?)", (de, para, mensagem))
     db.commit()
     return "enviada"
+
+
+def demonstrar_interesse(de: str, para: str) -> tuple:
+    """'Tenho interesse' silencioso. Se for mútuo, vira match. Devolve (resultado, carta_id)."""
+    db = get_db()
+    if not par_ativo(de):
+        raise ErroCarta("Ativa teu Meu par primeiro.")
+    if para not in {p["id"] for p in pessoas_reais(de)}:
+        raise ErroCarta("Essa pessoa não tá disponível.")
+    desde = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+    hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
+    limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
+    if hoje >= limite:
+        raise ErroCarta(f"Limite de {limite} interesses por dia. Volta amanhã!")
+    db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
+    mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
+    if not mutuo:
+        db.commit()
+        return "enviado", None
+    existente = db.execute(
+        """SELECT * FROM cartas WHERE ((de_user = ? AND para_user = ?) OR (de_user = ? AND para_user = ?))
+           AND status IN ('pendente', 'match') ORDER BY status = 'match' DESC, id LIMIT 1""",
+        (de, para, para, de)).fetchone()
+    if existente:
+        if existente["status"] != "match":
+            db.execute("UPDATE cartas SET status = 'match', respondido_em = ? WHERE id = ?", (_agora(), existente["id"]))
+        cid = existente["id"]
+    else:
+        cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
+                         (para, de, "💛 Vocês dois tiveram interesse no Meu par de forró", _agora())).lastrowid
+    db.commit()
+    return "match", cid
 
 
 @bp.post("/carta/<int:cid>/responder")
@@ -210,8 +289,8 @@ def hora_local(utc_texto: str) -> str:
 
 
 def _mensagens_json(rows, uid):
-    return [{"id": m["id"], "texto": m["texto"], "minha": m["autor"] == uid, "hora": hora_local(m["criado_em"])}
-            for m in rows]
+    return [{"id": m["id"], "texto": m["texto"], "minha": m["autor"] == uid, "hora": hora_local(m["criado_em"]),
+             "alerta": (m["alerta"] if m["autor"] != uid else None)} for m in rows]
 
 
 @bp.get("/conversa/<int:cid>")
@@ -232,9 +311,17 @@ def conversa(cid):
 def mandar_mensagem(cid):
     _conversa_liberada(cid)
     texto = (request.form.get("texto") or "").strip()[:LIMITE_MENSAGEM]
+    quer_json = request.accept_mimetypes.best == "application/json"
     if texto:
         db = get_db()
-        db.execute("INSERT INTO mensagens (carta_id, autor, texto) VALUES (?, ?, ?)", (cid, g.uid, texto))
+        trocadas = db.execute("SELECT COUNT(*) FROM mensagens WHERE carta_id = ?", (cid,)).fetchone()[0]
+        if trocadas < seguranca.MENSAGENS_PARA_LIBERAR_CONTATO and seguranca.tem_contato_externo(texto):
+            if quer_json:
+                return jsonify(ok=False, erro=seguranca.AVISO_CONTATO), 400
+            flash(seguranca.AVISO_CONTATO)
+            return redirect(url_for("cartas.conversa", cid=cid) + "#fim")
+        db.execute("INSERT INTO mensagens (carta_id, autor, texto, alerta) VALUES (?, ?, ?, ?)",
+                   (cid, g.uid, texto, seguranca.alerta_de(texto)))
         db.commit()
     if request.accept_mimetypes.best == "application/json":
         return jsonify(ok=True)

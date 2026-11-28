@@ -138,6 +138,10 @@ def requer_social(view):
             from .passe import preco_formatado
             flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu libera tudo na temporada!")
             return redirect(url_for("passe.pagina"))
+        from .cartas import esta_suspenso
+        if esta_suspenso(g.uid):
+            flash("Tua conta tá em revisão por causa de uma denúncia. Enquanto isso, a parte social fica pausada.")
+            return redirect(url_for("main.inicio"))
         anos = idade(g.usuario["nascimento"])
         if anos is None:
             flash("Antes, confirma tua data de nascimento: a parte social é só pra maiores de 18.")
@@ -444,6 +448,9 @@ def apagar_conta():
     db.execute("UPDATE grupos SET criador = NULL WHERE criador = ?", (uid,))
     db.execute("DELETE FROM cartas WHERE de_user = ? OR para_user = ?", (uid, uid))
     db.execute("DELETE FROM grupo_mensagens WHERE autor = ?", (uid,))
+    db.execute("DELETE FROM par_interesses WHERE de_user = ? OR para_user = ?", (uid, uid))
+    db.execute("DELETE FROM par_dispensados WHERE user_id = ? OR alvo = ?", (uid, uid))
+    db.execute("UPDATE usuarios SET meu_par_ativo = 0, objetivos = '[]' WHERE id = ?", (uid,))
     for tabela, coluna in [("posts", "autor"), ("post_comentarios", "autor"), ("post_curtidas", "user_id")]:
         db.execute(f"DELETE FROM {tabela} WHERE {coluna} = ?", (uid,))
     db.execute("DELETE FROM bloqueios WHERE user_id = ? OR bloqueado_id = ?", (uid, uid))

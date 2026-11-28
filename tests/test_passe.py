@@ -86,7 +86,7 @@ def test_fluxo_demonstracao_libera_social(client):
     client.post(f"/passe/pagamento/{pag}/simular")
     assert client.get(f"/passe/pagamento/{pag}/status").get_json() == {"status": "aprovado"}
     assert "Bem-vindo(a) ao" in client.get(f"/passe/pagamento/{pag}").get_data(as_text=True)
-    assert "Mandar um correio" in client.get("/correio").get_data(as_text=True)  # social liberado
+    assert "Ativa teu Meu par pra mandar correio" in client.get("/correio").get_data(as_text=True)  # passo seguinte
     # com passe, não gera outra cobrança
     assert client.post("/passe/comprar", data={"aceite": "sim"}).headers["Location"].endswith("/passe")
 

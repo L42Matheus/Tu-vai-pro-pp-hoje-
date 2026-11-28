@@ -141,7 +141,7 @@ def test_grupos_entrar_sair_criar(client):
 def test_meu_par_mostra_compativeis(client):
     client.post("/meu-par/interesses", data={"interesse": ["Encontrar um xodó", "invalido"]})
     html = client.get("/meu-par").get_data(as_text=True)
-    assert "Larissa" in html and "Rafael" in html and "Mariana, 26" not in html
+    assert "Larissa" in html and "Rafael" in html and "demonstração" in html
 
 
 def test_passaporte_pontos(client):

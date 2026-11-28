@@ -179,6 +179,18 @@ CREATE TABLE IF NOT EXISTS conteudo_denuncias (
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (denunciante, alvo_tipo, alvo_id)
 );
+-- Meu par: "Tenho interesse" (silencioso) e "Agora não"
+CREATE TABLE IF NOT EXISTS par_interesses (
+    de_user TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    para_user TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (de_user, para_user)
+);
+CREATE TABLE IF NOT EXISTS par_dispensados (
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    alvo TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, alvo)
+);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,
@@ -209,7 +221,12 @@ COLUNAS_NOVAS = {
         # RG Junino (brincadeira)
         ("apelido", "TEXT"), ("tipo_forrozeiro", "TEXT"), ("danca", "TEXT"),
         ("comida", "TEXT"), ("artista", "TEXT"),
+        # Meu par: só aparece quem ativa e aceita as regras
+        ("meu_par_ativo", "INTEGER NOT NULL DEFAULT 0"), ("objetivos", "TEXT NOT NULL DEFAULT '[]'"),
+        ("regras_aceitas_em", "TEXT"),
     ],
+    "mensagens": [("alerta", "TEXT")],
+    "grupo_mensagens": [("alerta", "TEXT")],
     "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT"),
                ("aprovacao", "INTEGER NOT NULL DEFAULT 0"), ("perguntas", "TEXT NOT NULL DEFAULT '[]'")],
     "grupo_membros": [("papel", "TEXT NOT NULL DEFAULT 'membro'")],

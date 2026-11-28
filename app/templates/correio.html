@@ -70,6 +70,12 @@
   <div class="corpo"><b>Manda teu correio com o Passe do PP</b><p>Por R$ {{ preco_passe }} na temporada: manda, responde e descobre quem te mandou.</p></div>
   {{ icone('seta') }}
 </a>
+{% elif not meu_par_ativo %}
+<a class="cartao bloqueio" href="{{ url_for('main.meu_par') }}#ativar" id="enviar">
+  <span class="chip-icone cor-chita">{{ icone('coracao') }}</span>
+  <div class="corpo"><b>Ativa teu Meu par pra mandar correio</b><p>Só quem aparece pra galera pode mandar. Leva 10 segundos.</p></div>
+  {{ icone('seta') }}
+</a>
 {% else %}
 <section class="cartao" id="enviar">
   <h2>{{ icone('enviar') }} Mandar um correio</h2>

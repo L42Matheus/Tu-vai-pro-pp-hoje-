@@ -18,6 +18,7 @@ from flask import Blueprint, abort, flash, g, jsonify, redirect, render_template
 
 from .auth import esta_logado, idade, requer_social
 from .cartas import MOTIVOS, MOTIVOS_DENUNCIA, bloqueados, hora_local, suspensos
+from . import seguranca
 from .db import get_db
 from .passe import tem_passe
 
@@ -106,12 +107,13 @@ def _membros(gid: int) -> list:
 
 def _mensagens(gid: int, depois: int = 0) -> list:
     rows = get_db().execute(
-        """SELECT gm.id, gm.texto, gm.autor, gm.criado_em, u.nome, u.foto FROM grupo_mensagens gm
+        """SELECT gm.id, gm.texto, gm.autor, gm.criado_em, gm.alerta, u.nome, u.foto FROM grupo_mensagens gm
            JOIN usuarios u ON u.id = gm.autor WHERE gm.grupo_id = ? AND gm.id > ? ORDER BY gm.id""",
         (gid, depois)).fetchall()
     fora = _escondidos()
     return [{"id": r["id"], "texto": r["texto"], "minha": r["autor"] == g.uid, "nome": r["nome"],
-             "foto": r["foto"], "hora": hora_local(r["criado_em"])} for r in rows if r["autor"] not in fora]
+             "foto": r["foto"], "hora": hora_local(r["criado_em"]),
+             "alerta": r["alerta"] if r["autor"] != g.uid else None} for r in rows if r["autor"] not in fora]
 
 
 # ------------------------------------------------------------------ lista, entrar, criar
@@ -293,7 +295,8 @@ def mensagem(gid):
     texto = (request.form.get("texto") or "").strip()[:LIMITE_MENSAGEM]
     if texto:
         db = get_db()
-        db.execute("INSERT INTO grupo_mensagens (grupo_id, autor, texto) VALUES (?, ?, ?)", (gid, g.uid, texto))
+        db.execute("INSERT INTO grupo_mensagens (grupo_id, autor, texto, alerta) VALUES (?, ?, ?, ?)",
+                   (gid, g.uid, texto, seguranca.alerta_de(texto)))
         db.commit()
     if request.accept_mimetypes.best == "application/json":
         return jsonify(ok=True)

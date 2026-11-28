@@ -6,69 +6,173 @@
 {% block hero %}
   <p class="kicker">{{ icone('coracao') }} Meu par de forró</p>
   <h1>Ache teu par <em>(de dança, de resenha ou de vida)</em></h1>
-  <p class="lead">Conexões por interesses em comum. Vale pra solteiros, casais e grupos de amigos.</p>
+  <p class="lead">Só aparece quem quer aparecer. Interesse mútuo vira conversa.</p>
 {% endblock %}
 
 {% block conteudo %}
+{% set podem_ver = logado and tem_passe and ativo %}
+
+{# ---------------- estado: ativar / ativo #}
+{% if not logado %}
+<a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=url_for('main.meu_par')) }}">
+  <span class="chip-icone cor-milho">{{ icone('usuario') }}</span>
+  <div class="corpo"><b>Entra pra achar teu par</b><p>Tua conta, teus interesses e quem combina contigo.</p></div>
+  {{ icone('seta') }}
+</a>
+{% elif not tem_passe %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} no Meu par agora</b><p>Libera com o Passe do PP: R$ {{ preco_passe }} pela temporada.</p></div>
+  {{ icone('seta') }}
+</a>
+{% elif not ativo %}
+<section class="cartao ativar-par" id="ativar">
+  <h2>{{ icone('coracao') }} Aparecer no Meu par</h2>
+  <p class="muted">Só quem ativa aparece aqui e no correio, e só quem aparece pode mandar correio. Tu sai quando quiser.</p>
+  <form method="post" action="{{ url_for('main.ativar_meu_par') }}" class="formulario" style="margin-top:.9rem">
+    <div class="campo">O que tu procura no São João?
+      <div class="chips">
+        {% for id, emoji, nome in objetivos %}
+          <label class="chip"><input type="checkbox" name="objetivo" value="{{ id }}" {{ 'checked' if id in meus_obj }}><span>{{ emoji }} {{ nome }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="regras">
+      <b>Regras da comunidade</b>
+      <ul>
+        <li>Respeito sempre. "Não" é resposta e não se insiste.</li>
+        <li>Nada de pedir ou oferecer dinheiro, Pix, ingresso, camarote ou abadá.</li>
+        <li>Perfil verdadeiro: tua foto, teu nome, tua idade. Só maiores de 18.</li>
+        <li>Primeiro encontro sempre em lugar público e movimentado do PP.</li>
+        <li>Desrespeitou? Bloqueio, denúncia e a conta pode ser banida.</li>
+      </ul>
+    </div>
+    <label class="aceite"><input type="checkbox" name="aceite" value="sim" required><span>Li e aceito as regras da comunidade.</span></label>
+    <button class="botao cheio" type="submit">{{ icone('coracao') }} Ativar meu Meu par</button>
+  </form>
+</section>
+{% else %}
+<section class="cartao status-par">
+  <div class="status-linha">
+    <span class="ponto-on"></span>
+    <div class="corpo">
+      <b>Tu aparece no Meu par</b>
+      <small>Procurando: {% for o in objetivos if o[0] in meus_obj %}{{ o[1] }} {{ o[2] }}{{ ', ' if not loop.last }}{% endfor %}</small>
+    </div>
+  </div>
+  <details class="editar-par">
+    <summary>Editar o que procuro ou sair</summary>
+    <form method="post" action="{{ url_for('main.ativar_meu_par') }}" class="formulario" style="margin-top:.7rem">
+      <div class="chips">
+        {% for id, emoji, nome in objetivos %}
+          <label class="chip"><input type="checkbox" name="objetivo" value="{{ id }}" {{ 'checked' if id in meus_obj }}><span>{{ emoji }} {{ nome }}</span></label>
+        {% endfor %}
+      </div>
+      <button class="botao secundario" type="submit">Salvar</button>
+    </form>
+    <form method="post" action="{{ url_for('main.desativar_meu_par') }}" onsubmit="return confirm('Sair do Meu par? Ninguém novo vai te encontrar.')" style="margin-top:.6rem">
+      <button class="botao fantasma mini" type="submit">Sair do Meu par</button>
+    </form>
+  </details>
+</section>
+{% endif %}
+
+{# ---------------- interesses #}
+{% if logado %}
 <section class="cartao">
-  <h2>O que tu procura no São João?</h2>
+  <h2>{{ icone('estrela') }} Teus interesses</h2>
   <form method="post" action="{{ url_for('main.salvar_interesses') }}">
     <div class="chips">
       {% for i in interesses %}
         <label class="chip"><input type="checkbox" name="interesse" value="{{ i }}" {{ 'checked' if i in meus }}><span>{{ i }}</span></label>
       {% endfor %}
     </div>
-    <div class="acoes">
-      <button class="botao" type="submit">{{ icone('coracao') }} Encontrar pessoas</button>
-    </div>
+    <div class="acoes"><button class="botao secundario" type="submit">Atualizar interesses</button></div>
   </form>
 </section>
-
-{% if meus %}
-{% set total = (reais | length) + (pares | length) %}
-{% if not tem_passe and total %}
-<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
-  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>{{ total }} pessoa{{ 's' if total != 1 }} combina{{ 'm' if total != 1 }} contigo!</b><p>Libera os nomes e chama pra conversar com o Passe do PP.</p></div>
-  {{ icone('seta') }}
-</a>
 {% endif %}
 
-<section class="cartao">
-  <h2>{{ icone('estrela') }} Quem vai pro PP e combina contigo <small>{{ reais | length }}</small></h2>
+{# ---------------- filtros #}
+{% if podem_ver %}
+<nav class="filtros" aria-label="Filtrar por objetivo">
+  <a href="{{ url_for('main.meu_par') }}" class="{{ 'ativo' if not filtros.objetivo }}">Todos</a>
+  {% for id, emoji, nome in objetivos %}
+  <a href="{{ url_for('main.meu_par', objetivo=id, idade_min=filtros.idade_min, idade_max=filtros.idade_max, cidade=filtros.cidade or None) }}" class="{{ 'ativo' if filtros.objetivo == id }}">{{ emoji }} {{ nome }}</a>
+  {% endfor %}
+</nav>
+<details class="cartao mais-filtros" {{ 'open' if filtros.idade_min or filtros.idade_max or filtros.cidade }}>
+  <summary>{{ icone('info') }} Idade e cidade</summary>
+  <form method="get" class="formulario" style="margin-top:.8rem">
+    <input type="hidden" name="objetivo" value="{{ filtros.objetivo }}">
+    <div class="linha-2">
+      <label class="campo">Idade de <input type="number" name="idade_min" min="18" max="99" value="{{ filtros.idade_min or '' }}" placeholder="18"></label>
+      <label class="campo">até <input type="number" name="idade_max" min="18" max="99" value="{{ filtros.idade_max or '' }}" placeholder="99"></label>
+    </div>
+    <label class="campo">Cidade <input name="cidade" maxlength="40" value="{{ filtros.cidade }}" placeholder="Campina Grande"></label>
+    <div class="acoes"><button class="botao secundario" type="submit">Filtrar</button>{% if filtrando %}<a class="botao fantasma" href="{{ url_for('main.meu_par') }}">Limpar</a>{% endif %}</div>
+  </form>
+</details>
+{% endif %}
+
+{# ---------------- pessoas #}
+{% if logado and tem_passe and not ativo and reais %}
+<p class="nota" style="text-align:center">Ativa teu Meu par pra ver as {{ reais | length }} pessoa{{ 's' if reais|length != 1 }} que estão aqui.</p>
+{% endif %}
+
+{% if podem_ver %}
   {% for p in reais %}
-  <div class="pessoa">
-    {% if tem_passe and p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
-    {% else %}<div class="avatar av-{{ loop.index % 6 }} {{ 'borrado' if not tem_passe }}">{{ p.nome[0] | upper if tem_passe else '?' }}</div>{% endif %}
-    <div class="corpo">
-      {# sem Passe, o nome real nem vai pro HTML #}
-      <b class="{{ 'borrado' if not tem_passe }}">{{ p.nome if tem_passe else 'Forrozeiro(a)' }}, {{ p.idade }}</b>
-      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+  <article class="cartao par" id="par-{{ p.id }}">
+    <div class="pessoa">
+      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer" style="width:64px;height:64px">
+      {% else %}<div class="avatar av-{{ loop.index % 6 }}" style="width:64px;height:64px">{{ p.nome[0] | upper }}</div>{% endif %}
+      <div class="corpo">
+        <b>{{ p.nome }}, {{ p.idade }}</b>
+        {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+        {% if p.objetivos %}<div class="objetivos">{% for o in p.objetivos %}<span class="{{ 'igual' if o in p.objetivos_comuns }}">{{ o.emoji }} {{ o.nome }}</span>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+    {% if p.bio %}<p class="bio" style="margin-top:.5rem">{{ p.bio }}</p>{% endif %}
+    {% if p.comuns %}
       <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
       <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
+    {% endif %}
+    <div class="acoes-par">
+      {% if p.match %}
+        <a class="botao cheio" href="{{ url_for('main.correio') }}">{{ icone('balao') }} Vocês deram match: conversar</a>
+      {% else %}
+        <form method="post" action="{{ url_for('main.dispensar', uid=p.id) }}"><button class="botao fantasma" type="submit">Agora não</button></form>
+        <a class="botao secundario icone" href="{{ url_for('main.correio', para='u:' ~ p.id) }}#enviar" aria-label="Mandar correio">{{ icone('carta') }}</a>
+        {% if p.enviado %}
+          <button class="botao cheio" type="button" disabled>{{ icone('check') }} Interesse enviado</button>
+        {% else %}
+          <form method="post" action="{{ url_for('main.tenho_interesse', uid=p.id) }}" class="cresce"><button class="botao cheio" type="submit">{{ icone('coracao') }} Tenho interesse</button></form>
+        {% endif %}
+      {% endif %}
     </div>
-    <a class="botao icone secundario" href="{{ url_for('main.correio', para='u:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio">{{ icone('carta') }}</a>
-  </div>
+  </article>
   {% else %}
-  <p class="muted">Ainda ninguém de verdade com esses interesses. Quanto mais gente entrar, mais par aparece!</p>
+  <section class="cartao vazio-feed">
+    <p class="emoji-grande">💃</p>
+    <b>{{ 'Ninguém com esses filtros.' if filtrando else 'Ainda ninguém por aqui além de ti.' }}</b>
+    <p class="muted">{{ 'Tenta tirar algum filtro.' if filtrando else 'Quanto mais gente ativar o Meu par, mais par aparece!' }}</p>
+  </section>
   {% endfor %}
-</section>
+  <p class="nota" style="text-align:center">{{ icone('info') }} "Tenho interesse" é segredo: a pessoa só fica sabendo se também tiver interesse em ti.</p>
+{% endif %}
 
-{% if pares %}
+{% if not podem_ver or not reais %}
 <section class="cartao">
-  <h2>{{ icone('pessoas') }} Perfis de demonstração</h2>
-  {% for p in pares %}
+  <h2>{{ icone('pessoas') }} Como aparece aqui <small>perfis de demonstração</small></h2>
+  {% for p in pares[:3] %}
   <div class="pessoa">
     <div class="avatar av-{{ p.id % 6 }}">{{ p.nome[0] }}</div>
     <div class="corpo">
       <b>{{ p.nome }}, {{ p.idade }}</b> <span class="tag">demonstração</span>
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
-      <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
-      <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
+      {% if p.comuns %}<div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>{% endif %}
     </div>
   </div>
   {% endfor %}
 </section>
-{% endif %}
 {% endif %}
 {% endblock %}

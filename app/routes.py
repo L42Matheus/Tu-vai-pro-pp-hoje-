@@ -1,4 +1,5 @@
 """Telas do PPzeiros."""
+import json
 import uuid
 from datetime import date
 
@@ -49,7 +50,8 @@ def contexto_global():
     if "uid" in g and esta_logado():
         from . import turmas
         pendentes = cartas.contagem_avisos(g.uid) + turmas.pedidos_para_mim(g.uid)
-    return {"edicao": data.EDICAO, "correios_pendentes": pendentes}
+    ativo = bool("uid" in g and esta_logado() and cartas.par_ativo(g.uid))
+    return {"edicao": data.EDICAO, "correios_pendentes": pendentes, "meu_par_ativo": ativo}
 
 
 # ------------------------------------------------------------------ helpers
@@ -274,24 +276,115 @@ def responder_correio(correio_id):
 @bp.get("/meu-par")
 def meu_par():
     meus = _meus_interesses()
-
-    def ordenar(lista):
-        return sorted((p for p in lista if p["comuns"]), key=lambda p: -p["compat"])
-
-    # pessoas reais: conta + Passe + 18+, com os interesses que marcaram
+    logado = esta_logado()
+    ativo = logado and cartas.par_ativo(g.uid)
+    meus_obj = [o["id"] for o in cartas.objetivos_de(g.usuario["objetivos"])]
+    filtros = {
+        "objetivo": request.args.get("objetivo", "") if request.args.get("objetivo") in cartas.OBJETIVOS_POR_ID else "",
+        "idade_min": request.args.get("idade_min", type=int),
+        "idade_max": request.args.get("idade_max", type=int),
+        "cidade": (request.args.get("cidade") or "").strip()[:40],
+    }
+    db = get_db()
     reais = cartas.pessoas_reais(g.uid)
+    dispensados, enviados, com_match = set(), set(), set()
+    if logado:
+        dispensados = {r["alvo"] for r in db.execute("SELECT alvo FROM par_dispensados WHERE user_id = ?", (g.uid,))}
+        enviados = {r["para_user"] for r in db.execute("SELECT para_user FROM par_interesses WHERE de_user = ?", (g.uid,))}
+        for r in db.execute("SELECT de_user, para_user FROM cartas WHERE status = 'match' AND (de_user = ? OR para_user = ?)",
+                            (g.uid, g.uid)):
+            com_match.add(r["para_user"] if r["de_user"] == g.uid else r["de_user"])
     if reais:
         marcas = {}
         ids = [p["id"] for p in reais]
         q = f"SELECT user_id, interesse FROM interesses WHERE user_id IN ({','.join('?' * len(ids))})"
-        for row in get_db().execute(q, ids):
+        for row in db.execute(q, ids):
             marcas.setdefault(row["user_id"], []).append(row["interesse"])
         reais = [{**p, "interesses": marcas.get(p["id"], [])} for p in reais]
-    reais = ordenar({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
-                     "compat": core.compatibilidade(meus, p["interesses"])} for p in reais)
-    demo = ordenar({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
-                    "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS)
-    return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=reais, pares=demo)
+
+    def passa(p):
+        if p["id"] in dispensados:
+            return False
+        if filtros["objetivo"] and filtros["objetivo"] not in [o["id"] for o in p["objetivos"]]:
+            return False
+        if filtros["idade_min"] and p["idade"] < filtros["idade_min"]:
+            return False
+        if filtros["idade_max"] and p["idade"] > filtros["idade_max"]:
+            return False
+        if filtros["cidade"] and filtros["cidade"].lower() not in (p["cidade"] or "").lower():
+            return False
+        return True
+
+    pares = []
+    for p in reais:
+        if not passa(p):
+            continue
+        objetivos_comuns = [o for o in p["objetivos"] if o["id"] in meus_obj]
+        pares.append({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
+                      "compat": core.compatibilidade(meus, p["interesses"]), "objetivos_comuns": objetivos_comuns,
+                      "enviado": p["id"] in enviados, "match": p["id"] in com_match})
+    pares.sort(key=lambda p: (-len(p["objetivos_comuns"]), -p["compat"]))
+    demo = sorted(({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
+                    "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
+                  key=lambda p: -p["compat"])
+    return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
+                           ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
+                           filtrando=any(filtros.values()))
+
+
+@bp.post("/meu-par/ativar")
+@requer_social
+def ativar_meu_par():
+    escolhidos = [o for o in request.form.getlist("objetivo") if o in cartas.OBJETIVOS_POR_ID]
+    if not escolhidos:
+        flash("Escolhe pelo menos uma coisa que tu procura.")
+        return redirect(url_for("main.meu_par") + "#ativar")
+    db = get_db()
+    if not cartas.par_ativo(g.uid) and request.form.get("aceite") != "sim":
+        flash("Pra aparecer no Meu par, aceita as regras da comunidade.")
+        return redirect(url_for("main.meu_par") + "#ativar")
+    db.execute("""UPDATE usuarios SET meu_par_ativo = 1, objetivos = ?,
+                  regras_aceitas_em = COALESCE(regras_aceitas_em, CURRENT_TIMESTAMP) WHERE id = ?""",
+               (json.dumps(escolhidos), g.uid))
+    db.commit()
+    flash("Pronto! Tu aparece no Meu par e no correio.")
+    return redirect(url_for("main.meu_par"))
+
+
+@bp.post("/meu-par/desativar")
+def desativar_meu_par():
+    if not esta_logado():
+        abort(404)
+    db = get_db()
+    db.execute("UPDATE usuarios SET meu_par_ativo = 0 WHERE id = ?", (g.uid,))
+    db.commit()
+    flash("Tu saiu do Meu par. Ninguém novo te encontra, mas tuas conversas continuam.")
+    return redirect(url_for("main.meu_par"))
+
+
+@bp.post("/meu-par/<uid>/interesse")
+@requer_social
+def tenho_interesse(uid):
+    try:
+        resultado, cid = cartas.demonstrar_interesse(g.uid, uid)
+    except cartas.ErroCarta as e:
+        flash(str(e))
+        return redirect(url_for("main.meu_par"))
+    if resultado == "match":
+        flash("💛 Deu match! O interesse foi dos dois. Bora conversar?")
+        return redirect(url_for("cartas.conversa", cid=cid))
+    flash("Interesse enviado! Se for recíproco, vocês dão match. A pessoa não fica sabendo antes disso.")
+    return redirect(url_for("main.meu_par") + f"#par-{uid}")
+
+
+@bp.post("/meu-par/<uid>/dispensar")
+def dispensar(uid):
+    if not esta_logado():
+        abort(404)
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO par_dispensados (user_id, alvo) VALUES (?, ?)", (g.uid, uid))
+    db.commit()
+    return redirect(url_for("main.meu_par"))
 
 
 @bp.post("/meu-par/interesses")

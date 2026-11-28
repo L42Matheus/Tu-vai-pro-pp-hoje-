@@ -8,7 +8,7 @@ def app(tmp_path):
     return create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
 
 
-def pessoa(app, nome, email, nascimento="1996-06-24", passe=True):
+def pessoa(app, nome, email, nascimento="1996-06-24", passe=True, ativar_par=True):
     """Cria um cliente logado (demo), com idade e, se quiser, com Passe."""
     c = app.test_client()
     c.post("/entrar/demo", data={"nome": nome, "email": email})
@@ -17,6 +17,8 @@ def pessoa(app, nome, email, nascimento="1996-06-24", passe=True):
     if passe:
         r = c.post("/passe/comprar", data={"aceite": "sim"})
         c.post(r.headers["Location"] + "/simular")
+        if ativar_par and nascimento:
+            c.post("/meu-par/ativar", data={"objetivo": ["danca", "amizade"], "aceite": "sim"})
     with c.session_transaction() as s:
         c.uid = s["uid"]
     return c
@@ -116,6 +118,7 @@ def test_nao_manda_duas_vezes_nem_pra_quem_nao_pode(app):
 def test_limite_diario(app, monkeypatch):
     from app import cartas
     monkeypatch.setattr(cartas, "LIMITE_CARTAS_DIA", 2)
+    monkeypatch.setattr(cartas, "LIMITE_CARTAS_DIA_CONTA_NOVA", 2)
     ana = pessoa(app, "Ana", "ana@e.com")
     outros = [pessoa(app, f"P{i}", f"p{i}@e.com") for i in range(3)]
     mandar(ana, outros[0]); mandar(ana, outros[1])
