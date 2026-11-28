@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% from "_conta.html" import abas_conta, campo_senha %}
+{% from "_icones.html" import icone %}
+{% block classe_body %}conta-junina{% endblock %}
 {% block titulo %}Entrar • PPzeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
 
 {% block hero %}
+  <p class="kicker">{{ icone('fogo') }} Arraiá do PP</p>
   <h1>Entrar no <em>PPzeiros</em></h1>
+  <p class="lead">Chega mais, que a fogueira já tá acesa.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -29,6 +33,7 @@
 {% if login_demo %}
 <p class="auth-rodape"><a href="{{ url_for('auth.tela_demo', proximo=proximo) }}">Testar o app em modo demonstração</a></p>
 {% endif %}
+<div class="bandeirinhas conta-rodape" aria-hidden="true"></div>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}
