@@ -1025,3 +1025,46 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .par-acoes .botao { padding: .6rem .7rem; font-size: .85rem; white-space: nowrap; }
 .correio-rapido[open] { background: #fff7fa; border: 1px solid #ffd3e2; border-radius: 16px; padding: .9rem; }
 .correio-rapido summary { list-style: none; }
+
+/* ------------------------------------------------------------ Conexões */
+.objetivos-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.objetivo-atalho { display: grid; justify-items: center; text-align: center; gap: .15rem; padding: .8rem .4rem;
+  border-radius: 16px; border: 1.5px solid var(--linha); background: var(--papel); text-decoration: none; color: var(--tinta); }
+.objetivo-atalho:active { transform: scale(.97); }
+.objetivo-atalho .emoji { font-size: 1.7rem; line-height: 1.2; }
+.objetivo-atalho b { font-size: .82rem; line-height: 1.2; }
+.objetivo-atalho small { font-size: .72rem; color: var(--tinta-2); }
+.linha-conexao { display: flex; gap: .9rem; align-items: center; text-decoration: none; color: var(--tinta); }
+.linha-conexao .corpo { flex: 1; min-width: 0; display: grid; }
+.linha-conexao small { color: var(--tinta-2); font-size: .82rem; }
+
+/* ------------------------------------------------------------ Meu par no visual novo (fila do arrasta-pé) */
+.filtros-emoji a { font-size: 1.05rem; min-width: 52px; text-align: center; }
+.ajustes { padding: .95rem 1.1rem; }
+.ajustes > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+.ajustes > summary span { display: inline-flex; gap: .5rem; align-items: center; font: 800 1.02rem var(--f-titulo); }
+.ajustes > summary span .ic { color: var(--brasa); }
+.ajustes > summary small { font-weight: 700; color: var(--tinta-2); font-size: .85rem; }
+.ajustes[open] > summary small { color: var(--brasa); }
+.rotulo-ajuste { display: block; font-size: .85rem; margin-bottom: .5rem; }
+.par-fila { display: grid; gap: .8rem; padding: 1.1rem 1.2rem; }
+.selos-par { display: flex; flex-wrap: wrap; gap: .35rem; }
+.selo-hoje { font-size: .78rem; font-weight: 700; color: var(--brasa); background: #fff0e4; border: 1px solid #ffd3b5; padding: .2rem .6rem; border-radius: 999px; }
+.selo-obj { font-size: .9rem; background: var(--linha-2); padding: .15rem .55rem; border-radius: 999px; }
+.selo-obj.igual { background: #e3f7ee; }
+.selo-demo { font-size: .74rem; font-weight: 700; color: var(--tinta-2); background: var(--linha-2); padding: .2rem .6rem; border-radius: 999px; }
+.par-cabeca { display: flex; gap: 1rem; align-items: center; }
+.foto-quadrada { width: 84px; height: 84px; border-radius: 22px; object-fit: cover; display: grid; place-items: center;
+  color: #fff; font: 800 2rem var(--f-titulo); flex-shrink: 0; box-shadow: 0 10px 22px -12px rgba(31,22,51,.5); }
+.par-nome { font-size: 1.45rem; }
+.par-cidade { display: flex; gap: .3rem; align-items: center; color: var(--tinta-2); margin-top: .25rem; }
+.par-cidade .ic { width: 1em; height: 1em; }
+.par-bio-quadro { background: var(--papel); border-radius: 14px; padding: .75rem .9rem; font-size: .98rem; }
+.par-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.par-botoes form { margin: 0; display: contents; }
+.par-botoes .botao { width: 100%; padding: .85rem .6rem; }
+.par-botoes .botao .ic { width: 1.1em; height: 1.1em; }
+.par-fila .correio-rapido summary { cursor: pointer; text-align: center; font-size: .85rem; font-weight: 600; color: var(--chita); }
+.par-rodape { border-top: 1px solid var(--linha-2); padding-top: .7rem; font-size: .82rem; color: var(--tinta-2); }
+.par-nome-mini { font: 800 1.05rem var(--f-titulo); }
+.par-mini .selos-par { margin-top: .3rem; }

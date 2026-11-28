@@ -22,7 +22,8 @@ def conversa_id(c):
 
 def fila(c, url="/meu-par"):
     """Nomes de quem aparece na lista do Meu par."""
-    return re.findall(r'<b class="par-nome">([^<,]+), \d+</b>', html(c, url))
+    url = url + ("&" if "?" in url else "?") + "modo=lista"
+    return re.findall(r'<b class="par-nome-mini">([^<,]+), \d+</b>', html(c, url))
 
 
 def test_so_aparece_quem_ativa_e_aceita_regras(app):
@@ -49,7 +50,7 @@ def test_tenho_interesse_mutuo_vira_match(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     r = ana.post(f"/meu-par/{bia.uid}/interesse", follow_redirects=True)
-    assert "Bora dançar? enviado" in r.get_data(as_text=True)
+    assert "Tu puxou pro forró" in r.get_data(as_text=True)
     # Bia não fica sabendo (nenhum correio nem aviso)
     assert "Ana" not in html(bia, "/correio").split("Quem vai pro PP")[0]
     r = bia.post(f"/meu-par/{ana.uid}/interesse")
@@ -75,8 +76,8 @@ def test_anarrie_e_filtro_de_objetivo(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     cris = pessoa(app, "Cris", "cris@e.com", nascimento="1980-01-01")
-    cris.post("/meu-par/ativar", data={"objetivo": ["resenha"]})
-    assert fila(ana, "/meu-par?objetivo=resenha") == ["Cris"]
+    cris.post("/meu-par/ativar", data={"objetivo": ["xodo"]})
+    assert fila(ana, "/meu-par?objetivo=xodo") == ["Cris"]
     assert sorted(fila(ana)) == ["Bia", "Cris"]
     # idade e cidade aparecem como informação do perfil
     assert "Recife – PE" in html(ana)
@@ -84,7 +85,7 @@ def test_anarrie_e_filtro_de_objetivo(app):
     assert fila(ana) == ["Cris"]
     ana.post(f"/meu-par/{cris.uid}/dispensar")
     pagina = html(ana)
-    assert "Tu já viu todo mundo" in pagina and "Rever quem tu passou (2)" in pagina
+    assert "Tu já viu todo mundo" in pagina and "Rever quem tu passou a vez (2)" in pagina
     ana.post("/meu-par/rever")
     assert sorted(fila(ana)) == ["Bia", "Cris"]
 
@@ -105,7 +106,8 @@ def test_correio_rapido_do_cartao_volta_pra_fila(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     pagina = html(ana)
-    assert "Correio elegante pra Bia" in pagina and ">Passar<" in pagina and "Bora dançar?" in pagina
+    assert "ou manda um correio elegante" in pagina and "Passa a vez" in pagina and "Puxar pro forró" in pagina
+    assert "Fila do arrasta-pé (1)" in pagina and "1 de 1 na fila" in pagina
     r = ana.post("/correio/enviar", data={"destino": f"u:{bia.uid}", "mensagem": "Oi!", "voltar": "/meu-par"})
     assert r.headers["Location"].endswith("/meu-par")
     assert fila(ana) == []  # quem recebeu correio sai da lista
@@ -159,12 +161,12 @@ def test_conta_nova_tem_limite_menor(app, monkeypatch):
     outros = [pessoa(app, f"P{i}", f"p{i}@e.com") for i in range(2)]
     ana.post(f"/meu-par/{outros[0].uid}/interesse")
     r = ana.post(f"/meu-par/{outros[1].uid}/interesse", follow_redirects=True)
-    assert "Limite de 1 pedidos de dança" in r.get_data(as_text=True)
+    assert "Limite de 1 puxadas pro forró" in r.get_data(as_text=True)
     # conta antiga: limite normal
     con = sqlite3.connect(app.config["DATABASE"])
     con.execute("UPDATE usuarios SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (ana.uid,)); con.commit(); con.close()
     r = ana.post(f"/meu-par/{outros[1].uid}/interesse", follow_redirects=True)
-    assert "Bora dançar? enviado" in r.get_data(as_text=True)
+    assert "Tu puxou pro forró" in r.get_data(as_text=True)
 
 
 def test_grupo_avisa_dinheiro(app):
@@ -175,3 +177,25 @@ def test_grupo_avisa_dinheiro(app):
     bia.post(f"/bora-junto/{gid}/entrar")
     bia.post(f"/bora-junto/{gid}/mensagem", data={"texto": "vendo abadá do camarote, chama"})
     assert "nunca mande dinheiro" in html(ana, f"/bora-junto/{gid}")
+
+
+def test_fila_mostra_um_por_vez_e_lista_mostra_todos(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    pessoa(app, "Bia", "bia@e.com")
+    pessoa(app, "Cris", "cris@e.com")
+    fila_html = html(ana)
+    assert fila_html.count('class="cartao par-fila"') == 1 and "1 de 2 na fila" in fila_html
+    assert html(ana, "/meu-par?modo=lista").count('class="cartao par-mini"') == 2
+    # passar a vez na lista volta pra lista
+    uid = re.search(r"/meu-par/([0-9a-f]+)/dispensar", html(ana, "/meu-par?modo=lista")).group(1)
+    r = ana.post(f"/meu-par/{uid}/dispensar", data={"modo": "lista"})
+    assert r.headers["Location"].endswith("modo=lista")
+
+
+def test_selo_vai_pro_pp_hoje(app):
+    from datetime import date
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    assert "Vai pro PP hoje" not in html(ana)
+    bia.post(f"/resenha/enquete/pp-hoje-{date.today().isoformat()}/votar", data={"opcao": "0"})
+    assert "🔥 Vai pro PP hoje" in html(ana)

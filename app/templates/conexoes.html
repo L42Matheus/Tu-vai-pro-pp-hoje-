@@ -6,32 +6,34 @@
 {% block hero %}
   <p class="kicker">{{ icone('pessoas') }} Conexões</p>
   <h1>Quem vai, <em>vai junto</em></h1>
-  <p class="lead">Teus correios, conversas, pares e turmas num lugar só.</p>
+  <p class="lead">Teu par de forró, tuas conversas, teus correios e tuas turmas.</p>
 {% endblock %}
 
 {% block conteudo %}
-<section class="grade">
-  <a class="atalho" href="{{ url_for('main.correio') }}">
-    <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
-    <small>{% if pendentes %}{{ pendentes }} esperando resposta{% else %}Manda uma cantada{% endif %}</small>
-  </a>
-  <a class="atalho" href="{{ url_for('main.meu_par') }}">
-    <span class="chip-icone cor-fogo">{{ icone('coracao') }}</span><b>Meu par de forró</b>
-    <small>{% if interesses %}{{ interesses | length }} interesse{{ 's' if interesses|length != 1 }} marcados{% else %}Marca teus interesses{% endif %}</small>
-  </a>
-  <a class="atalho" href="{{ url_for('turmas.lista') }}">
-    <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b>
-    <small>{% if turmas %}Tu tá em {{ turmas | length }} turma{{ 's' if turmas|length != 1 }}{% else %}Ache uma turma{% endif %}</small>
-  </a>
-  <a class="atalho" href="{{ url_for('main.programacao') }}">
-    <span class="chip-icone cor-noite">{{ icone('musica') }}</span><b>Programação</b>
-    <small>Combina o rolê do dia</small>
-  </a>
-</section>
+{# ---------------- convite para aparecer #}
+{% if not logado %}
+<a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=url_for('main.conexoes')) }}">
+  <span class="chip-icone cor-milho">{{ icone('usuario') }}</span>
+  <div class="corpo"><b>Entra pra conhecer a galera do PP</b><p>Par pra dançar, amizade, xodó e turmas.</p></div>
+  {{ icone('seta') }}
+</a>
+{% elif not tem_passe %}
+<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>Libera as conexões com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada: Meu par, correio e turmas.</p></div>
+  {{ icone('seta') }}
+</a>
+{% elif not meu_par_ativo %}
+<a class="cartao chamada" href="{{ url_for('main.meu_par') }}#ativar">
+  <span class="chip-icone cor-chita">{{ icone('coracao') }}</span>
+  <div class="corpo"><b>Aparece pra galera</b><p class="muted" style="font-size:.88rem">Ativa o Meu par de forró pra ver quem tá no PP e ser visto.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
 
-{% if reais.conversas %}
+{# ---------------- conversas #}
 <section class="cartao" id="conversas">
-  <h2>{{ icone('balao') }} Conversas</h2>
+  <h2>{{ icone('balao') }} Conversas {% if reais.conversas %}<small>{{ reais.conversas | length }}</small>{% endif %}</h2>
   {% for c in reais.conversas %}
   <a class="pessoa conversa-item" href="{{ url_for('cartas.conversa', cid=c.id) }}">
     {% if c.outro.foto %}<img class="avatar foto" src="{{ c.outro.foto }}" alt="" referrerpolicy="no-referrer">
@@ -42,28 +44,58 @@
     </div>
     {% if c.nao_lidas %}<span class="contador-msg">{{ c.nao_lidas }}</span>{% else %}{{ icone('seta') }}{% endif %}
   </a>
+  {% else %}
+  <p class="muted">Nenhuma conversa ainda. Quando alguém também quiser dançar contigo ou retribuir teu correio, a conversa aparece aqui.</p>
   {% endfor %}
 </section>
-{% endif %}
 
-{% if turmas %}
+{# ---------------- meu par de forró #}
 <section class="cartao">
-  <h2>{{ icone('pessoas') }} Minhas turmas</h2>
+  <h2>{{ icone('coracao') }} Meu par de forró {% if total_pessoas and meu_par_ativo %}<small>{{ total_pessoas }} pra conhecer</small>{% endif %}</h2>
+  <div class="objetivos-grade">
+    {% for id, emoji, nome in objetivos %}
+    <a class="objetivo-atalho" href="{{ url_for('main.meu_par', objetivo=id) }}">
+      <span class="emoji">{{ emoji }}</span>
+      <b>{{ nome }}</b>
+      <small>{% if meu_par_ativo %}{{ por_objetivo[id] }} pessoa{{ 's' if por_objetivo[id] != 1 }}{% else %}ver quem procura{% endif %}</small>
+    </a>
+    {% endfor %}
+  </div>
+  <a class="botao secundario cheio" style="margin-top:.8rem" href="{{ url_for('main.meu_par') }}">Ver todo mundo</a>
+</section>
+
+{# ---------------- correio elegante #}
+<a class="cartao linha-conexao" href="{{ url_for('main.correio') }}">
+  <span class="chip-icone cor-chita">{{ icone('carta') }}</span>
+  <div class="corpo">
+    <b>Correio elegante</b>
+    <small>
+      {% if pendentes %}{{ pendentes }} correio{{ 's' if pendentes != 1 }} esperando tua resposta
+      {% elif enviados %}{{ enviados }} correio{{ 's' if enviados != 1 }} teu{{ 's' if enviados != 1 }} esperando resposta
+      {% else %}Manda uma cantada pra quem tu quer conhecer{% endif %}
+    </small>
+  </div>
+  {% if pendentes %}<span class="contador-msg">{{ pendentes }}</span>{% else %}{{ icone('seta') }}{% endif %}
+</a>
+
+{# ---------------- turmas #}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Turmas {% if turmas %}<small>tu tá em {{ turmas | length }}</small>{% endif %}</h2>
   {% for t in turmas %}
   <a class="pessoa conversa-item" href="{{ url_for('turmas.turma', gid=t.id) }}">
     <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span>
-    <div class="corpo"><b>{{ t.nome }}</b>{% if t.quando %}<p class="bio">{{ t.quando }}</p>{% endif %}</div>
+    <div class="corpo">
+      <b>{{ t.nome }}</b>
+      <p class="bio">{{ t.membros }} pessoa{{ 's' if t.membros != 1 }}{% if t.quando %} • {{ t.quando }}{% endif %}</p>
+    </div>
     {{ icone('seta') }}
   </a>
+  {% else %}
+  <p class="muted">Tu ainda não tá em nenhuma turma. Entra numa pra ir junto aos shows!</p>
   {% endfor %}
+  <div class="acoes">
+    <a class="botao secundario" href="{{ url_for('turmas.lista') }}">Ver turmas ({{ turmas_abertas }})</a>
+    <a class="botao fantasma" href="{{ url_for('turmas.lista') }}#criar">{{ icone('mais') }} Criar turma</a>
+  </div>
 </section>
-{% endif %}
-
-{% if not tem_passe %}
-<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
-  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>Libera as conexões com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada: correio, Meu par e Bora junto.</p></div>
-  {{ icone('seta') }}
-</a>
-{% endif %}
 {% endblock %}

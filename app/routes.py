@@ -169,12 +169,26 @@ def bem_vindo():
 @bp.get("/conexoes")
 def conexoes():
     logado = esta_logado()
+    db = get_db()
     reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
-    turmas = get_db().execute(
-        """SELECT gr.id, gr.nome, gr.quando FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
+    turmas = db.execute(
+        """SELECT gr.id, gr.nome, gr.quando, gr.aprovacao,
+                  (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id) AS membros,
+                  (SELECT COUNT(*) FROM grupo_mensagens gm WHERE gm.grupo_id = gr.id) AS mensagens
+           FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
            WHERE m.user_id = ? ORDER BY gr.id DESC""", (g.uid,)).fetchall()
+    # quantas pessoas visíveis procuram cada coisa (o que já passou ou deu match não conta)
+    pessoas = cartas.pessoas_reais(g.uid)
+    if logado:
+        fora = {r["alvo"] for r in db.execute("SELECT alvo FROM par_dispensados WHERE user_id = ?", (g.uid,))}
+        fora |= {r["para_user"] for r in db.execute("SELECT para_user FROM par_interesses WHERE de_user = ?", (g.uid,))}
+        pessoas = [p for p in pessoas if p["id"] not in fora]
+    por_objetivo = {o[0]: sum(1 for p in pessoas if o[0] in [x["id"] for x in p["objetivos"]]) for o in cartas.OBJETIVOS}
+    turmas_abertas = db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0]
     return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]),
-                           turmas=turmas, interesses=_meus_interesses())
+                           turmas=turmas, turmas_abertas=turmas_abertas, objetivos=cartas.OBJETIVOS,
+                           por_objetivo=por_objetivo, total_pessoas=len(pessoas),
+                           enviados=len(reais["enviadas"]))
 
 
 @bp.get("/programacao")
@@ -255,7 +269,7 @@ def enviar_correio():
         if resultado == "match":
             flash("💛 Deu match! A conversa tá em Conexões.")
             return redirect(url_for("main.conexoes") + "#conversas")
-        flash("💌 Correio enviado! Se a pessoa retribuir ou também quiser dançar, dá match.")
+        flash("💌 Correio enviado! Se a pessoa retribuir ou te puxar pro forró, dá match.")
         return redirect(voltar)
     # Perfis de demonstração não recebem correio: ninguém paga pra conversar com perfil fictício.
     flash("Perfis de demonstração não recebem correio. Escolhe alguém de verdade na lista!")
@@ -339,10 +353,17 @@ def meu_par():
     demo = sorted(({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
                     "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
                   key=lambda p: -p["compat"])
+    # quem disse na enquete de hoje que vai pro PP
+    vou = data.ENQUETE_HOJE["vou"]
+    vai_hoje = {r["user_id"] for r in db_.execute(
+        f"SELECT user_id FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
+        (_enquete_hoje_id(), *vou))}
+    modo = "lista" if request.args.get("modo") == "lista" else "fila"
     return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
                            ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
-                           filtrando=any(filtros.values()), atual=atual, na_fila=len(fila),
-                           curtidas_enviadas=curtidas_enviadas, pulados=pulados, mensagens=data.MENSAGENS_PRONTAS)
+                           filtrando=any(filtros.values()), atual=atual, na_fila=len(fila), fila=fila,
+                           curtidas_enviadas=curtidas_enviadas, pulados=pulados, mensagens=data.MENSAGENS_PRONTAS,
+                           vai_hoje=vai_hoje, modo=modo)
 
 
 @bp.post("/meu-par/ativar")
@@ -386,7 +407,7 @@ def tenho_interesse(uid):
     if resultado == "match":
         flash("💛 Deu match! A conversa tá em Conexões.")
         return redirect(url_for("main.conexoes") + "#conversas")
-    flash("💛 Bora dançar? enviado! Se a pessoa também quiser, dá match.")
+    flash("🎶 Tu puxou pro forró! Se a pessoa também te puxar, dá match.")
     return redirect(_voltar_meu_par())
 
 
@@ -411,9 +432,11 @@ def rever_pulados():
 
 
 def _voltar_meu_par() -> str:
-    """Volta pra fila mantendo o filtro de objetivo."""
+    """Volta pra fila (ou lista) mantendo o filtro de objetivo."""
     objetivo = request.form.get("objetivo")
-    return url_for("main.meu_par", objetivo=objetivo if objetivo in cartas.OBJETIVOS_POR_ID else None)
+    modo = request.form.get("modo")
+    return url_for("main.meu_par", objetivo=objetivo if objetivo in cartas.OBJETIVOS_POR_ID else None,
+                   modo="lista" if modo == "lista" else None)
 
 
 @bp.post("/meu-par/interesses")

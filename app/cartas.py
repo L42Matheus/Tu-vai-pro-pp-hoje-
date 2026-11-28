@@ -35,7 +35,6 @@ HORAS_CONTA_NOVA = 24
 OBJETIVOS = [
     ("danca", "💃", "Par pra dançar"),
     ("amizade", "🤝", "Amizade"),
-    ("resenha", "🍻", "Turma pra resenha"),
     ("xodo", "💘", "Um xodó"),
 ]
 OBJETIVOS_POR_ID = {o[0]: {"id": o[0], "emoji": o[1], "nome": o[2]} for o in OBJETIVOS}
@@ -240,7 +239,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
     hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
     limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
     if hoje >= limite:
-        raise ErroCarta(f"Limite de {limite} pedidos de dança por dia. Volta amanhã!")
+        raise ErroCarta(f"Limite de {limite} puxadas pro forró por dia. Volta amanhã!")
     db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
     mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
     if not mutuo:
@@ -256,7 +255,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
         cid = existente["id"]
     else:
         cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
-                         (para, de, "💛 Vocês dois querem dançar: deu match no Meu par de forró!", _agora())).lastrowid
+                         (para, de, "🎶 Um puxou o outro pro forró: deu match no Meu par de forró!", _agora())).lastrowid
     db.commit()
     return "match", cid
 

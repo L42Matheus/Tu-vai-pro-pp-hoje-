@@ -44,11 +44,11 @@ def test_quem_vai_hoje_mostra_reais_so_pra_quem_tem_passe(app):
 
 def test_conexoes_e_programacao(app):
     c = app.test_client()
-    assert "Correio elegante" in html(c, "/conexoes") and "Libera as conexões" in html(c, "/conexoes")
+    assert "Correio elegante" in html(c, "/conexoes") and "Entra pra conhecer a galera" in html(c, "/conexoes")
     assert "a confirmar" in html(c, "/programacao")
     ana = pessoa(app, "Ana", "ana@e.com")
     ana.post("/bora-junto/criar", data={"nome": "Turma X"})
-    assert "Minhas turmas" in html(ana, "/conexoes") and "Turma X" in html(ana, "/conexoes")
+    assert "tu tá em 1" in html(ana, "/conexoes") and "Turma X" in html(ana, "/conexoes")
 
 
 def test_no_pp_agora_na_home(app):
@@ -69,3 +69,15 @@ def test_plural_de_quem_vai(app):
         c = pessoa(app, f"P{i}", f"p{i}@e.com")
         c.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0"})
     assert "2 PPzeiros vão hoje" in html(app.test_client())
+
+
+def test_conexoes_mostra_objetivos_sem_turma_pra_resenha(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")  # ativou com dançar + amizade
+    pagina = html(ana, "/conexoes")
+    assert "Par pra dançar" in pagina and "Amizade" in pagina and "Um xodó" in pagina
+    assert "Turma pra resenha" not in pagina and "Turma pra resenha" not in html(ana, "/meu-par")
+    assert "1 pessoa" in pagina and "1 pra conhecer" in pagina
+    assert "Nenhuma conversa ainda" in pagina and "Ver turmas" in pagina
+    sem_par = pessoa(app, "Sem", "sem@e.com", ativar_par=False)
+    assert "Aparece pra galera" in html(sem_par, "/conexoes")
