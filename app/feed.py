@@ -1,19 +1,16 @@
-"""Resenha do PP: feed da galera (só texto por enquanto).
-
-- Ver é livre; postar, curtir, comentar e denunciar exigem conta.
-- "Acontecendo agora" some sozinho depois de 4 horas.
-- Confissão aparece como anônima para os outros (o app guarda quem postou, para moderar).
-- 3 denúncias de pessoas diferentes escondem o post/comentário até revisão.
-- Quem eu bloqueei (ou me bloqueou) e contas suspensas não aparecem no meu feed.
-"""
+"""Resenha do PP: posts, fotos de looks, reações e comentários dos participantes."""
 from __future__ import annotations
+
+from io import BytesIO
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
-from .auth import esta_logado, requer_login, requer_social
-from .cartas import MOTIVOS, bloqueados, suspensos
+from .auth import IDADE_MINIMA_SOCIAL, idade, esta_logado, requer_login, requer_social
+from .cartas import MOTIVOS, bloqueados, esta_suspenso, suspensos
 from .db import get_db
 
 bp = Blueprint("feed", __name__)
@@ -28,12 +25,21 @@ TIPOS = [
 TIPOS_POR_ID = {t[0]: {"id": t[0], "emoji": t[1], "nome": t[2]} for t in TIPOS}
 HORAS_AGORA = 4
 LIMITE_TEXTO = 400
+LIMITE_LEGENDA = 80
 LIMITE_COMENTARIO = 300
 POSTS_POR_HORA = 5
 COMENTARIOS_POR_HORA = 30
 DENUNCIAS_PARA_OCULTAR = 3
 MAXIMO_FEED = 60
-PREVIA = 1  # quem não tem Passe vê só o primeiro post
+REACOES = {"coracao": ("❤️", "Amei"), "fogo": ("🔥", "Arrasou"), "aplauso": ("👏", "Aplausos")}
+# As fotos ficam fora das consultas de listagem.
+DADOS_POST = """p.*, u.nome, u.foto,
+    EXISTS (SELECT 1 FROM look_fotos f WHERE f.post_id = p.id) AS tem_foto,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.reacao = 'fogo') AS fogo,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.reacao = 'aplauso') AS aplauso,
+    (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios,
+    (SELECT c.reacao FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id = ?) AS minha_reacao"""
 
 
 def _agora_utc() -> datetime:
@@ -79,15 +85,14 @@ def listar(filtro: str = "recentes") -> list:
         where.append("p.tipo = ?")
         params.append(filtro)
     ordem = "p.id DESC"
+    if filtro == "look":
+        ordem = "curtidas DESC, p.id DESC"
     if filtro == "curtidos":
         where.append("p.criado_em > ?")
         params.append(_sql(_agora_utc() - timedelta(days=7)))
         ordem = "curtidas DESC, p.id DESC"
     rows = get_db().execute(
-        f"""SELECT p.*, u.nome, u.foto,
-                   (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
-                   (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios,
-                   EXISTS (SELECT 1 FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id = ?) AS curti
+        f"""SELECT {DADOS_POST}
             FROM posts p JOIN usuarios u ON u.id = p.autor
             WHERE {' AND '.join(where)} ORDER BY {ordem} LIMIT ?""",
         [g.uid, *params, MAXIMO_FEED * 2]).fetchall()
@@ -105,21 +110,49 @@ def listar(filtro: str = "recentes") -> list:
 def _montar(r) -> dict:
     return {"id": r["id"], "tipo": TIPOS_POR_ID.get(r["tipo"], TIPOS_POR_ID["resenha"]), "texto": r["texto"],
             "quando": ha_quanto(r["criado_em"]), "curtidas": r["curtidas"], "comentarios": r["comentarios"],
-            "curti": bool(r["curti"]), "meu": r["autor"] == g.uid, "autor": _autor_visivel(r)}
+            "tem_foto": r["tem_foto"], "curti": bool(r["minha_reacao"]), "minha_reacao": r["minha_reacao"],
+            "reacoes": {"coracao": r["curtidas"] - r["fogo"] - r["aplauso"], "fogo": r["fogo"], "aplauso": r["aplauso"]}, "meu": r["autor"] == g.uid, "autor": _autor_visivel(r)}
 
 
 def _post_visivel(pid: int):
     row = get_db().execute(
-        """SELECT p.*, u.nome, u.foto,
-                  (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
-                  (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios,
-                  EXISTS (SELECT 1 FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id = ?) AS curti
+        f"""SELECT {DADOS_POST}
            FROM posts p JOIN usuarios u ON u.id = p.autor WHERE p.id = ?""", (g.uid, pid)).fetchone()
     if row is None or row["oculto"] or row["autor"] in _escondidos():
         abort(404)
     if row["expira_em"] and row["expira_em"] <= _sql(_agora_utc()):
         abort(404)
     return row
+
+
+def preparar_foto(arquivo):
+    if not arquivo:
+        return None
+    try:
+        dados = arquivo.read(3 * 1024 * 1024 + 1)
+        if len(dados) > 3 * 1024 * 1024:
+            return None
+        with Image.open(BytesIO(dados), formats=("JPEG", "PNG", "WEBP")) as imagem:
+            if imagem.width * imagem.height > 16000000:
+                return None
+            imagem.thumbnail((1280, 1600))
+            foto = ImageOps.exif_transpose(imagem).convert("RGB")
+            saida = BytesIO()
+            foto.save(saida, format="JPEG", quality=85, exif=b"")
+            return saida.getvalue()
+    except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
+        return None
+
+
+@bp.get("/resenha/post/<int:pid>/foto")
+@requer_social
+def foto_look(pid):
+    _post_visivel(pid)
+    foto = get_db().execute("SELECT jpeg FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
+    if foto is None:
+        abort(404)
+    return Response(foto["jpeg"], mimetype="image/jpeg",
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
 
 # ------------------------------------------------------------------ postar
@@ -131,7 +164,10 @@ def postar():
     if tipo not in TIPOS_POR_ID:
         flash("Escolhe o tipo do post.")
         return redirect(url_for("main.resenha"))
-    if len(texto) < 3:
+    if tipo == "look" and len(texto) > LIMITE_LEGENDA:
+        flash(f"A legenda do look pode ter até {LIMITE_LEGENDA} caracteres.")
+        return redirect(url_for("main.resenha", filtro="look"))
+    if tipo != "look" and len(texto) < 3:
         flash("Escreve um pouquinho mais.")
         return redirect(url_for("main.resenha"))
     db = get_db()
@@ -141,12 +177,20 @@ def postar():
         flash(f"Calma! O limite é {POSTS_POR_HORA} posts por hora.")
         return redirect(url_for("main.resenha"))
     expira = _sql(_agora_utc() + timedelta(hours=HORAS_AGORA)) if tipo == "agora" else None
-    db.execute("INSERT INTO posts (autor, tipo, texto, expira_em) VALUES (?, ?, ?, ?)",
+    foto = None
+    if tipo == "look":
+        foto = preparar_foto(request.files.get("foto"))
+        if foto is None:
+            flash("Escolhe uma foto JPG, PNG ou WebP de até 3 MB e 16 megapixels para publicar teu look.")
+            return redirect(url_for("main.resenha", filtro="look"))
+    post = db.execute("INSERT INTO posts (autor, tipo, texto, expira_em) VALUES (?, ?, ?, ?)",
                (g.uid, tipo, texto[:LIMITE_TEXTO], expira))
+    if foto:
+        db.execute("INSERT INTO look_fotos (post_id, jpeg) VALUES (?, ?)", (post.lastrowid, foto))
     db.commit()
     flash("Postado! " + ("Some sozinho em 4 horas." if tipo == "agora"
                          else "Ninguém vê que foi tu." if tipo == "confissao" else "A galera já pode ver."))
-    return redirect(url_for("main.resenha"))
+    return redirect(url_for("main.resenha", filtro="look" if tipo == "look" else None))
 
 
 @bp.post("/resenha/post/<int:pid>/apagar")
@@ -163,10 +207,16 @@ def apagar(pid):
 @bp.post("/resenha/post/<int:pid>/curtir")
 @requer_social
 def curtir(pid):
-    _post_visivel(pid)
+    post = _post_visivel(pid)
+    reacao = request.form.get("reacao", "coracao")
+    if reacao not in REACOES or (post["tipo"] != "look" and reacao != "coracao"):
+        abort(400)
     db = get_db()
-    if not db.execute("DELETE FROM post_curtidas WHERE user_id = ? AND post_id = ?", (g.uid, pid)).rowcount:
-        db.execute("INSERT INTO post_curtidas (user_id, post_id) VALUES (?, ?)", (g.uid, pid))
+    removida = db.execute("DELETE FROM post_curtidas WHERE user_id = ? AND post_id = ? AND reacao = ?",
+                          (g.uid, pid, reacao))
+    if not removida.rowcount:
+        db.execute("""INSERT INTO post_curtidas (user_id, post_id, reacao) VALUES (?, ?, ?)
+                      ON CONFLICT(user_id, post_id) DO UPDATE SET reacao = excluded.reacao""", (g.uid, pid, reacao))
     db.commit()
     voltar = request.form.get("voltar", "")
     if voltar == "post":
@@ -178,15 +228,13 @@ def curtir(pid):
 def feed_liberado() -> bool:
     """O feed completo (e cada post com comentários) é do Passe."""
     from .passe import tem_passe
-    return esta_logado() and tem_passe()
+    anos = idade(g.usuario["nascimento"])
+    return esta_logado() and tem_passe() and anos is not None and anos >= IDADE_MINIMA_SOCIAL and not esta_suspenso(g.uid)
 
 
 @bp.get("/resenha/post/<int:pid>")
+@requer_social
 def post(pid):
-    if not feed_liberado():
-        flash("Os comentários e o feed completo são do Passe do PP.")
-        return redirect(url_for("passe.pagina") if esta_logado()
-                        else url_for("auth.entrar", proximo=url_for("passe.pagina")))
     row = _post_visivel(pid)
     fora = _escondidos()
     coms = get_db().execute(
@@ -195,7 +243,7 @@ def post(pid):
     comentarios = [{"id": c["id"], "texto": c["texto"], "nome": c["nome"], "foto": c["foto"],
                     "quando": ha_quanto(c["criado_em"]), "meu": c["autor"] == g.uid}
                    for c in coms if c["autor"] not in fora]
-    return render_template("post.html", p=_montar(row), comentarios=comentarios, motivos=list(MOTIVOS.items()))
+    return render_template("post.html", p=_montar(row), opcoes_reacao=REACOES, comentarios=comentarios, motivos=list(MOTIVOS.items()))
 
 
 @bp.post("/resenha/post/<int:pid>/comentar")

@@ -220,9 +220,9 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
 # ------------------------------------------------------------------ rotas
 @bp.get("/entrar")
 def entrar():
-    proximo = proximo_seguro(request.args.get("proximo"), url_for("auth.perfil"))
     if esta_logado():
-        return redirect(proximo)
+        return redirect(proximo_seguro(request.args.get("proximo"), url_for("auth.perfil")))
+    proximo = proximo_seguro(request.args.get("proximo"), url_for("main.participar_resenha"))
     return render_template("entrar.html", proximo=proximo)
 
 

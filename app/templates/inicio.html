@@ -65,19 +65,12 @@
   </div>
   <div class="carrossel">
     {% for p in agora_posts %}
-    <a class="cartao-agora" href="{{ url_for('feed.post', pid=p.id) if feed_liberado else url_for('main.resenha', filtro='agora') }}">
+    <a class="cartao-agora" href="{{ url_for('feed.post', pid=p.id) }}">
       <small>🔥 {{ p.autor.nome }} • {{ p.quando }}</small>
       <p>{{ p.texto | truncate(110) }}</p>
       <span class="muted">{{ icone('coracao') }} {{ p.curtidas }} &nbsp; {{ icone('balao') }} {{ p.comentarios }}</span>
     </a>
     {% endfor %}
-    {% if agora_restantes %}
-    <a class="cartao-agora bloqueado" href="{{ url_for('passe.pagina') }}">
-      <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-      <b>+{{ agora_restantes }} acontecendo agora</b>
-      <small>Acompanha tudo com o Passe</small>
-    </a>
-    {% endif %}
   </div>
 </section>
 {% endif %}

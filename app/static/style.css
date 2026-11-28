@@ -1068,3 +1068,17 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .par-rodape { border-top: 1px solid var(--linha-2); padding-top: .7rem; font-size: .82rem; color: var(--tinta-2); }
 .par-nome-mini { font: 800 1.05rem var(--f-titulo); }
 .par-mini .selos-par { margin-top: .3rem; }
+
+.foto-look { display: block; width: 100%; max-height: 70vh; object-fit: contain; background: var(--creme, #faf6ef); border-radius: 12px; }
+#campo-foto-look[hidden] { display: none; }
+.tipo-look .post-acoes { flex-wrap: wrap; }
+.post .legenda-look {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+  font-size: .9rem;
+}
+.filtros-resenha { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }

@@ -10,7 +10,7 @@ from markupsafe import escape
 from . import core, data
 from .db import get_db
 from . import cartas, feed, pedidos_correio
-from .auth import esta_logado, requer_social
+from .auth import IDADE_MINIMA_SOCIAL, esta_logado, idade, requer_login, requer_social
 from .passe import iniciar_pix_correio, provedor, tem_passe
 
 bp = Blueprint("main", __name__)
@@ -113,11 +113,7 @@ def _voltar(padrao):
 def inicio():
     hoje = data.ENQUETE_HOJE
     db = get_db()
-    # "No PP agora": posts "Acontecendo agora" da Resenha (sem Passe, só o primeiro)
-    agora = feed.listar("agora")
-    liberado = feed.feed_liberado()
-    agora_restantes = 0 if liberado else max(len(agora) - feed.PREVIA, 0)
-    agora = agora[:6] if liberado else agora[:feed.PREVIA]
+    agora = feed.listar("agora")[:6] if feed.feed_liberado() else []
     vou = hoje["vou"]
     vao_hoje = db.execute(
         f"SELECT COUNT(DISTINCT user_id) FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
@@ -132,7 +128,7 @@ def inicio():
         quem_vai=_quem_vai_hoje(),
         vao_hoje=vao_hoje,
         exemplos=data.QUEM_VAI_EXEMPLO,
-        agora_posts=agora, agora_restantes=agora_restantes, feed_liberado=liberado,
+        agora_posts=agora,
         turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
         ofertas=data.OFERTAS_EXEMPLO,
@@ -478,14 +474,29 @@ def resenha():
     filtro = request.args.get("filtro", "recentes")
     if filtro not in ("recentes", "curtidos", *feed.TIPOS_POR_ID):
         filtro = "recentes"
-    posts = feed.listar(filtro)
     liberado = feed.feed_liberado()
-    restantes = 0 if liberado else max(len(posts) - feed.PREVIA, 0)
-    if not liberado:
-        posts = posts[:feed.PREVIA]
-    return render_template("resenha.html", posts=posts, liberado=liberado,
-                           restantes=restantes, filtro=filtro, tipos=feed.TIPOS,
-                           tipo_inicial=request.args.get("tipo", "agora"))
+    return render_template("resenha.html", posts=feed.listar(filtro) if liberado else [], liberado=liberado,
+                           filtro=filtro, tipos=feed.TIPOS, opcoes_reacao=feed.REACOES,
+                           limite_legenda=feed.LIMITE_LEGENDA, limite_texto=feed.LIMITE_TEXTO,
+                           tipo_inicial=request.args.get("tipo", "look" if filtro == "look" else "agora"))
+
+
+@bp.get("/resenha/participar")
+@requer_login
+def participar_resenha():
+    filtro = "look" if request.args.get("filtro") == "look" else "recentes"
+    if cartas.esta_suspenso(g.uid):
+        flash("Tua conta está em revisão. A Resenha volta quando a conta for liberada.")
+        return redirect(url_for("auth.perfil"))
+    anos = idade(g.usuario["nascimento"])
+    if anos is None:
+        return redirect(url_for("auth.editar_perfil", completar=1, proximo=url_for("main.participar_resenha", filtro=filtro)))
+    if anos < IDADE_MINIMA_SOCIAL:
+        flash("A Resenha é para quem tem 18 anos ou mais.")
+        return redirect(url_for("auth.perfil"))
+    if tem_passe():
+        return redirect(url_for("main.resenha", filtro=filtro))
+    return redirect(url_for("passe.pagina", resenha=filtro))
 
 
 @bp.post("/resenha/enquete/<enquete_id>/votar")

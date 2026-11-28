@@ -10,13 +10,23 @@
       <small><span class="tipo-badge">{{ p.tipo.emoji }} {{ p.tipo.nome }}</span> • {{ p.quando }}</small>
     </div>
   </header>
-  <p class="post-texto">{{ p.texto }}</p>
+  {% if p.tem_foto %}
+    <img class="foto-look" src="{{ url_for('feed.foto_look', pid=p.id) }}" alt="Look da noite de {{ p.autor.nome }}" loading="lazy">
+  {% endif %}
+  {% if p.texto %}<p class="post-texto{{ ' legenda-look' if p.tipo.id == 'look' and not na_pagina }}">{{ p.texto }}</p>{% endif %}
   <footer class="post-acoes">
     {% if liberado or na_pagina %}
     <form method="post" action="{{ url_for('feed.curtir', pid=p.id) }}">
       <input type="hidden" name="filtro" value="{{ filtro if filtro and filtro != 'recentes' else '' }}">
       {% if na_pagina %}<input type="hidden" name="voltar" value="post">{% endif %}
+      {% if p.tipo.id == 'look' %}
+      {% for chave, opcao in opcoes_reacao.items() %}
+      <button name="reacao" value="{{ chave }}" class="acao-post {{ 'curtido' if p.minha_reacao == chave }}"
+              aria-label="{{ opcao[1] }} ({{ p.reacoes[chave] }})" aria-pressed="{{ 'true' if p.minha_reacao == chave else 'false' }}">{{ opcao[0] }} {{ p.reacoes[chave] }}</button>
+      {% endfor %}
+      {% else %}
       <button class="acao-post {{ 'curtido' if p.curti }}" aria-pressed="{{ 'true' if p.curti else 'false' }}">{{ icone('coracao') }} {{ p.curtidas }}</button>
+      {% endif %}
     </form>
     {% else %}
     <a class="acao-post" href="{{ url_for('passe.pagina') }}">{{ icone('coracao') }} {{ p.curtidas }}</a>

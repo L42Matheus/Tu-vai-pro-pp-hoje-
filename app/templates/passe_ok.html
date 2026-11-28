@@ -6,11 +6,12 @@
 {% block hero %}
   <p class="kicker">{{ icone('check') }} Pagamento confirmado</p>
   <h1>Bem-vindo(a) ao <em>Passe do PP!</em></h1>
-  <p class="lead">Tá tudo liberado até o fim da temporada. Agora é só aproveitar.</p>
+  <p class="lead">Teu acesso à Resenha e às conversas está liberado até o fim da temporada.</p>
 {% endblock %}
 
 {% block conteudo %}
 <section class="grade">
+  <a class="atalho" href="{{ url_for('main.participar_resenha', filtro='look') }}"><span class="chip-icone cor-chita">{{ icone('imagem') }}</span><b>Look da noite</b><small>Vê as fotos e publica teu look</small></a>
   <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Descobre quem te mandou</small></a>
   <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Quem combina contigo</small></a>
   <a class="atalho" href="{{ url_for('turmas.lista') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Entra numa turma</small></a>

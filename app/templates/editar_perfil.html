@@ -39,6 +39,7 @@
 </section>
 
 <form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario-perfil">
+  {% if request.args.get('proximo') %}<input type="hidden" name="proximo" value="{{ request.args.get('proximo') }}">{% endif %}
   <input type="hidden" name="com_interesses" value="1">
   {# ---------------- dados #}
   <section class="cartao">

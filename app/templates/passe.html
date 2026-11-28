@@ -6,7 +6,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('estrela') }} Passe do PP</p>
   <h1>A temporada inteira por <em>R$ {{ preco_passe }}</em></h1>
-  <p class="lead">Contador, resenha e guia seguem grátis. O Passe libera a parte de conhecer gente.</p>
+  <p class="lead">O Passe libera os looks, as reações e o chat da galera. O contador, as enquetes e o guia seguem grátis.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -51,6 +51,7 @@
   <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina')) }}">Entrar pra comprar</a>
   {% else %}
   <form method="post" action="{{ url_for('passe.comprar') }}" class="formulario">
+    <input type="hidden" name="resenha" value="{{ request.args.get('resenha', '') }}">
     <p class="muted" style="font-size:.88rem">Conta: <b>{{ g.usuario.email }}</b></p>
     <label class="aceite">
       <input type="checkbox" name="aceite" value="sim" required>
@@ -64,7 +65,7 @@
 <section class="cartao">
   <h2>{{ icone('info') }} O que continua grátis</h2>
   <div class="em-breve">
-    {% for t in ['Contador Meu São João', 'Arte pro story', 'Resenha e enquetes', 'Passaporte junino', 'Bora, guia!', 'Receber correios'] %}<span>{{ t }}</span>{% endfor %}
+    {% for t in ['Contador Meu São João', 'Arte pro story', 'Enquetes', 'Passaporte junino', 'Bora, guia!', 'Receber correios'] %}<span>{{ t }}</span>{% endfor %}
   </div>
 </section>
 {% endif %}

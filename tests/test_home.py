@@ -59,7 +59,7 @@ def test_no_pp_agora_na_home(app):
     com = html(ana)
     assert "No PP agora" in com and com.count('class="cartao-agora"') == 3 and "isso não é agora" not in com
     sem = html(app.test_client())
-    assert sem.count('class="cartao-agora"') == 1 and "+2 acontecendo agora" in sem
+    assert 'class="cartao-agora"' not in sem and "Show lotado" not in sem
 
 
 def test_plural_de_quem_vai(app):

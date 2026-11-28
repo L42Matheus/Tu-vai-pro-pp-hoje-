@@ -163,6 +163,10 @@ CREATE TABLE IF NOT EXISTS posts (
 );
 CREATE INDEX IF NOT EXISTS idx_posts_data ON posts(oculto, criado_em);
 CREATE INDEX IF NOT EXISTS idx_posts_autor ON posts(autor, criado_em);
+CREATE TABLE IF NOT EXISTS look_fotos (
+    post_id INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE,
+    jpeg BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS post_curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
@@ -236,6 +240,8 @@ def close_db(_exc=None):
 
 # Colunas adicionadas depois da v0.1 (bancos já existentes ganham via ALTER TABLE)
 COLUNAS_NOVAS = {
+    "post_curtidas": [("reacao", "TEXT NOT NULL DEFAULT 'coracao'")],
+    "pagamentos": [("retorno_resenha", "TEXT")],
     "usuarios": [
         ("email", "TEXT"), ("foto", "TEXT"), ("cidade", "TEXT"), ("bio", "TEXT"),
         ("nascimento", "TEXT"), ("logado_em", "TEXT"),

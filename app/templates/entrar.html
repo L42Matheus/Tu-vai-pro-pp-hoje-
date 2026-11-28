@@ -5,8 +5,8 @@
 
 {% block hero %}
   <p class="kicker">{{ icone('fogo') }} Tua conta</p>
-  <h1>Salva teu <em>São João</em></h1>
-  <p class="lead">Entra pra não perder teus dias no PP, usar o Passe em qualquer celular e conhecer gente de verdade.</p>
+  <h1>Cria tua conta <em>ou entra</em></h1>
+  <p class="lead">Usa a mesma conta em qualquer celular. Pra participar da Resenha, confirma tua idade e ativa o Passe de R$ {{ preco_passe }} pelo Pix.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -22,7 +22,7 @@
       <input type="hidden" name="proximo" value="{{ proximo }}">
       <label class="campo">Teu nome <input name="nome" maxlength="30" required autocomplete="given-name" placeholder="Como te chamam no PP"></label>
       <label class="campo">E-mail <input type="email" name="email" maxlength="120" required autocomplete="email" placeholder="voce@email.com"></label>
-      <button class="botao cheio" type="submit">Entrar</button>
+      <button class="botao cheio" type="submit">Criar conta ou entrar</button>
     </form>
   {% endif %}
   <p class="nota" style="text-align:center">Teus dias, votos e correios de visitante vão junto pra tua conta.</p>

@@ -54,7 +54,7 @@
   <div class="apres-rodape">
     <div class="pontos" id="pontos">{% for i in range(5) %}<i class="{{ 'ativo' if loop.first }}"></i>{% endfor %}</div>
     <button class="botao milho cheio" type="button" id="proximo">Próximo {{ icone('seta') }}</button>
-    <a class="botao milho cheio" href="{{ url_for('auth.entrar') }}" id="comecar" data-fim hidden>Criar conta ou entrar</a>
+    <a class="botao milho cheio" href="{{ url_for('auth.entrar', proximo=url_for('main.participar_resenha')) }}" id="comecar" data-fim hidden>Criar conta ou entrar</a>
     <a class="explorar" href="{{ url_for('main.inicio') }}" data-fim>Explorar primeiro</a>
   </div>
 </div>

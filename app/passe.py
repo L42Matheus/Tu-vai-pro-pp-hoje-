@@ -116,12 +116,14 @@ def comprar():
         flash("Pra comprar, confirma que leu as condições do Passe.")
         return redirect(url_for("passe.pagina"))
 
+    retorno = request.form.get("resenha")
+    retorno = retorno if retorno in ("recentes", "look") else None
     db = get_db()
     p = provedor()
     passe = data.PASSE
     cur = db.execute(
-        "INSERT INTO pagamentos (user_id, produto, valor_centavos, provedor, email) VALUES (?, ?, ?, ?, ?)",
-        (g.uid, passe["produto"], passe["preco_centavos"], p.nome, email))
+        "INSERT INTO pagamentos (user_id, produto, valor_centavos, provedor, email, retorno_resenha) VALUES (?, ?, ?, ?, ?, ?)",
+        (g.uid, passe["produto"], passe["preco_centavos"], p.nome, email, retorno))
     pag_id = cur.lastrowid
     db.commit()
 
@@ -184,6 +186,8 @@ def pagamento(pag_id):
                WHERE pagamento_id = ?""", (pag_id,)).fetchone()
         return render_template("pagamento.html", pag=row, status=status, bilhete=True, pedido=pedido)
     if status == APROVADO:
+        if row["retorno_resenha"]:
+            return redirect(url_for("main.participar_resenha", filtro=row["retorno_resenha"]))
         return render_template("passe_ok.html", passe=data.PASSE)
     return render_template("pagamento.html", pag=row, status=status, passe=data.PASSE)
 

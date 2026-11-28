@@ -1,4 +1,7 @@
 import re
+from io import BytesIO
+
+from PIL import Image
 import sqlite3
 
 import pytest
@@ -25,11 +28,18 @@ def postar(c, tipo="resenha", texto="O PP tá lotado hoje!"):
     return c.post("/resenha/postar", data={"tipo": tipo, "texto": texto}, follow_redirects=True)
 
 
+def publicar_look(c, legenda=""):
+    arquivo = BytesIO()
+    Image.new("RGB", (50, 80), "purple").save(arquivo, format="PNG")
+    arquivo.seek(0)
+    return c.post("/resenha/postar", data={"tipo": "look", "texto": legenda, "foto": (arquivo, "look.png")})
+
+
 def ids_posts(pagina):
     return [int(x) for x in re.findall(r'id="post-(\d+)"', pagina)]
 
 
-def test_sem_passe_ve_so_previa(app):
+def test_sem_passe_ve_cadastro_e_preco(app):
     ana = conta(app, "Ana", "ana@e.com")
     for n in range(5):
         postar(ana, texto=f"post numero {n} do PP")
@@ -37,12 +47,13 @@ def test_sem_passe_ve_so_previa(app):
     anon = app.test_client()
     for c in (sem, anon):
         pagina = html(c)
-        assert len(ids_posts(pagina)) == 1
-        assert "Tem mais 4 posts rolando no PP" in pagina
-        assert 'id="form-post"' in pagina and "é do Passe do PP" in pagina  # vê a tela, mas não posta
+        assert not ids_posts(pagina) and "post numero" not in pagina
+        assert "R$ 14,90" in pagina and 'id="form-post"' not in pagina
+    assert "Criar conta ou entrar" in html(anon)
+    assert "Ativar meu Passe" in html(sem)
     # não posta, não curte, não comenta, não abre a página do post
     assert sem.post("/resenha/postar", data={"tipo": "resenha", "texto": "oi oi oi"}).headers["Location"].endswith("/passe")
-    pid = ids_posts(html(sem))[0]
+    pid = ids_posts(html(ana))[0]
     assert sem.post(f"/resenha/post/{pid}/curtir").headers["Location"].endswith("/passe")
     assert sem.post(f"/resenha/post/{pid}/comentar", data={"texto": "x"}).headers["Location"].endswith("/passe")
     assert sem.get(f"/resenha/post/{pid}").headers["Location"].endswith("/passe")
@@ -95,7 +106,7 @@ def test_acontecendo_agora_expira(app, tmp_path):
 def test_filtros(app):
     ana = conta(app, "Ana", "ana@e.com")
     postar(ana, "achados", "Perdi uma carteira perto da pirâmide")
-    postar(ana, "look", "Gibão de couro com fita")
+    publicar_look(ana, "Gibão de couro com fita")
     assert "carteira" in html(ana, "/resenha?filtro=achados") and "Gibão" not in html(ana, "/resenha?filtro=achados")
     assert "Gibão" in html(ana, "/resenha?filtro=curtidos")
     assert html(ana, "/resenha?filtro=invalido")  # cai no padrão
@@ -151,3 +162,67 @@ def test_apagar_conta_remove_posts(app):
     postar(ana, texto="vou sumir daqui")
     ana.post("/perfil/apagar", data={"confirmo": "APAGAR"})
     assert "vou sumir daqui" not in html(app.test_client())
+
+
+def test_look_foto_reacoes_e_ordem(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    bia = conta(app, "Bia", "bia@e.com")
+    url = "/resenha?filtro=look"
+    assert "Escolhe uma foto" in postar(ana, "look", "Só legenda").get_data(as_text=True)
+    assert not ids_posts(html(ana, url))
+    assert publicar_look(ana).location.endswith("filtro=look")
+    publicar_look(bia, "Meu chapéu")
+    recente, antigo = ids_posts(html(bia, url))
+    foto = f"/resenha/post/{antigo}/foto"
+    assert foto in html(bia, url)
+    resposta = bia.get(foto)
+    assert resposta.mimetype == "image/jpeg" and Image.open(BytesIO(resposta.data)).size == (50, 80)
+    assert resposta.cache_control.no_store
+    assert app.test_client().get(foto).status_code == 302
+    assert conta(app, "Sem", "sem@e.com", passe=False).get(foto).status_code == 302
+    reagir = f"/resenha/post/{antigo}/curtir"
+    bia.post(reagir, data={"reacao": "fogo"})
+    assert ids_posts(html(bia, url)) == [antigo, recente]
+    bia.post(reagir, data={"reacao": "aplauso"})
+    pagina = html(ana, f"/resenha/post/{antigo}")
+    assert 'aria-label="Aplausos (1)"' in pagina and 'aria-label="Arrasou (0)"' in pagina
+    bia.post(reagir, data={"reacao": "aplauso"})
+    assert ids_posts(html(bia, url)) == [recente, antigo]
+    bia.post(f"/resenha/post/{antigo}/denunciar", data={"motivo": "outro"})
+    assert bia.get(foto).status_code == 404
+    ana.post(f"/resenha/post/{antigo}/apagar")
+    assert ana.get(foto).status_code == 404
+
+
+def test_cadastro_pix_volta_aos_looks(app):
+    from html import unescape
+    c = app.test_client()
+    url = "/resenha?filtro=look"
+    entrada = unescape(re.search(r'href="([^"]+)">Criar conta ou entrar', html(c, url)).group(1))
+    def proximo(pagina):
+        return unescape(re.search(r'name="proximo" value="([^"]+)"', pagina).group(1))
+    cadastro = c.post("/entrar/demo", data={"nome": "Lu", "email": "lu@pp.com",
+                                            "proximo": proximo(html(c, entrada))}, follow_redirects=True)
+    editar = cadastro.get_data(as_text=True)
+    compra = c.post("/perfil", data={"nome": "Lu", "nascimento": "1996-06-24", "proximo": proximo(editar)},
+                    follow_redirects=True)
+    assert 'name="resenha" value="look"' in compra.get_data(as_text=True)
+    pix = c.post("/passe/comprar", data={"resenha": "look", "aceite": "sim"}).location
+    assert 'id="form-post"' not in html(c, url)
+    galeria = c.post(pix + "/simular", follow_redirects=True)
+    assert galeria.request.full_path == url and 'id="form-post"' in galeria.get_data(as_text=True)
+
+
+def test_legenda_curta_no_feed_e_inteira_no_post(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    bia = conta(app, "Bia", "bia@e.com")
+    url = "/resenha?filtro=look"
+    assert 'id="texto-post" maxlength="80"' in html(ana, url)
+    publicar_look(ana, "x" * 81)
+    assert not ids_posts(html(bia, url))
+    legenda = "x" * 80
+    publicar_look(ana, legenda)
+    pagina = html(bia, url)
+    assert f'class="post-texto legenda-look">{legenda}</p>' in pagina
+    detalhe = html(bia, f"/resenha/post/{ids_posts(pagina)[0]}")
+    assert f'class="post-texto">{legenda}</p>' in detalhe
