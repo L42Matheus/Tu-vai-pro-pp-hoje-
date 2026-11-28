@@ -857,3 +857,11 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .foto-edicao .foto-acoes { display: grid; gap: .5rem; justify-items: start; margin: 0; }
 .formulario-perfil { display: grid; gap: 1rem; }
 .salvar-fixo { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + .6rem); z-index: 5; }
+
+/* botões da foto: mesmo tamanho e mesmo estilo */
+.foto-edicao .foto-acoes { flex: 1; min-width: 0; justify-items: stretch; }
+.botoes-foto { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .5rem; }
+.botoes-foto form { margin: 0; display: contents; }
+.botoes-foto .botao { width: 100%; padding: .65rem .5rem; font-size: .9rem; }
+.botoes-foto .botao .ic { width: 1.1em; height: 1.1em; }
+.botoes-foto .remover { color: #b4234d; }

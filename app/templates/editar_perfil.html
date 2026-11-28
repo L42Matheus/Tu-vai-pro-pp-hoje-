@@ -25,10 +25,14 @@
       <input type="file" id="input-foto" accept="image/jpeg,image/png,image/webp,image/*" hidden>
     </label>
     <div class="foto-acoes">
-      <label class="botao mini" for="input-foto">{{ 'Trocar foto' if g.usuario.foto else 'Colocar foto' }}</label>
-      {% if g.usuario.foto %}
-      <form method="post" action="{{ url_for('auth.remover_foto') }}" onsubmit="return confirm('Remover tua foto?')"><button class="botao fantasma mini" type="submit">Remover</button></form>
-      {% endif %}
+      <div class="botoes-foto">
+        <label class="botao secundario" for="input-foto">{{ icone('imagem') }} {{ 'Trocar' if g.usuario.foto else 'Colocar foto' }}</label>
+        {% if g.usuario.foto %}
+        <form method="post" action="{{ url_for('auth.remover_foto') }}" onsubmit="return confirm('Remover tua foto?')">
+          <button class="botao secundario remover" type="submit">{{ icone('sair') }} Remover</button>
+        </form>
+        {% endif %}
+      </div>
       <p class="nota" style="margin:0">Usa uma foto tua. Foto de outra pessoa pode ser denunciada.</p>
     </div>
   </div>
