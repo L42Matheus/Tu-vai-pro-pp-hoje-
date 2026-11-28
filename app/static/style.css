@@ -1166,31 +1166,6 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .cartao-auth a:not(.botao-google), .auth-rodape a { color: var(--brasa); font-weight: 700; }
 .auth-divisor { display: flex; align-items: center; gap: .75rem; color: var(--tinta-2); font-size: .85rem; }
 .auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; border-top: 1px solid var(--linha); }
-/* Telas de conta com cara de arraiá: xadrez de quadrilha, fita de chita e bandeirinhas. */
-body.conta-junina {
-  background-color: var(--papel);
-  background-image:
-    linear-gradient(90deg, rgba(230, 57, 112, .07) 50%, transparent 0),
-    linear-gradient(rgba(230, 57, 112, .07) 50%, transparent 0);
-  background-size: 28px 28px;
-}
-.conta-junina .hero .lead { margin-top: .35rem; font-size: .95rem; }
-.conta-junina .segmentos { border: 2px dashed rgba(255, 199, 58, .9); }
-.conta-junina .segmentos a.ativo { background: var(--milho); color: var(--noite); }
-.conta-junina .cartao-auth { position: relative; overflow: hidden; padding-top: 1.75rem; border: 1.5px solid #f1e2cc; }
-.conta-junina .cartao-auth::before {
-  content: ""; position: absolute; inset: 0 0 auto; height: 8px;
-  background: repeating-linear-gradient(90deg, var(--milho) 0 28px, var(--chita) 0 56px, var(--mato) 0 84px, var(--ceu) 0 112px, var(--fogueira) 0 140px);
-}
-.conta-junina .campo { color: var(--noite-2); }
-.conta-junina input { border-color: #ecdcc4; background: #fffcf6; }
-.conta-junina input:focus { border-color: var(--milho); box-shadow: 0 0 0 4px rgba(255, 199, 58, .3); background: #fff; }
-.conta-junina .cartao-auth .nota { margin: 0; }
-.bandeirinhas.conta-rodape {
-  margin-top: .25rem; opacity: .9; filter: drop-shadow(0 2px 2px rgba(31, 22, 51, .12));
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='34' viewBox='0 0 140 34'%3E%3Cpath d='M0 3 Q70 15 140 3' fill='none' stroke='%231f1633' stroke-opacity='.3' stroke-width='1'/%3E%3Cpath d='M8 5.2 L24 7.6 L14.5 25 Z' fill='%23ffc73a'/%3E%3Cpath d='M38 8.2 L54 9.3 L45 27 Z' fill='%23e63970'/%3E%3Cpath d='M70 9 L86 8.6 L78 27.5 Z' fill='%231fa67a'/%3E%3Cpath d='M101 8 L117 6 L110 24.5 Z' fill='%233b82f6'/%3E%3Cpath d='M128 5 L140 3.2 L136 19 Z' fill='%23ff6b1a'/%3E%3C/svg%3E");
-}
-
 .auth-senha { position: relative; }
 .auth-senha input { width: 100%; padding-right: 3.25rem; }
 .auth-mostrar-senha {

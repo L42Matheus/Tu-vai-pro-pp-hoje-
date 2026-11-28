@@ -1,14 +1,10 @@
 {% extends "base.html" %}
 {% from "_conta.html" import abas_conta, campo_senha %}
-{% from "_icones.html" import icone %}
-{% block classe_body %}conta-junina{% endblock %}
 {% set titulos = {'cadastro': 'Criar conta', 'recuperar': 'Recuperar senha', 'redefinir': 'Nova senha', 'confirmar': 'Confirmar e-mail', 'demo': 'Modo demonstração'} %}
 {% block titulo %}{{ titulos[modo] }} • PPzeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
 {% block hero %}
-  <p class="kicker">{{ icone('fogo') }} Arraiá do PP</p>
   {% if modo == 'cadastro' %}<h1>Cria tua conta no <em>PPzeiros</em></h1>
-  <p class="lead">Pega teu chapéu de palha e vem pro arraiá.</p>
   {% else %}<h1>{{ titulos[modo] }}</h1>{% endif %}
 {% endblock %}
 {% block conteudo %}
@@ -33,7 +29,6 @@
   </form>
   {% if modo != "cadastro" %}<p class="auth-rodape"><a href="{{ url_for('auth.entrar', proximo=proximo | default(None)) }}">Entrar</a></p>{% endif %}
 </section>
-<div class="bandeirinhas conta-rodape" aria-hidden="true"></div>
 {% endblock %}
 
 {% block scripts %}{% if modo in ("cadastro", "redefinir") %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endif %}{% endblock %}
