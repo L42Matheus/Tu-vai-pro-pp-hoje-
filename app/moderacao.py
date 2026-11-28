@@ -8,6 +8,7 @@ Para quem não é moderador, as páginas respondem 404 (nem parecem existir).
 """
 from __future__ import annotations
 
+import json
 import secrets
 from datetime import datetime, timezone
 from functools import wraps
@@ -15,6 +16,7 @@ from functools import wraps
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request, session,
                    url_for)
 
+from . import enquetes
 from .auth import _apagar_arquivo_foto, esta_logado, idade
 from .cartas import MOTIVOS, suspensos
 from .db import get_db
@@ -142,6 +144,85 @@ def painel():
                            resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
                                    "abertas": sum(len(c["denuncias"]) for c in contas),
                                    "ocultos": len(posts) + len(comentarios), "banidos": len(banidos)})
+
+
+@bp.route("/enquetes", methods=["GET", "POST"])
+@bp.route("/enquetes/<int:eid>", methods=["GET", "POST"])
+@requer_moderador
+def enquetes_inicio(eid=None):
+    db = get_db()
+    csrf = session.get("csrf_enquetes")
+    if request.method == "POST":
+        if not csrf or not secrets.compare_digest(csrf.encode(), request.form.get("csrf", "").encode()):
+            abort(400)
+        db.execute("BEGIN IMMEDIATE")
+
+    registro = None
+    if eid is not None:
+        registro = db.execute("SELECT * FROM enquetes_inicio WHERE id = ?", (eid,)).fetchone()
+        if registro is None:
+            abort(404)
+    votos = db.execute("SELECT COUNT(*) FROM votos WHERE enquete_id = ?",
+                       (enquetes.chave(registro),)).fetchone()[0] if registro else 0
+
+    if request.method == "POST":
+        if registro and request.form.get("versao", type=int) != registro["versao"]:
+            db.rollback()
+            flash("A enquete foi editada em outra aba. Confere a versão atual.")
+            return redirect(url_for("moderacao.enquetes_inicio", eid=eid))
+
+        atracao = request.form.get("atracao", "").strip()
+        pergunta = request.form.get("pergunta", "").strip()
+        detalhes = request.form.get("detalhes", "").strip()
+        tipo = request.form.get("tipo", "")
+        alternativas = [linha.strip() for linha in request.form.get("opcoes", "").splitlines() if linha.strip()]
+        if tipo == "presenca":
+            alternativas = list(enquetes.OPCOES_PRESENCA)
+        try:
+            inicio = enquetes.horario_utc(request.form.get("inicio", ""))
+            fim = enquetes.horario_utc(request.form.get("fim", ""))
+        except (ValueError, OverflowError):
+            inicio = fim = ""
+
+        if not (1 <= len(atracao) <= 70 and 1 <= len(pergunta) <= 120 and len(detalhes) <= 100
+                and tipo in ("presenca", "opiniao")):
+            flash("Confere o nome da atração, a pergunta e o tipo da enquete.")
+        elif not inicio or fim <= inicio:
+            flash("Escolhe um horário de encerramento depois do início.")
+        elif not (2 <= len(alternativas) <= 5 and all(len(op) <= 80 for op in alternativas)
+                  and len({op.casefold() for op in alternativas}) == len(alternativas)):
+            flash("Coloca de 2 a 5 opções diferentes, com até 80 caracteres cada.")
+        elif votos and (atracao != registro["atracao"] or pergunta != registro["pergunta"]
+                        or tipo != registro["tipo"] or alternativas != list(enquetes.opcoes(registro))):
+            flash("Uma enquete com votos precisa manter a atração, a pergunta, o tipo e as opções. Cria uma nova para mudar esses campos.")
+        else:
+            campos = (atracao, pergunta, detalhes, tipo, json.dumps(alternativas, ensure_ascii=False),
+                      inicio, fim, int(request.form.get("publicada") == "sim"))
+            if registro:
+                db.execute("""UPDATE enquetes_inicio SET atracao = ?, pergunta = ?, detalhes = ?, tipo = ?, opcoes = ?,
+                              inicio = ?, fim = ?, publicada = ?, versao = versao + 1 WHERE id = ?""", (*campos, eid))
+            else:
+                eid = db.execute("""INSERT INTO enquetes_inicio (atracao, pergunta, detalhes, tipo, opcoes, inicio, fim, publicada)
+                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", campos).lastrowid
+            registrar("editou enquete" if registro else "criou enquete", str(eid), atracao)
+            db.commit()
+            flash("Enquete salva.")
+            return redirect(url_for("moderacao.enquetes_inicio"))
+        db.rollback()
+        campos_form = request.form
+    elif registro:
+        campos_form = dict(registro)
+        campos_form.update(inicio=enquetes.horario_local(registro["inicio"]), fim=enquetes.horario_local(registro["fim"]),
+                           opcoes="\n".join(enquetes.opcoes(registro)), publicada="sim" if registro["publicada"] else "")
+    else:
+        campos_form = {"tipo": "presenca", "publicada": "sim"}
+
+    if not csrf:
+        csrf = session["csrf_enquetes"] = secrets.token_urlsafe(24)
+    lista = db.execute("SELECT * FROM enquetes_inicio ORDER BY inicio DESC, id DESC").fetchall()
+    ativa = enquetes.ativa()
+    return render_template("moderacao/enquetes.html", lista=lista, ativa=ativa, agora=enquetes.agora(),
+                           formulario=campos_form, registro=registro, votos=votos, csrf=csrf)
 
 
 # ------------------------------------------------------------------ ações sobre contas

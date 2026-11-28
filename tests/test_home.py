@@ -2,6 +2,7 @@ import pytest
 
 from app import create_app
 from tests.test_cartas import pessoa
+from tests.test_enquetes import agendar_presenca
 
 
 @pytest.fixture
@@ -16,11 +17,12 @@ def html(c, url="/"):
 def test_home_tem_as_secoes_do_mockup(app):
     c = app.test_client()
     pagina = html(c)
-    for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Tu vai hoje?", "Vou com certeza!",
-                   "Quem vai hoje?", "Perfis de exemplo", "Qual é a boa?", "Programação",
+    for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Resenha do PP",
+                   "Qual é a boa?", "Programação",
                    "Benefícios perto de ti", "Oferta patrocinada • Exemplo", "Campina Grande •",
                    "PPzeiros", "PPzeiro(a)!", "Pamonha em dobro"]:
         assert trecho in pagina, trecho
+    assert 'id="enquete-inicio"' not in pagina
     # abas novas
     for aba in ["Início", "Resenha", "Conexões", "Explorar", "Perfil"]:
         assert f"</span>{aba}" in pagina, aba
@@ -30,16 +32,17 @@ def test_quem_vai_hoje_mostra_reais_so_pra_quem_tem_passe(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     sem = pessoa(app, "Sem", "sem@e.com", passe=False)
-    from datetime import date
-    eid = f"pp-hoje-{date.today().isoformat()}"
-    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0"})
-    secao = lambda c: html(c).split("Quem vai hoje?")[1].split("Qual é a boa?")[0]
-    assert "Bia" in secao(ana) and "1 PPzeiro vai hoje" in secao(ana)
+    eid = agendar_presenca(app)
+    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0", "versao": "1"})
+    secao = lambda c: html(c).split("Check-in da noite")[1].split("</section>")[0]
+    assert "Bia" in secao(ana) and "1 PPzeiro confirmou" in secao(ana)
     # sem Passe: vê só a contagem, nunca quem é
-    assert "Bia" not in secao(sem) and "Perfis de exemplo" in secao(sem) and "1 PPzeiro vai hoje" in secao(sem)
+    assert "Bia" not in secao(sem) and "1 PPzeiro confirmou" in secao(sem)
     # quem disse que não vai não aparece
-    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "2"})
+    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "2", "versao": "1"})
     assert "Bia" not in secao(ana) and "Ninguém confirmou ainda" in secao(ana)
+    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "1", "versao": "1"})
+    assert "1 voto" in secao(ana) and "Ninguém confirmou ainda" in secao(ana)
 
 
 def test_conexoes_e_programacao(app):
@@ -65,12 +68,11 @@ def test_feed_da_resenha_na_home(app):
 
 
 def test_plural_de_quem_vai(app):
-    from datetime import date
-    eid = f"pp-hoje-{date.today().isoformat()}"
+    eid = agendar_presenca(app)
     for i in range(2):
         c = pessoa(app, f"P{i}", f"p{i}@e.com")
-        c.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0"})
-    assert "2 PPzeiros vão hoje" in html(app.test_client())
+        c.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0", "versao": "1"})
+    assert "2 PPzeiros confirmaram" in html(app.test_client())
 
 
 def test_conexoes_mostra_objetivos_sem_turma_pra_resenha(app):

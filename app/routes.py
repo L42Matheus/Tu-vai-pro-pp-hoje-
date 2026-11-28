@@ -1,13 +1,12 @@
 """Telas do PPzeiros."""
 import json
 import uuid
-from datetime import date
 
 from flask import (Blueprint, Response, abort, flash, g, redirect, render_template,
                    request, session, url_for)
 from markupsafe import escape
 
-from . import core, data
+from . import core, data, enquetes
 from .db import get_db
 from . import cartas, feed, pedidos_correio
 from .auth import IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
@@ -88,23 +87,20 @@ def _resumo_contador():
     }
 
 
-def _enquete_hoje_id():
-    return f"pp-hoje-{date.today().isoformat()}"
-
-
-def _resultado(enquete_id, opcoes, base):
+def _resultado(enquete_id, opcoes):
     db = get_db()
-    votos = list(base)
+    votos = [0] * len(opcoes)
     for r in db.execute("SELECT opcao, COUNT(*) n FROM votos WHERE enquete_id = ? GROUP BY opcao", (enquete_id,)):
         if 0 <= r["opcao"] < len(votos):
             votos[r["opcao"]] += r["n"]
     meu = db.execute("SELECT opcao FROM votos WHERE user_id = ? AND enquete_id = ?",
                      (g.uid, enquete_id)).fetchone()
-    total = sum(votos) or 1
+    total = sum(votos)
     return {
         "id": enquete_id,
-        "opcoes": [{"texto": t, "votos": v, "pct": round(100 * v / total)} for t, v in zip(opcoes, votos)],
+        "opcoes": [{"texto": t, "votos": v, "pct": round(100 * v / total) if total else 0} for t, v in zip(opcoes, votos)],
         "meu_voto": meu["opcao"] if meu else None,
+        "total": total,
     }
 
 
@@ -122,23 +118,19 @@ def _voltar(padrao):
 # ------------------------------------------------------------------ início
 @bp.get("/")
 def inicio():
-    hoje = data.ENQUETE_HOJE
+    ativa = enquetes.ativa()
+    comparecem = enquetes.participantes(ativa)
     db = get_db()
     resenha_posts = feed.listar(publico=not feed.feed_liberado())[:3]
-    vou = hoje["vou"]
-    vao_hoje = db.execute(
-        f"SELECT COUNT(DISTINCT user_id) FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
-        (_enquete_hoje_id(), *vou)).fetchone()[0]
     primeiro_dia = data.PROGRAMACAO[0]
     return render_template(
         "inicio.html",
         saudacao=_saudacao(),
         contador=_resumo_contador(),
-        enquete=_resultado(_enquete_hoje_id(), hoje["opcoes"], hoje["base"]),
-        pergunta=hoje["pergunta"],
-        quem_vai=_quem_vai_hoje(),
-        vao_hoje=vao_hoje,
-        exemplos=data.QUEM_VAI_EXEMPLO,
+        enquete=_resultado(enquetes.chave(ativa), enquetes.opcoes(ativa)) if ativa else None,
+        evento=ativa,
+        quem_vai=_quem_vai(comparecem),
+        vao_ao_show=len(comparecem),
         resenha_posts=resenha_posts,
         turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
@@ -155,16 +147,10 @@ def _saudacao() -> str:
     return f"{momento}, {nome.split(' ')[0]}!"
 
 
-def _quem_vai_hoje() -> list:
-    """Pessoas reais que disseram que vão hoje. Só aparece pra quem tem conta e Passe
-    (a mesma regra de quem pode ver perfis no correio)."""
-    if not esta_logado() or not tem_passe():
+def _quem_vai(comparecem):
+    if not comparecem or not esta_logado() or not tem_passe():
         return []
-    vou = data.ENQUETE_HOJE["vou"]
-    ids = {r["user_id"] for r in get_db().execute(
-        f"SELECT user_id FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
-        (_enquete_hoje_id(), *vou))}
-    return [p for p in cartas.pessoas_reais(g.uid) if p["id"] in ids][:12]
+    return [p for p in cartas.pessoas_reais(g.uid) if p["id"] in comparecem][:12]
 
 
 @bp.get("/bem-vindo")
@@ -358,11 +344,7 @@ def meu_par():
     demo = sorted(({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
                     "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
                   key=lambda p: -p["compat"])
-    # quem disse na enquete de hoje que vai pro PP
-    vou = data.ENQUETE_HOJE["vou"]
-    vai_hoje = {r["user_id"] for r in db_.execute(
-        f"SELECT user_id FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
-        (_enquete_hoje_id(), *vou))}
+    vai_hoje = enquetes.participantes(enquetes.ativa())
     modo = "lista" if request.args.get("modo") == "lista" else "fila"
     return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
                            ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
@@ -518,8 +500,17 @@ def participar_resenha():
 
 @bp.post("/resenha/enquete/<enquete_id>/votar")
 def votar(enquete_id):
-    if enquete_id == _enquete_hoje_id():
-        opcoes = data.ENQUETE_HOJE["opcoes"]
+    db = get_db()
+    if enquete_id.startswith("inicio-"):
+        db.execute("BEGIN IMMEDIATE")
+        ativa = enquetes.ativa()
+        if not ativa or enquetes.chave(ativa) != enquete_id:
+            abort(404)
+        if request.form.get("versao", type=int) != ativa["versao"]:
+            db.rollback()
+            flash("A enquete foi atualizada. Confere as opções e vota de novo.")
+            return redirect(url_for("main.inicio") + "#enquete-inicio")
+        opcoes = enquetes.opcoes(ativa)
     elif enquete_id in ENQUETES_POR_ID:
         opcoes = ENQUETES_POR_ID[enquete_id]["opcoes"]
     else:
@@ -527,9 +518,10 @@ def votar(enquete_id):
     opcao = request.form.get("opcao", type=int)
     if opcao is None or not 0 <= opcao < len(opcoes):
         abort(400)
-    db = get_db()
     db.execute("INSERT OR REPLACE INTO votos (user_id, enquete_id, opcao) VALUES (?, ?, ?)", (g.uid, enquete_id, opcao))
     db.commit()
+    if enquete_id.startswith("inicio-"):
+        return redirect(url_for("main.inicio") + "#enquete-inicio")
     return _voltar("main.inicio")
 
 

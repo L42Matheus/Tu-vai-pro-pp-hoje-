@@ -37,24 +37,42 @@
   </div>
 </section>
 
-{# ---------------- tu vai hoje? #}
-<section class="bloco">
-  <h2 class="titulo-bloco">Tu vai hoje?</h2>
+{% if enquete %}
+{% set presenca = evento.tipo == 'presenca' %}
+{% set emojis = ['🔥', '🪗', '🏠'] if presenca else ['🎵', '🎶', '✨', '🎤', '👏'] %}
+{% set dicas = ['Já tô separando o look junino', 'Bora juntar uma turma ou um par', 'Acompanhando tudo daqui de casa'] %}
+<section class="cartao enquete-evento" id="enquete-inicio" aria-labelledby="pergunta-evento">
+  <header class="enquete-evento-topo">
+    <p class="kicker">{{ icone('fogo') }} {{ 'Check-in da noite' if presenca else 'Hoje no PP' }}</p>
+    <span class="enquete-evento-total">{{ enquete.total }} {{ 'voto' if enquete.total == 1 else 'votos' }}</span>
+  </header>
+  <h2 id="pergunta-evento">{{ evento.pergunta }}</h2>
+  <p class="enquete-evento-atracao">{{ icone('musica') }} <span>{{ evento.atracao }}{% if evento.detalhes %} · {{ evento.detalhes }}{% endif %}</span></p>
   <div class="radios">
     {% for op in enquete.opcoes %}
     <form method="post" action="{{ url_for('main.votar', enquete_id=enquete.id) }}">
       <input type="hidden" name="opcao" value="{{ loop.index0 }}">
-      <input type="hidden" name="voltar" value="{{ url_for('main.inicio') }}">
+      <input type="hidden" name="versao" value="{{ evento.versao }}">
       <button class="radio-opcao {{ 'marcada' if enquete.meu_voto == loop.index0 }}" type="submit" aria-pressed="{{ 'true' if enquete.meu_voto == loop.index0 else 'false' }}">
         {% if enquete.meu_voto is not none %}<i style="width: {{ op.pct }}%"></i>{% endif %}
-        <span class="bolinha"></span>
-        <span class="texto">{{ op.texto }}</span>
+        <span class="enquete-evento-emoji" aria-hidden="true">{{ emojis[loop.index0] }}</span>
+        <span class="texto"><b>{{ op.texto }}</b>{% if presenca %}<small>{{ dicas[loop.index0] }}</small>{% endif %}</span>
         {% if enquete.meu_voto is not none %}<em>{{ op.pct }}%</em>{% endif %}
       </button>
     </form>
     {% endfor %}
   </div>
+  {% if presenca %}
+  <a class="enquete-evento-presenca" href="{{ url_for('main.correio') if tem_passe else url_for('passe.pagina') }}">
+    <span>
+      <b>{% if vao_ao_show == 1 %}1 PPzeiro confirmou{% elif vao_ao_show %}{{ vao_ao_show }} PPzeiros confirmaram{% else %}Ninguém confirmou ainda{% endif %}</b>
+      {% if quem_vai %}<small>{{ quem_vai[:3] | map(attribute='nome') | map('truncate', 12, True, '') | join(', ') }}{{ ' e mais' if quem_vai|length > 3 }}</small>{% endif %}
+    </span>
+    {{ icone('seta') }}
+  </a>
+  {% endif %}
 </section>
+{% endif %}
 
 <section class="bloco" id="resenha">
   <div class="titulo-linha">
@@ -74,35 +92,6 @@
   </div>
   {% else %}<p class="muted">Ainda não tem publicação por aqui.</p>{% endif %}
   <a class="botao secundario" href="{{ url_for('main.resenha') }}#postar">Escrever na Resenha</a>
-</section>
-
-{# ---------------- quem vai hoje? #}
-<section class="bloco">
-  <div class="titulo-linha">
-    <h2 class="titulo-bloco">Quem vai hoje?</h2>
-    {% if quem_vai %}<a href="{{ url_for('main.correio') }}">Ver no correio</a>{% else %}<small>Perfis de exemplo</small>{% endif %}
-  </div>
-  <a class="quem-vai" href="{{ url_for('main.correio') if quem_vai else url_for('passe.pagina') if not tem_passe else url_for('main.correio') }}">
-    <div class="pilha">
-      {% if quem_vai %}
-        {% for p in quem_vai[:5] %}
-          {% if p.foto %}<img src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="tom-{{ loop.index0 % 5 }}">{{ p.nome[0] | upper }}</span>{% endif %}
-        {% endfor %}
-        {% if quem_vai | length > 5 %}<span class="mais">+{{ quem_vai | length - 5 }}</span>{% endif %}
-      {% else %}
-        {% for nome in exemplos %}<span class="tom-{{ loop.index0 % 5 }}">{{ nome[0] }}</span>{% endfor %}
-      {% endif %}
-    </div>
-    <div class="corpo">
-      {% if vao_hoje %}
-        <b>{{ vao_hoje }} PPzeiro{{ 's' if vao_hoje != 1 }} {{ 'vão' if vao_hoje != 1 else 'vai' }} hoje</b>
-      {% else %}
-        <b>Ninguém confirmou ainda</b>
-      {% endif %}
-      <small>{% if quem_vai %}{{ quem_vai[:3] | map(attribute='nome') | map('truncate', 12, True, '') | join(', ') }}{{ ' e mais' if quem_vai|length > 3 }}{% elif tem_passe %}Responde a enquete e aparece aqui{% else %}Com o Passe tu vê quem vai e manda correio{% endif %}</small>
-    </div>
-    {{ icone('seta') }}
-  </a>
 </section>
 
 <hr class="divisor">

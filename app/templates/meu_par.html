@@ -10,7 +10,7 @@
 
 {% macro selos(p, demo=False) -%}
   <div class="selos-par">
-    {% if p.id in vai_hoje or demo %}<span class="selo-hoje">🔥 Vai pro PP hoje</span>{% endif %}
+    {% if p.id in vai_hoje %}<span class="selo-hoje">🔥 Quer ir ao show</span>{% endif %}
     {% for o in p.objetivos or [] %}<span class="selo-obj {{ 'igual' if o in (p.objetivos_comuns or []) }}" title="{{ o.nome }}">{{ o.emoji }}</span>{% endfor %}
     {% if demo %}<span class="selo-demo">demonstração</span>{% endif %}
   </div>

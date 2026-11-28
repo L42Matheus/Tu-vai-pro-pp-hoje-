@@ -9,6 +9,11 @@
 {% endblock %}
 
 {% block conteudo %}
+<a class="cartao chamada" href="{{ url_for('moderacao.enquetes_inicio') }}">
+  <span class="chip-icone cor-milho">{{ icone('calendario') }}</span>
+  <div class="corpo"><b>Hoje no PP</b><p>Cria e agenda as enquetes do Início.</p></div>
+  {{ icone('seta') }}
+</a>
 <section class="cartao numeros">
   <a href="#contas"><strong>{{ resumo.revisao }}</strong><span>em revisão</span></a>
   <a href="#contas"><strong>{{ resumo.abertas }}</strong><span>denúncias</span></a>

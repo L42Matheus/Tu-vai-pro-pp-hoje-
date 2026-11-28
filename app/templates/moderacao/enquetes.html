@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Enquetes • PPzeiros{% endblock %}
+{% block appbar %}Moderação{% endblock %}
+{% block hero %}<h1>Hoje no <em>PP</em></h1>{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <h2>{{ 'Editar enquete' if registro else 'Nova enquete' }}</h2>
+  <form class="formulario" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    {% if registro %}<input type="hidden" name="versao" value="{{ registro.versao }}">{% endif %}
+    <label class="campo">Atração ou evento
+      <input name="atracao" maxlength="70" required value="{{ formulario.atracao or '' }}" placeholder="Nome do show ou evento">
+    </label>
+    <label class="campo">Horário, local ou informação do evento (opcional)
+      <input name="detalhes" maxlength="100" value="{{ formulario.detalhes or '' }}" placeholder="Sexta às 19h no palco principal">
+    </label>
+    <label class="campo">Pergunta
+      <input name="pergunta" maxlength="120" required value="{{ formulario.pergunta or '' }}" placeholder="O que tu achou do show?">
+    </label>
+    <label class="campo">Tipo
+      <select name="tipo">
+        <option value="presenca" {{ 'selected' if formulario.tipo == 'presenca' }}>Presença no evento</option>
+        <option value="opiniao" {{ 'selected' if formulario.tipo == 'opiniao' }}>Opinião sobre o evento</option>
+      </select>
+    </label>
+    <label class="campo">Opções da enquete de opinião
+      <textarea name="opcoes" rows="4" maxlength="409" placeholder="Arrasou&#10;Curti&#10;Esperava mais">{{ formulario.opcoes or '' }}</textarea>
+      <small>De 2 a 5 opções, uma por linha. O tipo Presença usa as respostas padrão e aparece em Quem vai ao show.</small>
+    </label>
+    {% if votos %}<p class="nota">{{ votos }} voto{{ 's' if votos != 1 }}. A atração, a pergunta, o tipo e as opções ficam fixos após o primeiro voto.</p>{% endif %}
+    <p class="nota">Horário de Campina Grande (UTC−3).</p>
+    <label class="campo">Entra no ar
+      <input name="inicio" type="datetime-local" required value="{{ formulario.inicio or '' }}">
+    </label>
+    <label class="campo">Sai do ar
+      <input name="fim" type="datetime-local" required value="{{ formulario.fim or '' }}">
+    </label>
+    <label class="aceite"><input name="publicada" type="checkbox" value="sim" {{ 'checked' if formulario.publicada == 'sim' }}> Exibir no Início durante o período</label>
+    <button class="botao cheio" type="submit">Salvar enquete</button>
+    {% if registro %}<a href="{{ url_for('moderacao.enquetes_inicio') }}">Voltar para a lista</a>{% endif %}
+  </form>
+</section>
+
+<section class="cartao">
+  <h2>Enquetes da temporada</h2>
+  {% if lista | length > 1 %}<p class="nota">Se dois períodos coincidirem, aparece a enquete com início mais recente.</p>{% endif %}
+  {% for item in lista %}
+  <div class="mod-item">
+    <b>{{ item.atracao }}</b>
+    <p>{{ item.pergunta }}</p>
+    <p class="nota">{{ 'No ar' if ativa and item.id == ativa.id else 'Desativada' if not item.publicada else 'Encerrada' if item.fim <= agora else 'Agendada' if item.inicio > agora else 'Em espera' }} · {{ item.inicio | data_cg }} a {{ item.fim | data_cg }}</p>
+    <a class="botao secundario mini" href="{{ url_for('moderacao.enquetes_inicio', eid=item.id) }}">Editar</a>
+  </div>
+  {% else %}
+  <p class="muted">Nenhuma enquete agendada.</p>
+  {% endfor %}
+</section>
+{% endblock %}

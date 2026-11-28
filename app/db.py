@@ -49,6 +49,18 @@ CREATE TABLE IF NOT EXISTS missoes_feitas (
     missao_id TEXT NOT NULL,
     PRIMARY KEY (user_id, missao_id)
 );
+CREATE TABLE IF NOT EXISTS enquetes_inicio (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    atracao TEXT NOT NULL,
+    detalhes TEXT NOT NULL DEFAULT '',
+    pergunta TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN ('presenca', 'opiniao')),
+    opcoes TEXT NOT NULL,
+    inicio TEXT NOT NULL,
+    fim TEXT NOT NULL CHECK (fim > inicio),
+    publicada INTEGER NOT NULL DEFAULT 1,
+    versao INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS votos (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     enquete_id TEXT NOT NULL,

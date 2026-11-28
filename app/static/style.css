@@ -1126,3 +1126,15 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
   font-weight: 700;
   cursor: pointer;
 }
+
+.enquete-evento { border-color: #f2cfb4; background: #fffdf9; scroll-margin-top: 4.25rem; }
+.enquete-evento-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.enquete-evento .kicker { color: #b92e00; margin: 0; letter-spacing: .07em; }
+.enquete-evento-total { background: #fff0e4; color: #a82b00; border-radius: 999px; padding: .25rem .6rem; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.enquete-evento h2 { margin: .45rem 0 .2rem; overflow-wrap: anywhere; }
+.enquete-evento-atracao { display: flex; align-items: flex-start; gap: .4rem; margin: 0 0 .85rem; color: var(--tinta-2); font-size: .9rem; overflow-wrap: anywhere; }
+.enquete-evento-atracao .ic { flex-shrink: 0; margin-top: .15em; }
+.enquete-evento .texto { min-width: 0; line-height: 1.28; overflow-wrap: anywhere; }
+.enquete-evento .texto small, .enquete-evento-presenca small { display: block; margin-top: .15rem; color: var(--tinta-2); font-size: .8rem; }
+.enquete-evento-emoji { flex: 0 0 36px; height: 36px; display: grid; place-items: center; background: var(--papel); border-radius: 11px; }
+.enquete-evento-presenca { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .9rem; padding-top: .7rem; border-top: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }

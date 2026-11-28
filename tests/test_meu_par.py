@@ -194,9 +194,10 @@ def test_fila_mostra_um_por_vez_e_lista_mostra_todos(app):
 
 
 def test_selo_vai_pro_pp_hoje(app):
-    from datetime import date
+    from tests.test_enquetes import agendar_presenca
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
-    assert "Vai pro PP hoje" not in html(ana)
-    bia.post(f"/resenha/enquete/pp-hoje-{date.today().isoformat()}/votar", data={"opcao": "0"})
-    assert "🔥 Vai pro PP hoje" in html(ana)
+    assert "Quer ir ao show" not in html(ana)
+    eid = agendar_presenca(app)
+    bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0", "versao": "1"})
+    assert "🔥 Quer ir ao show" in html(ana)

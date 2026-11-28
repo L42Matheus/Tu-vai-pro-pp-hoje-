@@ -106,13 +106,6 @@ MEMES = [
     {"id": 3, "texto": "Ninguém:\nO forrozeiro às 4h da manhã: só mais uma música.", "curtidas": 305},
 ]
 
-ENQUETE_HOJE = {
-    "pergunta": "Tu vai pro PP hoje?",
-    "opcoes": ["Vou com certeza!", "Vou se encontrar companhia.", "Hoje não vou."],
-    "base": [120, 64, 38],  # votos simulados para a demonstração
-    "vou": [0, 1],  # opções que contam como "vai hoje"
-}
-
 ENQUETES = [
     {"id": "tipo-forrozeiro", "pergunta": "Qual é o teu tipo de forrozeiro?",
      "opcoes": ["Pé de serra raiz", "Só vou pelos shows", "Vou pela comida", "Dança até o sol nascer"],
@@ -178,4 +171,3 @@ OFERTAS_EXEMPLO = [
 ]
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
-QUEM_VAI_EXEMPLO = ["Mariana", "Pedro", "Larissa", "Rafael", "Bianca"]

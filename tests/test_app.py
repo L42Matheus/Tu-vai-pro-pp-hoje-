@@ -153,10 +153,6 @@ def test_passaporte_pontos(client):
 
 
 def test_votar_e_curtir(client):
-    from datetime import date
-    hoje = f"pp-hoje-{date.today().isoformat()}"
-    r = client.post(f"/resenha/enquete/{hoje}/votar", data={"opcao": "0"}, follow_redirects=True)
-    assert 'radio-opcao marcada' in r.get_data(as_text=True)  # volta pra home com o voto marcado
     assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
     assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
     # a Resenha não mostra mais enquetes nem memes oficiais
