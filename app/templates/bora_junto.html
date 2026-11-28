@@ -28,7 +28,7 @@
 {% endfor %}
 
 {% if not tem_passe %}
-<a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+<a class="cartao bloqueio" id="criar" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
   <div class="corpo"><b>Entra e cria turmas com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada inteira, sem mensalidade.</p></div>
   {{ icone('seta') }}

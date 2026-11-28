@@ -78,24 +78,37 @@
   {% if pendentes %}<span class="contador-msg">{{ pendentes }}</span>{% else %}{{ icone('seta') }}{% endif %}
 </a>
 
-{# ---------------- turmas #}
-<section class="cartao">
-  <h2>{{ icone('pessoas') }} Turmas {% if turmas %}<small>tu tá em {{ turmas | length }}</small>{% endif %}</h2>
-  {% for t in turmas %}
-  <a class="pessoa conversa-item" href="{{ url_for('turmas.turma', gid=t.id) }}">
+<section class="cartao conexoes-turmas" aria-labelledby="titulo-turmas">
+  <header class="conexoes-turmas-topo">
     <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span>
-    <div class="corpo">
-      <b>{{ t.nome }}</b>
-      <p class="bio">{{ t.membros }} pessoa{{ 's' if t.membros != 1 }}{% if t.quando %} • {{ t.quando }}{% endif %}</p>
+    <div>
+      <h2 id="titulo-turmas">Bora junto</h2>
+      {% if not turmas %}<p>Encontra companhia pra ir aos shows do PP.</p>{% endif %}
     </div>
-    {{ icone('seta') }}
-  </a>
-  {% else %}
-  <p class="muted">Tu ainda não tá em nenhuma turma. Entra numa pra ir junto aos shows!</p>
-  {% endfor %}
-  <div class="acoes">
-    <a class="botao secundario" href="{{ url_for('turmas.lista') }}">Ver turmas ({{ turmas_abertas }})</a>
-    <a class="botao fantasma" href="{{ url_for('turmas.lista') }}#criar">{{ icone('mais') }} Criar turma</a>
+  </header>
+
+  {% if turmas %}
+  <div class="conexoes-turmas-lista">
+    <h3>Minhas turmas</h3>
+    <ul>
+      {% for t in turmas %}
+      <li>
+        <a href="{{ url_for('turmas.turma', gid=t.id) }}">
+          <span>
+            <b>{{ t.nome }}</b>
+            <small>{{ t.membros }} {{ 'pessoa' if t.membros == 1 else 'pessoas' }}{% if t.quando %} · {{ t.quando }}{% endif %}{% if t.onde %} · {{ t.onde }}{% endif %}</small>
+          </span>
+          {{ icone('seta') }}
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="conexoes-turmas-acoes">
+    <a class="botao {{ 'secundario' if turmas }}" href="{{ url_for('turmas.lista') }}">{{ 'Explorar turmas' if turmas else 'Encontrar uma turma' }}</a>
+    <a class="conexoes-turmas-criar" href="{{ url_for('turmas.lista') }}#criar">{{ icone('mais') }} Criar turma</a>
   </div>
 </section>
 {% endblock %}

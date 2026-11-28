@@ -50,8 +50,11 @@ def test_conexoes_e_programacao(app):
     assert "Correio elegante" in html(c, "/conexoes") and "Entra pra conhecer a galera" in html(c, "/conexoes")
     assert "a confirmar" in html(c, "/programacao")
     ana = pessoa(app, "Ana", "ana@e.com")
-    ana.post("/bora-junto/criar", data={"nome": "Turma X"})
-    assert "tu tá em 1" in html(ana, "/conexoes") and "Turma X" in html(ana, "/conexoes")
+    ana.post("/bora-junto/criar", data={"nome": "Turma X", "quando": "Sábado, 21h", "onde": "Pirâmide do PP"})
+    com_turma = html(ana, "/conexoes")
+    assert "Minhas turmas" in com_turma and "Turma X" in com_turma and "Pirâmide do PP" in com_turma
+    assert "Explorar turmas" in com_turma and 'href="/bora-junto#criar"' in com_turma
+    assert 'id="criar"' in html(c, "/bora-junto")
 
 
 def test_feed_da_resenha_na_home(app):
@@ -82,6 +85,6 @@ def test_conexoes_mostra_objetivos_sem_turma_pra_resenha(app):
     assert "Par pra dançar" in pagina and "Amizade" in pagina and "Um xodó" in pagina
     assert "Turma pra resenha" not in pagina and "Turma pra resenha" not in html(ana, "/meu-par")
     assert "1 pessoa" in pagina and "1 pra conhecer" in pagina
-    assert "Nenhuma conversa ainda" in pagina and "Ver turmas" in pagina
+    assert "Nenhuma conversa ainda" in pagina and "Encontrar uma turma" in pagina
     sem_par = pessoa(app, "Sem", "sem@e.com", ativar_par=False)
     assert "Aparece pra galera" in html(sem_par, "/conexoes")
