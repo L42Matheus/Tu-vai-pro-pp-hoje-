@@ -1,0 +1,18 @@
+{% macro abas_conta(ativa, proximo) %}
+<nav class="segmentos" aria-label="Tua conta">
+  <a href="{{ url_for('auth.entrar', proximo=proximo) }}"{% if ativa == 'entrar' %} class="ativo" aria-current="page"{% endif %}>Entrar</a>
+  <a href="{{ url_for('auth.cadastro', proximo=proximo) }}"{% if ativa == 'cadastro' %} class="ativo" aria-current="page"{% endif %}>Cadastrar</a>
+</nav>
+{% endmacro %}
+
+{% macro campo_senha(rotulo, nova=false) %}
+<div class="campo">
+  <label for="senha">{{ rotulo }}</label>
+  <div class="auth-senha">
+    <input type="password" id="senha" name="senha" {% if nova %}minlength="8"{% endif %} maxlength="128" required
+           autocomplete="{{ 'new-password' if nova else 'current-password' }}"
+           placeholder="{{ 'Pelo menos 8 caracteres' if nova else 'Digita tua senha' }}">
+    <button type="button" class="auth-mostrar-senha" aria-controls="senha" hidden>Mostrar senha</button>
+  </div>
+</div>
+{% endmacro %}

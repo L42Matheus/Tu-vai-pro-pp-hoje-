@@ -67,7 +67,6 @@ CREATE INDEX IF NOT EXISTS idx_identidades_user ON identidades(user_id);
 CREATE TABLE IF NOT EXISTS contas_email (
     email TEXT PRIMARY KEY,
     nome TEXT NOT NULL,
-    telefone TEXT,
     senha_hash TEXT NOT NULL,
     verificado INTEGER NOT NULL DEFAULT 0
 );

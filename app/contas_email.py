@@ -1,6 +1,5 @@
 """Cadastro, login e recuperação com endereço de e-mail verificado."""
 import hmac
-import re
 import secrets
 import smtplib
 import ssl
@@ -143,18 +142,15 @@ def cadastro():
     _validar_formulario()
     email, senha = _email(), request.form.get("senha", "")
     nome = request.form.get("nome", "").strip()
-    telefone = request.form.get("telefone", "").strip()
-    if not email or not 2 <= len(nome) <= 30 or not 8 <= len(senha) <= 128 or (
-        telefone and not re.fullmatch(r"[+0-9 ()-]{8,22}", telefone)
-    ):
+    if not email or not 2 <= len(nome) <= 30 or not 8 <= len(senha) <= 128:
         flash("Confere os dados. A senha precisa ter pelo menos 8 caracteres.")
         return redirect(url_for("auth.cadastro", proximo=_destino()))
     _limitar("cadastro", email)
     db = get_db()
-    conta = db.execute("""INSERT INTO contas_email (email, nome, telefone, senha_hash) VALUES (?, ?, ?, ?)
-                  ON CONFLICT(email) DO UPDATE SET nome = excluded.nome, telefone = excluded.telefone,
+    conta = db.execute("""INSERT INTO contas_email (email, nome, senha_hash) VALUES (?, ?, ?)
+                  ON CONFLICT(email) DO UPDATE SET nome = excluded.nome,
                   senha_hash = excluded.senha_hash WHERE contas_email.verificado = 0 RETURNING *""",
-               (email, nome, telefone or None, generate_password_hash(senha, method=METODO_SENHA))).fetchone()
+               (email, nome, generate_password_hash(senha, method=METODO_SENHA))).fetchone()
     db.commit()
     if conta:
         vinculo = secrets.token_urlsafe(24)

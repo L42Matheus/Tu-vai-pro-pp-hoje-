@@ -1,9 +1,14 @@
 {% extends "base.html" %}
+{% from "_conta.html" import abas_conta, campo_senha %}
 {% set titulos = {'cadastro': 'Criar conta', 'recuperar': 'Recuperar senha', 'redefinir': 'Nova senha', 'confirmar': 'Confirmar e-mail', 'demo': 'Modo demonstração'} %}
 {% block titulo %}{{ titulos[modo] }} • PPzeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
-{% block hero %}<h1>{{ titulos[modo] }}</h1>{% endblock %}
+{% block hero %}
+  {% if modo == 'cadastro' %}<h1>Cria tua conta no <em>PPzeiros</em></h1>
+  {% else %}<h1>{{ titulos[modo] }}</h1>{% endif %}
+{% endblock %}
 {% block conteudo %}
+{% if modo == "cadastro" %}{{ abas_conta("cadastro", proximo) }}{% endif %}
 <section class="cartao cartao-auth">
   {% if modo == 'demo' %}<p class="demo-aviso">Acesso local de teste com Pix simulado.</p>{% endif %}
   <form method="post" class="formulario">
@@ -15,18 +20,15 @@
     {% if modo in ('cadastro', 'recuperar', 'demo') %}
     <label class="campo">E-mail <input type="email" name="email" maxlength="120" required autocomplete="email" placeholder="teu@email.com"></label>
     {% endif %}
-    {% if modo == 'cadastro' %}
-    <label class="campo">Telefone (opcional) <input type="tel" name="telefone" maxlength="22" autocomplete="tel" placeholder="(83) 99999-9999"></label>
-    {% endif %}
     {% if modo in ('cadastro', 'redefinir') %}
-    <label class="campo">{{ 'Nova senha' if modo == 'redefinir' else 'Senha' }}
-      <input type="password" name="senha" minlength="8" maxlength="128" required autocomplete="new-password" placeholder="Pelo menos 8 caracteres">
-    </label>
+    {{ campo_senha('Nova senha' if modo == 'redefinir' else 'Senha', nova=true) }}
     {% endif %}
     {% if modo == 'cadastro' %}<p class="nota">Vamos enviar um link para confirmar teu e-mail.</p>{% endif %}
     {% set botoes = {'cadastro': 'Criar conta', 'recuperar': 'Enviar link por e-mail', 'redefinir': 'Salvar nova senha', 'confirmar': 'Confirmar e entrar', 'demo': 'Entrar no modo demonstração'} %}
     <button class="botao cheio" type="submit">{{ botoes[modo] }}</button>
   </form>
-  <p class="auth-rodape">{% if modo == 'cadastro' %}Já tem conta? {% endif %}<a href="{{ url_for('auth.entrar', proximo=proximo | default(None)) }}">Entrar</a></p>
+  {% if modo != "cadastro" %}<p class="auth-rodape"><a href="{{ url_for('auth.entrar', proximo=proximo | default(None)) }}">Entrar</a></p>{% endif %}
 </section>
 {% endblock %}
+
+{% block scripts %}{% if modo in ("cadastro", "redefinir") %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endif %}{% endblock %}

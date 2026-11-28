@@ -235,7 +235,7 @@ def test_cadastro_com_confirmacao_e_recuperacao(app, client, monkeypatch):
     monkeypatch.setattr(contas_email.smtplib, "SMTP_SSL", SMTPFalso)
     destino = "/resenha?filtro=look"
     senha = "uma senha original"
-    assert enviar_formulario("/cadastro", nome="Lu", email="lu@example.com", telefone="83999999999",
+    assert enviar_formulario("/cadastro", nome="Lu", email="lu@example.com",
                             senha=senha, proximo=destino).status_code == 302
     assert enviar_formulario("/entrar", email="lu@example.com", senha=senha).location.startswith("/entrar")
     confirmacao = links[-1]

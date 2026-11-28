@@ -1098,3 +1098,17 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .cartao-auth a:not(.botao-google), .auth-rodape a { color: var(--brasa); font-weight: 700; }
 .auth-divisor { display: flex; align-items: center; gap: .75rem; color: var(--tinta-2); font-size: .85rem; }
 .auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; border-top: 1px solid var(--linha); }
+.auth-senha { display: flex; align-items: center; gap: .5rem; }
+.auth-senha input { flex: 1; min-width: 0; }
+.auth-mostrar-senha {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 .35rem;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}

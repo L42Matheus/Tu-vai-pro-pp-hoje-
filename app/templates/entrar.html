@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_icones.html" import icone %}
+{% from "_conta.html" import abas_conta, campo_senha %}
 {% block titulo %}Entrar • PPzeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
 
@@ -8,12 +8,13 @@
 {% endblock %}
 
 {% block conteudo %}
+{{ abas_conta("entrar", proximo) }}
 <section class="cartao cartao-auth">
   <form method="post" action="{{ url_for('auth.entrar_email') }}" class="formulario">
     <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
     <input type="hidden" name="proximo" value="{{ proximo }}">
     <label class="campo">E-mail <input type="email" name="email" maxlength="120" required autocomplete="username" placeholder="teu@email.com"></label>
-    <label class="campo">Senha <input type="password" name="senha" maxlength="128" required autocomplete="current-password" placeholder="Digita tua senha"></label>
+    {{ campo_senha("Senha") }}
     <a class="auth-recuperar" href="{{ url_for('auth.recuperar_senha', proximo=proximo) }}">Esqueci minha senha</a>
     <button class="botao cheio" type="submit">Entrar</button>
   </form>
@@ -24,9 +25,10 @@
       Continuar com Google
     </a>
   {% endif %}
-  <p class="auth-rodape">Ainda não tem conta? <a href="{{ url_for('auth.cadastro', proximo=proximo) }}">Criar conta</a></p>
 </section>
 {% if login_demo %}
 <p class="auth-rodape"><a href="{{ url_for('auth.tela_demo', proximo=proximo) }}">Testar o app em modo demonstração</a></p>
 {% endif %}
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}
