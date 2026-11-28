@@ -19,8 +19,8 @@ def test_home_tem_as_secoes_do_mockup(app):
     pagina = html(c)
     for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Resenha do PP",
                    "Qual é a boa?", "Programação",
-                   "Benefícios perto de ti", "Oferta patrocinada • Exemplo", "Campina Grande •",
-                   "PPzeiros", "PPzeiro(a)!", "Pamonha em dobro"]:
+                   "Benefícios perto de ti", "Aféto Confeitaria", "parceiros/asa.jpg", "Campina Grande •",
+                   "PPzeiros", "PPzeiro(a)!", "Toda casa tem"]:
         assert trecho in pagina, trecho
     assert 'id="enquete-inicio"' not in pagina
     # abas novas

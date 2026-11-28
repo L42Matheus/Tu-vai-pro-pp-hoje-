@@ -163,11 +163,11 @@ PROGRAMACAO = [
 ]
 
 OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
-# Ofertas de exemplo do carrossel da home (sem parceiros reais ainda)
+# Patrocinadores do carrossel da home. "desconto" fica vazio até a oferta ser combinada com o parceiro.
 OFERTAS_EXEMPLO = [
-    {"icone": "talheres", "titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"},
-    {"icone": "fogo", "titulo": "Pamonha em dobro", "parceiro": "Barraca de milho parceira", "desconto": "2 por 1"},
-    {"icone": "estrela", "titulo": "Look junino", "parceiro": "Loja parceira", "desconto": "15% OFF"},
+    {"logo": "parceiros/afeto.jpg", "titulo": "Aféto Confeitaria", "parceiro": "Doceria em Campina Grande desde 2012",
+     "desconto": ""},
+    {"logo": "parceiros/asa.jpg", "titulo": "ASA", "parceiro": "Toda casa tem", "desconto": ""},
 ]
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real

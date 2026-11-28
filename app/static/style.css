@@ -672,6 +672,7 @@ body.home .conteudo { margin-top: 1rem; gap: 1.1rem; }
 .oferta { display: block; padding: .9rem 1rem; background: #fff; border: 1.5px solid var(--linha); border-radius: 14px; text-decoration: none; color: var(--tinta); }
 .oferta small { color: var(--tinta-2); font-size: .78rem; }
 .oferta-linha { display: flex; align-items: center; gap: .7rem; margin-top: .35rem; }
+.oferta-logo { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0; box-shadow: 0 0 0 1.5px var(--linha); }
 .oferta-icone { color: var(--brasa); } .oferta-icone .ic { width: 28px; height: 28px; }
 .oferta .corpo { flex: 1; }
 .oferta .corpo b { display: block; }
