@@ -1,3 +1,4 @@
+from tests.banco import executar
 import pytest
 
 from app import create_app
@@ -138,7 +139,6 @@ def test_turma_com_aprovacao_e_questionario(app):
 
 
 def test_recusado_espera_24h(app):
-    import sqlite3
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     gid = criar_turma(ana, "Seleta", "aprovacao")
@@ -148,8 +148,7 @@ def test_recusado_espera_24h(app):
     assert "Pedido não aprovado" in html(bia, f"/bora-junto/{gid}")
     r = bia.post(f"/bora-junto/{gid}/pedir", follow_redirects=True)
     assert "24h" in r.get_data(as_text=True)
-    con = sqlite3.connect(app.config["DATABASE"])
-    con.execute("UPDATE grupo_pedidos SET decidido_em = '2000-01-01 00:00:00'"); con.commit(); con.close()
+    executar(app, "UPDATE grupo_pedidos SET decidido_em = '2000-01-01 00:00:00'")
     assert "Pedir pra entrar" in html(bia, f"/bora-junto/{gid}")
 
 

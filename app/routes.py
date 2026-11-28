@@ -519,7 +519,8 @@ def votar(enquete_id):
     opcao = request.form.get("opcao", type=int)
     if opcao is None or not 0 <= opcao < len(opcoes):
         abort(400)
-    db.execute("INSERT OR REPLACE INTO votos (user_id, enquete_id, opcao) VALUES (?, ?, ?)", (g.uid, enquete_id, opcao))
+    db.execute("""INSERT INTO votos (user_id, enquete_id, opcao) VALUES (?, ?, ?)
+                  ON CONFLICT(user_id, enquete_id) DO UPDATE SET opcao = excluded.opcao""", (g.uid, enquete_id, opcao))
     db.commit()
     if enquete_id.startswith("inicio-"):
         return redirect(url_for("main.inicio") + "#enquete-inicio")

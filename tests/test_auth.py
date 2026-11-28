@@ -163,6 +163,7 @@ def test_apagar_conta(client):
     assert "0/30 dias" in client.get("/perfil").get_data(as_text=True)
 
 
+@pytest.mark.sqlite
 def test_migracao_banco_antigo(tmp_path):
     import sqlite3
     caminho = tmp_path / "antigo.sqlite3"
@@ -176,6 +177,7 @@ def test_migracao_banco_antigo(tmp_path):
     assert {"email", "foto", "nascimento"} <= cols
 
 
+@pytest.mark.sqlite
 def test_renomeia_turma_turistas_em_banco_existente(tmp_path):
     import sqlite3
     caminho = str(tmp_path / "t.sqlite3")

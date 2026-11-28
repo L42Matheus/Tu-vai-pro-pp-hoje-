@@ -207,9 +207,9 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
                    (provedor, sub, conta, email))
     db.execute(
         """UPDATE usuarios SET email = ?, foto = COALESCE(foto, ?), logado_em = ?,
-               nome = CASE WHEN nome = ? AND ? IS NOT NULL THEN ? ELSE nome END
+               nome = CASE WHEN nome = ? THEN ? ELSE nome END
            WHERE id = ?""",
-        (email, foto, datetime.now(timezone.utc).isoformat(), NOME_PADRAO, nome, (nome or "")[:30], conta))
+        (email, foto, datetime.now(timezone.utc).isoformat(), NOME_PADRAO, (nome or "")[:30] or NOME_PADRAO, conta))
     db.commit()
     rascunho = session.get("rascunho_resenha") if not atual_logado or conta == atual else None
     # sessão nova a cada login (evita fixação de sessão)

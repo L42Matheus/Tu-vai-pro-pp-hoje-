@@ -1,8 +1,8 @@
+from tests.banco import executar
 import re
 from io import BytesIO
 
 from PIL import Image
-import sqlite3
 
 import pytest
 
@@ -99,8 +99,7 @@ def test_acontecendo_agora_expira(app, tmp_path):
     ana = conta(app, "Ana", "ana@e.com")
     postar(ana, "agora", "Chuva chegando no PP")
     pid = ids_posts(html(ana))[0]
-    con = sqlite3.connect(app.config["DATABASE"])
-    con.execute("UPDATE posts SET expira_em = '2000-01-01 00:00:00' WHERE id = ?", (pid,)); con.commit(); con.close()
+    executar(app, "UPDATE posts SET expira_em = '2000-01-01 00:00:00' WHERE id = ?", (pid,))
     assert "Chuva chegando" not in html(ana)
     assert ana.get(f"/resenha/post/{pid}").status_code == 404
 
@@ -239,8 +238,7 @@ def test_post_anterior_ao_feed_publico_continua_com_passe(app):
     ana = conta(app, "Ana", "ana@e.com")
     publicar_look(ana, "Foto da época do Passe")
     pid = ids_posts(html(ana))[0]
-    with sqlite3.connect(app.config["DATABASE"]) as db:
-        db.execute("UPDATE posts SET publico = 0 WHERE id = ?", (pid,))
+    executar(app, "UPDATE posts SET publico = 0 WHERE id = ?", (pid,))
     visita = app.test_client()
     for url in ["/", "/resenha", "/resenha?filtro=look"]:
         assert "Foto da época do Passe" not in html(visita, url)
@@ -257,8 +255,7 @@ def test_mais_curtidos_so_com_reacoes_da_galera(app):
     recente, meio, primeiro = ids_posts(html(ana, "/resenha?filtro=look"))
     url = "/resenha?filtro=curtidos"
     assert ana.post(f"/resenha/post/{recente}/curtir").status_code == 403
-    with sqlite3.connect(app.config["DATABASE"]) as db:
-        db.execute("INSERT INTO post_curtidas (user_id, post_id) VALUES (?, ?)", (ana.uid, recente))
+    executar(app, "INSERT INTO post_curtidas (user_id, post_id) VALUES (?, ?)", (ana.uid, recente))
     assert ids_posts(html(ana, url)) == []
     assert ids_posts(html(ana, "/resenha?filtro=look")) == [recente, meio, primeiro]
 
@@ -270,8 +267,7 @@ def test_mais_curtidos_so_com_reacoes_da_galera(app):
     bia.post(f"/resenha/post/{meio}/curtir")
     assert ids_posts(html(cris, url)) == [primeiro]
 
-    with sqlite3.connect(app.config["DATABASE"]) as db:
-        db.execute("UPDATE posts SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (primeiro,))
+    executar(app, "UPDATE posts SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (primeiro,))
     assert ids_posts(html(cris, url)) == []
 
 

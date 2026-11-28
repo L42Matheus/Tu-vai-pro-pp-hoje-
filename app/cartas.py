@@ -73,7 +73,7 @@ def suspensos() -> set:
     """Suspensos até revisão: 3 denúncias de pessoas diferentes, ou 1 de pedir dinheiro/vender."""
     rows = get_db().execute(
         """SELECT denunciado AS id FROM denuncias WHERE resolvida_em IS NULL GROUP BY denunciado
-           HAVING COUNT(DISTINCT denunciante) >= ? OR SUM(motivo = 'dinheiro') >= 1
+           HAVING COUNT(DISTINCT denunciante) >= ? OR SUM(CASE WHEN motivo = 'dinheiro' THEN 1 ELSE 0 END) >= 1
            UNION SELECT id FROM usuarios WHERE banido_em IS NOT NULL""",
         (DENUNCIAS_PARA_SUSPENDER,))
     return {r["id"] for r in rows}
@@ -177,7 +177,7 @@ def contagem_avisos(uid: str) -> int:
             n += 1
         else:
             total, nao_lidas = db.execute(
-                "SELECT COUNT(*), SUM(autor != ? AND lida = 0) FROM mensagens WHERE carta_id = ?", (uid, c["id"])).fetchone()
+                "SELECT COUNT(*), SUM(CASE WHEN autor != ? AND lida = 0 THEN 1 ELSE 0 END) FROM mensagens WHERE carta_id = ?", (uid, c["id"])).fetchone()
             n += (nao_lidas or 0) if total else 1  # match novo sem mensagens também avisa
     return n
 

@@ -62,7 +62,7 @@ def _limitar(acao, email):
     for chave, limite in chaves:
         total = db.execute(
             """INSERT INTO tentativas_auth VALUES (?, ?, 1)
-               ON CONFLICT(chave) DO UPDATE SET total = total + 1
+               ON CONFLICT(chave) DO UPDATE SET total = tentativas_auth.total + 1
                RETURNING total""", (chave, agora)).fetchone()[0]
         if total > limite:
             db.commit()

@@ -1,5 +1,5 @@
+from tests.banco import executar
 import re
-import sqlite3
 
 import pytest
 
@@ -164,8 +164,7 @@ def test_conta_nova_tem_limite_menor(app, monkeypatch):
     r = ana.post(f"/meu-par/{outros[1].uid}/interesse", follow_redirects=True)
     assert "Limite de 1 puxadas pro forró" in r.get_data(as_text=True)
     # conta antiga: limite normal
-    con = sqlite3.connect(app.config["DATABASE"])
-    con.execute("UPDATE usuarios SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (ana.uid,)); con.commit(); con.close()
+    executar(app, "UPDATE usuarios SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (ana.uid,))
     r = ana.post(f"/meu-par/{outros[1].uid}/interesse", follow_redirects=True)
     assert "Tu puxou pro forró" in r.get_data(as_text=True)
 

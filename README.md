@@ -2,7 +2,7 @@
 
 **Tu vai pro PP hoje?**
 
-App do São João de Campina Grande – PB. **Versão 0.1** (protótipo funcional em Python: Flask + SQLite).
+App do São João de Campina Grande – PB. **Versão 0.1** (protótipo funcional em Python: Flask + Postgres em produção, SQLite local).
 
 > Quem vai, vai junto.
 
@@ -29,7 +29,10 @@ python3 -m venv .venv
 
 ## Deploy (Railway)
 - Start: `gunicorn run:app` (ver `Procfile`)
-- Variáveis: `SECRET_KEY` (obrigatória em produção) e `DATABASE_PATH` (ex.: `/data/tuvai.sqlite3`, com um volume montado em `/data` para os dados não sumirem a cada deploy).
+- Banco: serviço **Postgres** do Railway, ligado ao app pela variável `DATABASE_URL=${{Postgres.DATABASE_URL}}`. O banco fica fora do app, então deploys e merges não apagam nada. Sem `DATABASE_URL`, o app usa SQLite (desenvolvimento local e testes).
+- Na primeira subida com `DATABASE_URL`, se o Postgres estiver vazio, o app copia uma única vez os dados do SQLite antigo em `DATABASE_PATH`.
+- Variáveis: `SECRET_KEY` (obrigatória em produção, nunca troque: senão todo mundo é deslogado) e `DATABASE_PATH` (`/data/tuvai.sqlite3`). Mantenha o volume em `/data`: as fotos de perfil ficam em `/data/fotos`.
+- Testes contra Postgres: `TEST_DATABASE_URL=postgresql://... python -m pytest -q`.
 
 - Cadastro e recuperação por e-mail precisam de `AUTH_PUBLIC_URL` com a origem HTTPS do app, `SMTP_HOST` e `SMTP_FROM`. O envio usa SMTP com TLS implícito em `SMTP_PORT` (465 por padrão). Configure `SMTP_USER` e `SMTP_PASSWORD` se o servidor exigir autenticação.
 - O botão do Google aparece quando `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` estão configurados. Cadastre a URL HTTPS do app com o caminho `/entrar/google/retorno` como URI de redirecionamento.

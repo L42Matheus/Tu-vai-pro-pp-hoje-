@@ -184,7 +184,7 @@ def _conta_social():
 @bp.get("/bora-junto")
 def lista():
     grupos = get_db().execute(
-        """SELECT gr.*, COUNT(m.user_id) AS participantes, MAX(m.user_id = ?) AS sou_membro,
+        """SELECT gr.*, COUNT(m.user_id) AS participantes, MAX(CASE WHEN m.user_id = ? THEN 1 ELSE 0 END) AS sou_membro,
                   (SELECT status FROM grupo_pedidos p WHERE p.grupo_id = gr.id AND p.user_id = ?
                    ORDER BY p.id DESC LIMIT 1) AS meu_pedido
            FROM grupos gr LEFT JOIN grupo_membros m ON m.grupo_id = gr.id
@@ -423,8 +423,8 @@ def lidas(gid):
     ate = request.form.get("ate", type=int)
     db = get_db()
     if ate and db.execute("SELECT 1 FROM grupo_mensagens WHERE grupo_id = ? AND id = ?", (gid, ate)).fetchone():
-        db.execute("UPDATE grupo_membros SET leu_ate = MAX(leu_ate, ?) WHERE grupo_id = ? AND user_id = ?",
-                   (ate, gid, g.uid))
+        db.execute("UPDATE grupo_membros SET leu_ate = CASE WHEN leu_ate > ? THEN leu_ate ELSE ? END WHERE grupo_id = ? AND user_id = ?",
+                   (ate, ate, gid, g.uid))
         db.commit()
     return "", 204
 
@@ -647,7 +647,7 @@ def acao_mural(gid, pid, acao):
     elif acao == "capa":
         if not admin or not p["memoria_em"]:
             abort(403)
-        db.execute("UPDATE grupo_publicacoes SET capa = (id = ?) WHERE grupo_id = ? AND edicao = ?", (pid, gid, p["edicao"]))
+        db.execute("UPDATE grupo_publicacoes SET capa = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE grupo_id = ? AND edicao = ?", (pid, gid, p["edicao"]))
         aba = "memorias"
     elif acao == "apagar":
         if not (admin or p["autor"] == g.uid):

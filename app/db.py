@@ -1,4 +1,14 @@
-"""Banco SQLite local (versão 0.1: um usuário anônimo por navegador)."""
+"""Banco do app: Postgres em produção (DATABASE_URL) e SQLite local/testes.
+
+O código das telas escreve SQL no dialeto do SQLite (placeholders "?",
+INSERT OR IGNORE, CURRENT_TIMESTAMP...). Quando há DATABASE_URL, a camada
+abaixo traduz esse SQL para o Postgres e imita a interface do sqlite3
+(row["coluna"], row[0], cursor.lastrowid), assim as telas não mudam.
+"""
+import functools
+from decimal import Decimal
+import os
+import re
 import sqlite3
 
 from flask import current_app, g
@@ -273,11 +283,18 @@ CREATE TABLE IF NOT EXISTS curtidas (
 """
 
 
-def get_db() -> sqlite3.Connection:
+def usa_postgres() -> bool:
+    return bool(current_app.config.get("DATABASE_URL"))
+
+
+def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"])
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        if usa_postgres():
+            g.db = ConexaoPG(current_app.config["DATABASE_URL"])
+        else:
+            g.db = sqlite3.connect(current_app.config["DATABASE"])
+            g.db.row_factory = sqlite3.Row
+            g.db.execute("PRAGMA foreign_keys = ON")
     return g.db
 
 
@@ -285,6 +302,138 @@ def close_db(_exc=None):
     db = g.pop("db", None)
     if db is not None:
         db.close()
+
+
+# ------------------------------------------------------------------ Postgres
+AGORA_PG = "to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI:SS')"
+TABELAS_COM_ID = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+) \(\s*id INTEGER PRIMARY KEY AUTOINCREMENT", SCHEMA))
+
+
+@functools.lru_cache(maxsize=1024)
+def traduzir(sql: str) -> tuple:
+    """SQL do SQLite -> Postgres. Devolve (sql, tabela_para_lastrowid)."""
+    if sql.strip().upper() == "BEGIN IMMEDIATE":
+        # no SQLite isso trava escritas concorrentes; no Postgres, um lock da transação faz o mesmo
+        return "SELECT pg_advisory_xact_lock(4243)", None
+    sql = sql.replace("%", "%%")
+    partes = re.split(r"('(?:[^']|'')*')", sql)  # não mexe dentro de strings
+    for i in range(0, len(partes), 2):
+        t = partes[i].replace("?", "%s")
+        t = re.sub(r"\bCURRENT_TIMESTAMP\b", AGORA_PG, t)
+        t = t.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+        t = re.sub(r"\bINTEGER\b", "BIGINT", t)
+        t = re.sub(r"\bBLOB\b", "BYTEA", t)
+        partes[i] = t
+    sql = "".join(partes)
+    ignorar = re.match(r"\s*INSERT OR IGNORE INTO", sql, re.I)
+    if ignorar:
+        sql = re.sub(r"INSERT OR IGNORE INTO", "INSERT INTO", sql, count=1, flags=re.I)
+        m = re.search(r"\sRETURNING\s", sql, re.I)
+        sql = (sql[:m.start()] + " ON CONFLICT DO NOTHING" + sql[m.start():]) if m else sql.rstrip().rstrip(";") + " ON CONFLICT DO NOTHING"
+    tabela = None
+    m = re.match(r"\s*INSERT INTO (\w+)", sql, re.I)
+    if m and m.group(1) in TABELAS_COM_ID and not re.search(r"\bRETURNING\b", sql, re.I):
+        sql = sql.rstrip().rstrip(";") + " RETURNING id"
+        tabela = m.group(1)
+    return sql, tabela
+
+
+def _valor(v):
+    if isinstance(v, memoryview):
+        return bytes(v)
+    if isinstance(v, Decimal):  # SUM() no Postgres vem como numeric
+        return int(v) if v == v.to_integral_value() else float(v)
+    return v
+
+
+class Linha:
+    """Imita sqlite3.Row: linha["coluna"], linha[0], dict(linha)."""
+    __slots__ = ("_cols", "_vals")
+
+    def __init__(self, cols, vals):
+        self._cols = cols
+        self._vals = tuple(_valor(v) for v in vals)
+
+    def __getitem__(self, chave):
+        if isinstance(chave, (int, slice)):
+            return self._vals[chave]
+        return self._vals[self._cols[chave]]
+
+    def keys(self):
+        return list(self._cols)
+
+    def __iter__(self):
+        return iter(self._vals)
+
+    def __len__(self):
+        return len(self._vals)
+
+    def __eq__(self, outro):
+        return tuple(self) == tuple(outro)
+
+    def __repr__(self):
+        return f"Linha({dict(zip(self._cols, self._vals))})"
+
+
+class CursorPG:
+    def __init__(self, cur, tabela_id=None):
+        self._cur = cur
+        self.lastrowid = None
+        self.rowcount = cur.rowcount
+        self._cols = {d.name: i for i, d in enumerate(cur.description)} if cur.description else None
+        if tabela_id and self._cols is not None:
+            row = cur.fetchone()
+            self.lastrowid = row[0] if row else None
+            self._cols = None  # o RETURNING id foi nosso, não do chamador
+
+    def _linha(self, vals):
+        return Linha(self._cols, vals) if vals is not None else None
+
+    def fetchone(self):
+        return self._linha(self._cur.fetchone()) if self._cols is not None else None
+
+    def fetchall(self):
+        return [self._linha(v) for v in self._cur.fetchall()] if self._cols is not None else []
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+def _params(params):
+    return tuple(int(p) if isinstance(p, bool) else p for p in (params or ()))
+
+
+class ConexaoPG:
+    def __init__(self, url):
+        import psycopg
+        self._con = psycopg.connect(url)
+
+    def execute(self, sql, params=()):
+        texto, tabela = traduzir(sql)
+        cur = self._con.cursor()
+        cur.execute(texto, _params(params), prepare=False)
+        return CursorPG(cur, tabela)
+
+    def executemany(self, sql, seq):
+        texto, _ = traduzir(sql)
+        texto = re.sub(r" RETURNING id$", "", texto)
+        with self._con.cursor() as cur:
+            cur.executemany(texto, [_params(p) for p in seq])
+
+    def executescript(self, script):
+        script = re.sub(r"--[^\n]*", "", script)
+        for comando in script.split(";"):
+            if comando.strip():
+                self.execute(comando)
+
+    def commit(self):
+        self._con.commit()
+
+    def rollback(self):
+        self._con.rollback()
+
+    def close(self):
+        self._con.close()
 
 
 # Colunas adicionadas depois da v0.1 (bancos já existentes ganham via ALTER TABLE)
@@ -304,6 +453,8 @@ COLUNAS_NOVAS = {
         ("banido_em", "TEXT"), ("banido_motivo", "TEXT"),
         # preferências do Meu par (definidas no perfil)
         ("pref_idade_min", "INTEGER"), ("pref_idade_max", "INTEGER"), ("pref_cidade", "TEXT"),
+        # número do RG Junino (fixo por conta)
+        ("numero", "INTEGER"),
     ],
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
     "conteudo_denuncias": [("resolvida_em", "TEXT")],
@@ -318,18 +469,86 @@ COLUNAS_NOVAS = {
 }
 
 
+def colunas_de(db, tabela) -> set:
+    if isinstance(db, ConexaoPG):
+        return {r[0] for r in db.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ?",
+            (tabela,))}
+    return {r["name"] for r in db.execute(f"PRAGMA table_info({tabela})")}
+
+
 def migrar(db):
     for tabela, colunas in COLUNAS_NOVAS.items():
-        existentes = {r["name"] for r in db.execute(f"PRAGMA table_info({tabela})")}
+        existentes = colunas_de(db, tabela)
         for nome, tipo in colunas:
             if nome not in existentes:
                 db.execute(f"ALTER TABLE {tabela} ADD COLUMN {nome} {tipo}")
 
 
+TABELAS_EM_ORDEM = re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", SCHEMA)
+
+
+def copiar_do_sqlite(db, caminho) -> bool:
+    """Leva os dados do SQLite antigo (volume /data) pro Postgres, uma vez só.
+
+    Só copia se o Postgres ainda não tem nenhum usuário: nunca sobrescreve nada.
+    """
+    if not caminho or not os.path.exists(caminho):
+        return False
+    db.execute("CREATE TABLE IF NOT EXISTS ppz_meta (chave TEXT PRIMARY KEY, valor TEXT)")
+    if db.execute("SELECT 1 FROM ppz_meta WHERE chave = 'copiado_do_sqlite'").fetchone():
+        return False
+    if db.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0]:
+        return False
+    antigo = sqlite3.connect(caminho)
+    antigo.row_factory = sqlite3.Row
+    try:
+        existentes = {r[0] for r in antigo.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        if "usuarios" not in existentes:
+            return False
+        for tabela in TABELAS_EM_ORDEM:
+            if tabela not in existentes:
+                continue
+            db.execute(f"DELETE FROM {tabela}")  # tira as turmas iniciais criadas no banco vazio
+            destino = colunas_de(db, tabela)
+            cols = [c["name"] for c in antigo.execute(f"PRAGMA table_info({tabela})") if c["name"] in destino]
+            extra = ", rowid AS numero_antigo" if tabela == "usuarios" and "numero" in destino else ""
+            linhas = antigo.execute(f"SELECT {', '.join(cols)}{extra} FROM {tabela} ORDER BY rowid").fetchall()
+            if extra:
+                i = cols.index("numero") if "numero" in cols else None
+                nomes = cols if i is not None else cols + ["numero"]
+                valores = []
+                for r in linhas:
+                    v = list(r)[:len(cols)]
+                    num = (v[i] if i is not None else None) or r["numero_antigo"]
+                    if i is not None:
+                        v[i] = num
+                    else:
+                        v.append(num)
+                    valores.append(v)
+            else:
+                nomes, valores = cols, [tuple(r) for r in linhas]
+            if valores:
+                marcas = ", ".join("?" for _ in nomes)
+                db.executemany(f"INSERT INTO {tabela} ({', '.join(nomes)}) VALUES ({marcas})", valores)
+            if tabela in TABELAS_COM_ID:
+                db.execute(f"SELECT setval(pg_get_serial_sequence('{tabela}', 'id'), "
+                           f"COALESCE((SELECT MAX(id) FROM {tabela}), 0) + 1, false)")
+        db.execute("INSERT INTO ppz_meta (chave, valor) VALUES ('copiado_do_sqlite', ?)", (caminho,))
+        return True
+    finally:
+        antigo.close()
+
+
 def init_db():
     db = get_db()
+    if isinstance(db, ConexaoPG):
+        # vários workers sobem juntos: um de cada vez cria/migra o banco
+        db.execute("SELECT pg_advisory_xact_lock(4242)")
     db.executescript(SCHEMA)
     migrar(db)
+    if isinstance(db, ConexaoPG) and copiar_do_sqlite(db, current_app.config.get("DATABASE")):
+        current_app.logger.warning("Dados do SQLite copiados para o Postgres.")
     # renomeações de turmas iniciais em bancos que já existem
     db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
                   descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'

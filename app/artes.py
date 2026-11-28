@@ -15,7 +15,7 @@ from flask import Blueprint, Response, abort, flash, g, redirect, render_templat
 
 from . import core, data
 from .auth import esta_logado
-from .db import get_db
+from .db import get_db, usa_postgres
 from .passe import tem_passe
 
 bp = Blueprint("artes", __name__)
@@ -26,8 +26,19 @@ TIPOS_FOTO = {"image/jpeg", "image/png", "image/webp", "image/gif"}  # nunca SVG
 
 
 def _numero_rg() -> str:
-    row = get_db().execute("SELECT rowid FROM usuarios WHERE id = ?", (g.uid,)).fetchone()
-    n = row["rowid"] if row else 0
+    db = get_db()
+    row = db.execute("SELECT numero FROM usuarios WHERE id = ?", (g.uid,)).fetchone()
+    if not row:
+        return "CG-2027-000000"
+    n = row["numero"]
+    if n is None:
+        # número fixo por conta: no SQLite antigo era o rowid; depois, o próximo da fila
+        if usa_postgres():
+            n = db.execute("SELECT COALESCE(MAX(numero), 0) + 1 FROM usuarios").fetchone()[0]
+        else:
+            n = db.execute("SELECT rowid FROM usuarios WHERE id = ?", (g.uid,)).fetchone()[0]
+        db.execute("UPDATE usuarios SET numero = ? WHERE id = ? AND numero IS NULL", (n, g.uid))
+        db.commit()
     return f"CG-2027-{n:06d}"
 
 
