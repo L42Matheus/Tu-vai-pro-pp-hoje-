@@ -1081,4 +1081,7 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
   line-height: 1.35;
   font-size: .9rem;
 }
-.filtros-resenha { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+.filtros-resenha { flex-wrap: nowrap; overscroll-behavior-x: contain; }
+.filtros-resenha a { white-space: nowrap; }
+.filtros-resenha.arrastando, .filtros-resenha.arrastando a { cursor: grabbing; }
+@media (pointer: fine) { .filtros-resenha { user-select: none; } }

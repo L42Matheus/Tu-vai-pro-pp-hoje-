@@ -5,23 +5,20 @@
 
 {% block hero %}
   <p class="kicker">{{ icone('balao') }} Resenha do PP</p>
-  {% if filtro == 'look' %}
-  <h1>Look <em>da noite</em></h1>
-  <p class="lead">Os looks com mais reações aparecem primeiro.</p>
-  {% else %}<h1>O que tá <em>rolando</em> no PP?</h1>{% endif %}
+  <h1>O que tá <em>rolando</em> no PP?</h1>
 {% endblock %}
 
 {% block conteudo %}
 {# ---------------- postar #}
-<section class="cartao compositor aberto" id="postar">
+<section class="cartao compositor{{ ' aberto' if texto_inicial }}" id="postar">
   <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post" enctype="multipart/form-data">
-    <textarea name="texto" id="texto-post" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="{{ 'Legenda curta (opcional)' if tipo_inicial == 'look' else 'O que tá rolando no PP?' }}">{{ texto_inicial }}</textarea>
+    <textarea name="texto" id="texto-post" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="O que tá rolando no PP?">{{ texto_inicial }}</textarea>
     <div class="chips tipos-post so-aberto">
       {% for id, emoji, nome in tipos %}
         <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
       {% endfor %}
     </div>
-    <label class="campo" id="campo-foto-look" {{ 'hidden' if tipo_inicial != 'look' }}>Foto do teu look
+    <label class="campo so-aberto" id="campo-foto-look" {{ 'hidden' if tipo_inicial != 'look' }}>Foto do teu look
       {% if liberado %}<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
       <small>JPG, PNG ou WebP de até 3 MB.</small>
       {% else %}<small>Tu escolhe a foto depois de entrar com o Passe.</small>{% endif %}
@@ -30,7 +27,7 @@
       <small class="muted" id="dica-post">Some sozinho em 4 horas.</small>
       <small class="muted"><span id="conta">0</span>/<span id="limite">{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}</span></small>
     </div>
-    <small class="muted">O post aparece no Início e na Resenha, inclusive para visitantes.{% if not liberado %} Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.{% endif %}</small>
+    <small class="muted so-aberto">O post aparece no Início e na Resenha, inclusive para visitantes.{% if not liberado %} Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.{% endif %}</small>
     <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
     <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
   </form>
@@ -52,14 +49,22 @@
 
 {% else %}
 <section class="cartao vazio-feed">
-  <p class="emoji-grande">{{ '📸' if filtro == 'look' else '🪗' }}</p>
-  <b>{{ 'Quem vai estrear o look da noite?' if filtro == 'look' else 'Ninguém postou aqui ainda.' if filtro != 'recentes' else 'O feed tá quietinho…' }}</b>
-  <p class="muted">{{ 'Publica tua foto pra galera ver e reagir.' if filtro == 'look' else 'Seja a primeira pessoa a contar o que tá rolando no PP!' }}</p>
+  <p class="emoji-grande">🪗</p>
+  <b>{{ 'Ninguém postou aqui ainda.' if filtro != 'recentes' else 'O feed tá quietinho…' }}</b>
+  <p class="muted">Seja a primeira pessoa a contar o que tá rolando no PP!</p>
 </section>
 {% endfor %}
+{% if not liberado %}
+<a class="cartao bloqueio feed-bloqueado" href="{{ url_for('main.participar_resenha', filtro=filtro) }}">
+  <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+  <div class="corpo"><b>Acompanha tudo que rola no PP</b><p>Feed completo, comentários, curtir e postar com o Passe do PP: R$ {{ preco_passe }} pela temporada.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='filtros-resenha.js') }}" defer></script>
 <script>
   const form = document.getElementById('form-post');
   if (form) {
@@ -71,6 +76,7 @@
       achados: ['Perdeu ou achou algo? Diz onde e quando.', 'Não coloca telefone nem documento aqui.'],
     };
     const texto = document.getElementById('texto-post'), dica = document.getElementById('dica-post'), conta = document.getElementById('conta');
+    const compositor = document.getElementById('postar');
     const campoFoto = document.getElementById('campo-foto-look');
     const foto = form.elements.foto;
     const atualizar = () => {
@@ -86,7 +92,7 @@
       texto.setCustomValidity(texto.value.length > texto.maxLength ? 'Encurta a legenda pra publicar.' : '');
       texto.required = !look;
       texto.minLength = look ? 0 : 3;
-      texto.placeholder = dicas[tipo][0];
+      if (compositor.classList.contains('aberto')) texto.placeholder = dicas[tipo][0];
       dica.textContent = dicas[tipo][1];
     };
     foto?.addEventListener('change', () => {
@@ -96,6 +102,10 @@
     });
     conta.textContent = texto.value.length;
     atualizar();
+    texto.addEventListener('focus', () => {
+      compositor.classList.add('aberto');
+      atualizar();
+    });
     form.addEventListener('change', atualizar);
     texto.addEventListener('input', () => { conta.textContent = texto.value.length; atualizar(); });
   }
