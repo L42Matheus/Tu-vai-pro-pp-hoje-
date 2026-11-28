@@ -35,11 +35,11 @@ REACOES = {"coracao": ("❤️", "Amei"), "fogo": ("🔥", "Arrasou"), "aplauso"
 # As fotos ficam fora das consultas de listagem.
 DADOS_POST = """p.*, u.nome, u.foto,
     EXISTS (SELECT 1 FROM look_fotos f WHERE f.post_id = p.id) AS tem_foto,
-    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
-    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.reacao = 'fogo') AS fogo,
-    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.reacao = 'aplauso') AS aplauso,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id != p.autor) AS curtidas,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id != p.autor AND c.reacao = 'fogo') AS fogo,
+    (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id != p.autor AND c.reacao = 'aplauso') AS aplauso,
     (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios,
-    (SELECT c.reacao FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id = ?) AS minha_reacao"""
+    (SELECT c.reacao FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id = ? AND c.user_id != p.autor) AS minha_reacao"""
 
 
 def _agora_utc() -> datetime:
@@ -91,6 +91,7 @@ def listar(filtro: str = "recentes", *, publico: bool = False) -> list:
         ordem = "curtidas DESC, p.id DESC"
     if filtro == "curtidos":
         where.append("p.criado_em > ?")
+        where.append("""EXISTS (SELECT 1 FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id != p.autor)""")
         params.append(_sql(_agora_utc() - timedelta(days=7)))
         ordem = "curtidas DESC, p.id DESC"
     rows = get_db().execute(
@@ -147,7 +148,7 @@ def preparar_foto(arquivo):
 
 
 @bp.get("/resenha/post/<int:pid>/foto")
-def foto_look(pid):
+def foto_post(pid):
     row = _post_visivel(pid)
     if not row["publico"] and not feed_liberado():
         abort(404)
@@ -174,7 +175,7 @@ def postar():
         return redirect(url_for("main.resenha"))
     if not feed_liberado():
         session["rascunho_resenha"] = {"tipo": tipo, "texto": texto[:LIMITE_TEXTO]}
-        participar = url_for("main.participar_resenha", filtro="look" if tipo == "look" else "recentes")
+        participar = url_for("main.participar_resenha", filtro=tipo if tipo in ("look", "achados") else "recentes")
         if not esta_logado():
             return redirect(url_for("auth.entrar", proximo=participar))
         return redirect(participar)
@@ -186,11 +187,12 @@ def postar():
         return redirect(url_for("main.resenha"))
     expira = _sql(_agora_utc() + timedelta(hours=HORAS_AGORA)) if tipo == "agora" else None
     foto = None
-    if tipo == "look":
-        foto = preparar_foto(request.files.get("foto"))
+    arquivo = request.files.get("foto")
+    if tipo == "look" or (tipo == "achados" and arquivo):
+        foto = preparar_foto(arquivo)
         if foto is None:
-            flash("Escolhe uma foto JPG, PNG ou WebP de até 3 MB e 16 megapixels para publicar teu look.")
-            return redirect(url_for("main.resenha", filtro="look"))
+            flash("Escolhe uma foto JPG, PNG ou WebP de até 3 MB e 16 megapixels.")
+            return redirect(url_for("main.resenha", filtro=tipo))
     post = db.execute("INSERT INTO posts (autor, tipo, texto, expira_em, publico) VALUES (?, ?, ?, ?, 1)",
                (g.uid, tipo, texto[:LIMITE_TEXTO], expira))
     if foto:
@@ -199,7 +201,7 @@ def postar():
     session.pop("rascunho_resenha", None)
     flash("Postado! " + ("Some sozinho em 4 horas." if tipo == "agora"
                          else "Ninguém vê que foi tu." if tipo == "confissao" else "A galera já pode ver."))
-    return redirect(url_for("main.resenha", filtro="look" if tipo == "look" else None))
+    return redirect(url_for("main.resenha", filtro=tipo if tipo in ("look", "achados") else None))
 
 
 @bp.post("/resenha/post/<int:pid>/apagar")
@@ -217,6 +219,8 @@ def apagar(pid):
 @requer_social
 def curtir(pid):
     post = _post_visivel(pid)
+    if post["autor"] == g.uid:
+        abort(403)
     reacao = request.form.get("reacao", "coracao")
     if reacao not in REACOES or (post["tipo"] != "look" and reacao != "coracao"):
         abort(400)

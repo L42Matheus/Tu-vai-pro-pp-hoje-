@@ -330,12 +330,12 @@ def perfil():
     total = g.usuario["total_dias"]
     agora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     posts = db.execute(
-        """SELECT p.*, (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
+        """SELECT p.*, (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id AND c.user_id != p.autor) AS curtidas,
                   (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios
            FROM posts p WHERE p.autor = ? AND p.oculto = 0 AND (p.expira_em IS NULL OR p.expira_em > ?)
            ORDER BY p.id DESC""", (uid, agora)).fetchall()
     curtidas = db.execute("""SELECT COUNT(*) FROM post_curtidas c JOIN posts p ON p.id = c.post_id
-                             WHERE p.autor = ?""", (uid,)).fetchone()[0]
+                             WHERE p.autor = ? AND c.user_id != p.autor""", (uid,)).fetchone()[0]
     turmas = db.execute("""SELECT gr.id, gr.nome, gr.quando, gr.criador = ? AS criei FROM grupos gr
                            JOIN grupo_membros m ON m.grupo_id = gr.id WHERE m.user_id = ? ORDER BY gr.id DESC""",
                         (uid, uid)).fetchall()

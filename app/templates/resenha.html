@@ -12,13 +12,14 @@
 {# ---------------- postar #}
 <section class="cartao compositor{{ ' aberto' if texto_inicial }}" id="postar">
   <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post" enctype="multipart/form-data">
-    <textarea name="texto" id="texto-post" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="O que tá rolando no PP?">{{ texto_inicial }}</textarea>
+    <textarea name="texto" id="texto-post" aria-describedby="regras-resenha" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="O que tá rolando no PP?">{{ texto_inicial }}</textarea>
     <div class="chips tipos-post so-aberto">
       {% for id, emoji, nome in tipos %}
         <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
       {% endfor %}
     </div>
-    <label class="campo so-aberto" id="campo-foto-look" {{ 'hidden' if tipo_inicial != 'look' }}>Foto do teu look
+    <label class="campo so-aberto" id="campo-foto-post" {{ 'hidden' if tipo_inicial not in ('look', 'achados') }}>
+      <span id="rotulo-foto">{{ 'Foto do teu look' if tipo_inicial == 'look' else 'Foto do objeto (opcional)' }}</span>
       {% if liberado %}<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
       <small>JPG, PNG ou WebP de até 3 MB.</small>
       {% else %}<small>Tu escolhe a foto depois de entrar com o Passe.</small>{% endif %}
@@ -29,9 +30,17 @@
     </div>
     <small class="muted so-aberto">O post aparece no Início e na Resenha, inclusive para visitantes.{% if not liberado %} Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.{% endif %}</small>
     <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
-    <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
   </form>
 </section>
+
+<aside class="regras-resenha" aria-labelledby="titulo-regras-resenha">
+  {{ icone('info') }}
+  <div>
+    <h2 id="titulo-regras-resenha">Respeito sempre</h2>
+    <p id="regras-resenha">Sem expor ninguém, sem nome ou foto de terceiros e sem discursos de ódio.
+      Com <strong>{{ limite_denuncias }} denúncias de pessoas diferentes</strong>, o post sai do ar até a moderação revisar.</p>
+  </div>
+</aside>
 
 {# ---------------- filtros #}
 <nav class="filtros filtros-resenha" aria-label="Filtrar posts">
@@ -42,6 +51,10 @@
   {% endfor %}
 </nav>
 
+{% if filtro == 'curtidos' %}
+<p class="nota">Posts dos últimos 7 dias, ordenados pelas reações da galera.</p>
+{% endif %}
+
 {# ---------------- feed #}
 {% set motivos_denuncia = [('dinheiro', 'Pediu dinheiro/Pix ou tentou vender algo'), ('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
 {% for p in posts %}
@@ -50,8 +63,12 @@
 {% else %}
 <section class="cartao vazio-feed">
   <p class="emoji-grande">🪗</p>
+  {% if filtro == 'curtidos' %}
+  <b>Ainda não rolou nenhuma reação por aqui.</b>
+  {% else %}
   <b>{{ 'Ninguém postou aqui ainda.' if filtro != 'recentes' else 'O feed tá quietinho…' }}</b>
   <p class="muted">Seja a primeira pessoa a contar o que tá rolando no PP!</p>
+  {% endif %}
 </section>
 {% endfor %}
 {% if not liberado %}
@@ -77,15 +94,17 @@
     };
     const texto = document.getElementById('texto-post'), dica = document.getElementById('dica-post'), conta = document.getElementById('conta');
     const compositor = document.getElementById('postar');
-    const campoFoto = document.getElementById('campo-foto-look');
+    const campoFoto = document.getElementById('campo-foto-post');
     const foto = form.elements.foto;
     const atualizar = () => {
       const tipo = form.tipo.value;
       const look = tipo === 'look';
-      campoFoto.hidden = !look;
+      const aceitaFoto = look || tipo === 'achados';
+      campoFoto.hidden = !aceitaFoto;
+      document.getElementById('rotulo-foto').textContent = look ? 'Foto do teu look' : 'Foto do objeto (opcional)';
       if (foto) {
         foto.required = look;
-        foto.disabled = !look;
+        foto.disabled = !aceitaFoto;
       }
       texto.maxLength = look ? {{ limite_legenda }} : {{ limite_texto }};
       document.getElementById('limite').textContent = texto.maxLength;

@@ -492,13 +492,16 @@ def resenha():
                            texto_inicial=rascunho.get("texto", ""),
                            filtro=filtro, tipos=feed.TIPOS, opcoes_reacao=feed.REACOES,
                            limite_legenda=feed.LIMITE_LEGENDA, limite_texto=feed.LIMITE_TEXTO,
+                           limite_denuncias=feed.DENUNCIAS_PARA_OCULTAR,
                            tipo_inicial=rascunho.get("tipo") or request.args.get("tipo", tipo_padrao))
 
 
 @bp.get("/resenha/participar")
 @requer_login
 def participar_resenha():
-    filtro = "look" if request.args.get("filtro") == "look" else "recentes"
+    filtro = request.args.get("filtro", "recentes")
+    if filtro not in ("look", "achados"):
+        filtro = "recentes"
     if cartas.esta_suspenso(g.uid):
         flash("Tua conta está em revisão. A Resenha volta quando a conta for liberada.")
         return redirect(url_for("auth.perfil"))

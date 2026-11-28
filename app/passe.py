@@ -115,7 +115,7 @@ def comprar():
         return redirect(url_for("passe.pagina"))
 
     retorno = request.form.get("resenha")
-    retorno = retorno if retorno in ("recentes", "look") else None
+    retorno = retorno if retorno in ("recentes", "look", "achados") else None
     db = get_db()
     p = provedor()
     passe = data.PASSE

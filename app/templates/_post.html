@@ -11,7 +11,7 @@
     </div>
   </header>
   {% if p.tem_foto %}
-    <img class="foto-look" src="{{ url_for('feed.foto_look', pid=p.id) }}" alt="Look da noite de {{ p.autor.nome }}" loading="lazy">
+    <img class="foto-look" src="{{ url_for('feed.foto_post', pid=p.id) }}" alt="{{ 'Look da noite de ' ~ p.autor.nome if p.tipo.id == 'look' else 'Foto do objeto em achados e perdidos' }}" loading="lazy">
   {% endif %}
   {% if p.texto %}<p class="post-texto{{ ' legenda-look' if p.tipo.id == 'look' and not na_pagina }}">{{ p.texto }}</p>{% endif %}
   <footer class="post-acoes">
@@ -21,11 +21,11 @@
       {% if na_pagina %}<input type="hidden" name="voltar" value="post">{% endif %}
       {% if p.tipo.id == 'look' %}
       {% for chave, opcao in opcoes_reacao.items() %}
-      <button name="reacao" value="{{ chave }}" class="acao-post {{ 'curtido' if p.minha_reacao == chave }}"
+      <button {{ "disabled" if p.meu }} name="reacao" value="{{ chave }}" class="acao-post {{ 'curtido' if p.minha_reacao == chave }}"
               aria-label="{{ opcao[1] }} ({{ p.reacoes[chave] }})" aria-pressed="{{ 'true' if p.minha_reacao == chave else 'false' }}">{{ opcao[0] }} {{ p.reacoes[chave] }}</button>
       {% endfor %}
       {% else %}
-      <button class="acao-post {{ 'curtido' if p.curti }}" aria-pressed="{{ 'true' if p.curti else 'false' }}">{{ icone('coracao') }} {{ p.curtidas }}</button>
+      <button {{ "disabled" if p.meu }} class="acao-post {{ 'curtido' if p.curti }}" aria-pressed="{{ 'true' if p.curti else 'false' }}">{{ icone('coracao') }} {{ p.curtidas }}</button>
       {% endif %}
     </form>
     {% else %}

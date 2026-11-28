@@ -50,6 +50,7 @@ def test_sem_passe_le_e_escreve_antes_de_postar(app):
         assert len(ids_posts(pagina)) == 5 and "post numero 4" in pagina
         assert "R$ 14,90" in pagina and 'id="form-post"' in pagina
         assert "Participa com o Passe do PP" not in pagina
+        assert "Respeito sempre" in pagina and "3 denúncias de pessoas diferentes" in pagina
     envio = {"tipo": "resenha", "texto": "Meu primeiro rascunho"}
     assert anon.post("/resenha/postar", data=envio).location.startswith("/entrar?")
     assert sem.post("/resenha/postar", data=envio, follow_redirects=True).request.path == "/passe"
@@ -109,7 +110,7 @@ def test_filtros(app):
     postar(ana, "achados", "Perdi uma carteira perto da pirâmide")
     publicar_look(ana, "Gibão de couro com fita")
     assert "carteira" in html(ana, "/resenha?filtro=achados") and "Gibão" not in html(ana, "/resenha?filtro=achados")
-    assert "Gibão" in html(ana, "/resenha?filtro=curtidos")
+    assert "Gibão" in html(ana, "/resenha?filtro=look")
     assert html(ana, "/resenha?filtro=invalido")  # cai no padrão
 
 
@@ -224,7 +225,7 @@ def test_legenda_curta_no_feed_e_inteira_no_post(app):
     ana = conta(app, "Ana", "ana@e.com")
     bia = conta(app, "Bia", "bia@e.com")
     url = "/resenha?filtro=look"
-    assert 'id="texto-post" maxlength="80"' in html(ana, url)
+    assert 'id="texto-post" aria-describedby="regras-resenha" maxlength="80"' in html(ana, url)
     publicar_look(ana, "x" * 81)
     assert not ids_posts(html(bia, url))
     legenda = "x" * 80
@@ -245,3 +246,56 @@ def test_post_anterior_ao_feed_publico_continua_com_passe(app):
         assert "Foto da época do Passe" not in html(visita, url)
         assert "Foto da época do Passe" in html(ana, url)
     assert visita.get(f"/resenha/post/{pid}/foto").status_code == 404
+
+def test_mais_curtidos_so_com_reacoes_da_galera(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    bia = conta(app, "Bia", "bia@e.com")
+    cris = conta(app, "Cris", "cris@e.com")
+    publicar_look(ana, "O look que vai subir")
+    publicar_look(ana, "O look do meio")
+    publicar_look(ana, "O look mais recente")
+    recente, meio, primeiro = ids_posts(html(ana, "/resenha?filtro=look"))
+    url = "/resenha?filtro=curtidos"
+    assert ana.post(f"/resenha/post/{recente}/curtir").status_code == 403
+    with sqlite3.connect(app.config["DATABASE"]) as db:
+        db.execute("INSERT INTO post_curtidas (user_id, post_id) VALUES (?, ?)", (ana.uid, recente))
+    assert ids_posts(html(ana, url)) == []
+    assert ids_posts(html(ana, "/resenha?filtro=look")) == [recente, meio, primeiro]
+
+    bia.post(f"/resenha/post/{primeiro}/curtir", data={"reacao": "fogo"})
+    bia.post(f"/resenha/post/{meio}/curtir")
+    assert ids_posts(html(cris, url)) == [meio, primeiro]
+    cris.post(f"/resenha/post/{primeiro}/curtir", data={"reacao": "aplauso"})
+    assert ids_posts(html(app.test_client(), url)) == [primeiro, meio]
+    bia.post(f"/resenha/post/{meio}/curtir")
+    assert ids_posts(html(cris, url)) == [primeiro]
+
+    with sqlite3.connect(app.config["DATABASE"]) as db:
+        db.execute("UPDATE posts SET criado_em = '2000-01-01 00:00:00' WHERE id = ?", (primeiro,))
+    assert ids_posts(html(cris, url)) == []
+
+
+def test_achados_aceita_foto_opcional(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    url = "/resenha?filtro=achados"
+    assert "Foto do objeto (opcional)" in html(ana, url)
+    bloqueado = app.test_client().post("/resenha/postar", data={"tipo": "achados", "texto": "Perdi minha bolsa"})
+    assert bloqueado.location.startswith("/entrar?") and "achados" in bloqueado.location
+    postar(ana, "achados", "Achei um boné")
+    arquivo = BytesIO()
+    Image.new("RGB", (40, 40)).save(arquivo, format="PNG")
+    arquivo.seek(0)
+    r = ana.post("/resenha/postar", data={"tipo": "achados", "texto": "Perdi minha bolsa",
+                                         "foto": (arquivo, "bolsa.png")})
+    assert r.location == url
+    visita = app.test_client()
+    pagina = html(visita, url)
+    recente, sem_foto = ids_posts(pagina)
+    assert "Achei um boné" in pagina and "Perdi minha bolsa" in pagina
+    assert visita.get(f"/resenha/post/{recente}/foto").mimetype == "image/jpeg"
+    assert visita.get(f"/resenha/post/{sem_foto}/foto").status_code == 404
+    assert visita.get("/").get_data(as_text=True).count("Foto do objeto em achados e perdidos") == 1
+    r = ana.post("/resenha/postar", data={"tipo": "achados", "texto": "Perdi meu casaco",
+                                         "foto": (BytesIO(b"nao e foto"), "casaco.png")}, follow_redirects=True)
+    assert "Escolhe uma foto" in r.get_data(as_text=True)
+    assert "Perdi meu casaco" not in html(visita, url)
