@@ -362,18 +362,6 @@ def salvar_perfil():
                (nome, cidade, bio, nascimento, g.uid))
     if "apelido" in f:
         db.execute("UPDATE usuarios SET apelido = ? WHERE id = ?", ((f.get("apelido") or "").strip()[:30] or None, g.uid))
-    if f.get("com_preferencias"):
-        def idade_valida(v):
-            try:
-                n = int(v)
-            except (TypeError, ValueError):
-                return None
-            return min(max(n, IDADE_MINIMA_SOCIAL), 99)
-        pmin, pmax = idade_valida(f.get("pref_idade_min")), idade_valida(f.get("pref_idade_max"))
-        if pmin and pmax and pmin > pmax:
-            pmin, pmax = pmax, pmin
-        db.execute("UPDATE usuarios SET pref_idade_min = ?, pref_idade_max = ?, pref_cidade = ? WHERE id = ?",
-                   (pmin, pmax, (f.get("pref_cidade") or "").strip()[:40] or None, g.uid))
     if f.get("com_interesses"):
         escolhidos = [i for i in f.getlist("interesse") if i in data.INTERESSES]
         db.execute("DELETE FROM interesses WHERE user_id = ?", (g.uid,))

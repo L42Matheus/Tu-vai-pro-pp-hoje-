@@ -40,7 +40,6 @@
 
 <form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario-perfil">
   <input type="hidden" name="com_interesses" value="1">
-  <input type="hidden" name="com_preferencias" value="1">
   {# ---------------- dados #}
   <section class="cartao">
     <h2>{{ icone('pessoas') }} Dados</h2>
@@ -74,18 +73,6 @@
     <p class="nota">Usado no Meu par de forró pra achar gente parecida contigo.</p>
   </section>
 
-  {# ---------------- preferências do Meu par #}
-  <section class="cartao" id="preferencias">
-    <h2>{{ icone('pessoas') }} Quem eu quero conhecer</h2>
-    <div class="formulario">
-      <div class="linha-2">
-        <label class="campo">Idade de <input type="number" name="pref_idade_min" min="18" max="99" inputmode="numeric" value="{{ g.usuario.pref_idade_min or '' }}" placeholder="18"></label>
-        <label class="campo">até <input type="number" name="pref_idade_max" min="18" max="99" inputmode="numeric" value="{{ g.usuario.pref_idade_max or '' }}" placeholder="99"></label>
-      </div>
-      <label class="campo">Cidade <input name="pref_cidade" maxlength="40" value="{{ g.usuario.pref_cidade or '' }}" placeholder="Qualquer cidade"></label>
-    </div>
-    <p class="nota">O Meu par mostra só quem está dentro disso. Deixa em branco pra ver todo mundo.</p>
-  </section>
 
   <div class="salvar-fixo">
     <button class="botao cheio" type="submit">{{ icone('check') }} Salvar perfil</button>

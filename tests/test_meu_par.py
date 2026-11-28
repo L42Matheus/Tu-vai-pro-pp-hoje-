@@ -66,14 +66,10 @@ def test_agora_nao_e_filtros(app):
     cris = pessoa(app, "Cris", "cris@e.com", nascimento="1980-01-01")
     cris.post("/meu-par/ativar", data={"objetivo": ["resenha"]})
     assert "Cris, " in html(ana, "/meu-par?objetivo=resenha") and "Bia, " not in html(ana, "/meu-par?objetivo=resenha")
-    # idade e cidade são preferências salvas no perfil
-    ana.post("/perfil", data={"nome": "Ana", "com_preferencias": "1", "pref_idade_min": "20", "pref_idade_max": "35"})
+    # idade e cidade não filtram: aparecem como informação do perfil de cada um
     pagina = html(ana)
-    assert "Cris, " not in pagina and "Bia, " in pagina and "Mostrando 20 a 35 anos" in pagina
-    assert 'value="35"' in html(ana, "/perfil/editar")
-    ana.post("/perfil", data={"nome": "Ana", "com_preferencias": "1", "pref_cidade": "Natal"})
-    assert "Bia, " not in html(ana) and "Mostrando 18 a 99 anos • Natal" in html(ana)
-    ana.post("/perfil", data={"nome": "Ana", "com_preferencias": "1"})
+    assert "Cris, 4" in pagina and "Bia, " in pagina and "Recife – PE" in pagina
+    assert "Quem eu quero conhecer" not in html(ana, "/perfil/editar")
     ana.post(f"/meu-par/{bia.uid}/dispensar")
     assert "Bia, " not in html(ana)
 

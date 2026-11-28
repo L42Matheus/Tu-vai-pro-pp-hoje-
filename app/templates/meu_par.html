@@ -100,12 +100,7 @@
   <a href="{{ url_for('main.meu_par', objetivo=id) }}" class="{{ 'ativo' if filtros.objetivo == id }}">{{ emoji }} {{ nome }}</a>
   {% endfor %}
 </nav>
-<p class="pref-linha">
-  {% if filtros.idade_min or filtros.idade_max or filtros.cidade %}
-    Mostrando {{ filtros.idade_min or 18 }} a {{ filtros.idade_max or 99 }} anos{% if filtros.cidade %} • {{ filtros.cidade }}{% endif %}
-  {% else %}Mostrando todas as idades e cidades{% endif %}
-  — <a href="{{ url_for('auth.editar_perfil') }}#preferencias">Mudar no perfil</a>
-</p>
+
 {% endif %}
 
 {# ---------------- pessoas #}
@@ -148,7 +143,7 @@
   <section class="cartao vazio-feed">
     <p class="emoji-grande">💃</p>
     <b>{{ 'Ninguém com esses filtros.' if filtrando else 'Ainda ninguém por aqui além de ti.' }}</b>
-    <p class="muted">{% if filtrando %}Tenta outro objetivo ou <a href="{{ url_for('auth.editar_perfil') }}#preferencias">muda a idade e a cidade no perfil</a>.{% else %}Quanto mais gente ativar o Meu par, mais par aparece!{% endif %}</p>
+    <p class="muted">{% if filtrando %}Tenta outro objetivo.{% else %}Quanto mais gente ativar o Meu par, mais par aparece!{% endif %}</p>
   </section>
   {% endfor %}
   <p class="nota" style="text-align:center">{{ icone('info') }} "Tenho interesse" é segredo: a pessoa só fica sabendo se também tiver interesse em ti.</p>
