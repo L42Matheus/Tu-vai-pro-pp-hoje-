@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Editar perfil • Tu vai pro PP hoje?{% endblock %}
+{% block appbar %}Editar perfil{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('usuario') }} Meu perfil</p>
+  <h1>Como tu <em>aparece</em> pra galera</h1>
+{% endblock %}
+
+{% block conteudo %}
+{% if completar %}
+<div class="aviso">{{ icone('info') }} Confirma tua data de nascimento pra liberar a parte social.</div>
+{% endif %}
+<p class="aviso" id="enviando-foto" hidden>{{ icone('imagem') }} Enviando tua foto…</p>
+
+{# ---------------- foto #}
+<section class="cartao" id="foto">
+  <h2>{{ icone('imagem') }} Foto</h2>
+  <div class="foto-edicao">
+    <label class="foto-grande" aria-label="Escolher foto">
+      {% if g.usuario.foto %}<img src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
+      {% else %}<span class="letra">{{ g.usuario.nome[0] | upper }}</span>{% endif %}
+      <span class="camera">{{ icone('imagem') }}</span>
+      <input type="file" id="input-foto" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+    </label>
+    <div class="foto-acoes">
+      <label class="botao mini" for="input-foto">{{ 'Trocar foto' if g.usuario.foto else 'Colocar foto' }}</label>
+      {% if g.usuario.foto %}
+      <form method="post" action="{{ url_for('auth.remover_foto') }}" onsubmit="return confirm('Remover tua foto?')"><button class="botao fantasma mini" type="submit">Remover</button></form>
+      {% endif %}
+      <p class="nota" style="margin:0">Usa uma foto tua. Foto de outra pessoa pode ser denunciada.</p>
+    </div>
+  </div>
+</section>
+
+<form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario-perfil">
+  <input type="hidden" name="com_interesses" value="1">
+  {# ---------------- dados #}
+  <section class="cartao">
+    <h2>{{ icone('pessoas') }} Dados</h2>
+    <div class="formulario">
+      <div class="linha-2">
+        <label class="campo">Nome <input name="nome" maxlength="30" value="{{ g.usuario.nome }}" required></label>
+        <label class="campo">Apelido junino <input name="apelido" maxlength="30" value="{{ g.usuario.apelido or '' }}" placeholder="Zé do Xote"></label>
+      </div>
+      <label class="campo">Cidade <input name="cidade" maxlength="40" value="{{ g.usuario.cidade or '' }}" placeholder="Recife – PE"></label>
+      <label class="campo">Bio <textarea name="bio" maxlength="140" rows="2" placeholder="Primeira vez no PP, doido(a) pra dançar">{{ g.usuario.bio or '' }}</textarea></label>
+      <label class="campo">Data de nascimento
+        {% if nascimento_br %}
+          <input value="{{ nascimento_br }}" disabled>
+          <small class="muted" style="font-weight:500">Não dá pra mudar depois de informada.</small>
+        {% else %}
+          <input type="date" name="nascimento" max="{{ hoje }}" {{ 'autofocus required' if completar }}>
+          <small class="muted" style="font-weight:500">Correio, Meu par, Bora junto e o feed são só pra maiores de 18.</small>
+        {% endif %}
+      </label>
+    </div>
+  </section>
+
+  {# ---------------- interesses #}
+  <section class="cartao" id="interesses">
+    <h2>{{ icone('coracao') }} O que tu procura no São João?</h2>
+    <div class="chips">
+      {% for i in interesses %}
+        <label class="chip"><input type="checkbox" name="interesse" value="{{ i }}" {{ 'checked' if i in marcados }}><span>{{ i }}</span></label>
+      {% endfor %}
+    </div>
+    <p class="nota">Usado no Meu par de forró pra achar gente parecida contigo.</p>
+  </section>
+
+  <div class="salvar-fixo">
+    <button class="botao cheio" type="submit">{{ icone('check') }} Salvar perfil</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Reduz a foto no próprio celular (máx. 512px) antes de enviar.
+  const input = document.getElementById('input-foto');
+  const aviso = document.getElementById('enviando-foto');
+  input.addEventListener('change', async () => {
+    const arquivo = input.files[0];
+    if (!arquivo) return;
+    aviso.hidden = false; window.scrollTo({ top: 0, behavior: 'smooth' });
+    try {
+      const url = URL.createObjectURL(arquivo);
+      const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+      const lado = 512, s = Math.max(lado / img.width, lado / img.height);
+      const c = document.createElement('canvas'); c.width = lado; c.height = lado;
+      const sw = lado / s, sh = lado / s;
+      c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, lado, lado);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
+      const dados = new FormData(); dados.append('foto', blob, 'foto.jpg');
+      const r = await fetch({{ url_for('auth.enviar_foto') | tojson }}, { method: 'POST', body: dados, headers: { Accept: 'application/json' } });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.erro);
+      location.reload();
+    } catch (e) {
+      aviso.hidden = true;
+      alert(e.message || 'Não deu pra usar essa foto. Tenta outra.');
+    }
+  });
+</script>
+{% endblock %}

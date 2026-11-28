@@ -4,98 +4,108 @@
 {% block appbar %}Meu perfil{% endblock %}
 
 {% block hero %}
-  <div class="perfil-topo">
-    <form class="troca-foto" method="post" action="{{ url_for('auth.enviar_foto') }}" enctype="multipart/form-data" id="form-foto">
-      <label aria-label="Trocar foto de perfil">
-        {% if g.usuario.foto %}
-          <img class="foto-perfil" id="foto-atual" src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
-        {% else %}
-          <span class="foto-perfil letra" id="foto-atual">{{ g.usuario.nome[0] | upper }}</span>
-        {% endif %}
-        <span class="camera">{{ icone('imagem') }}</span>
-        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp,image/*" hidden id="input-foto">
-      </label>
-      <noscript><button class="botao mini" type="submit">Enviar foto</button></noscript>
-    </form>
-    <div>
-      <h1>{{ g.usuario.nome }}</h1>
-      <p class="lead">{{ g.usuario.cidade or 'De onde tu é?' }}{% if anos %} • {{ anos }} anos{% endif %}</p>
+  <div class="perfil-vitrine">
+    <a class="foto-grande" href="{{ url_for('auth.editar_perfil') }}#foto" aria-label="Trocar foto">
+      {% if g.usuario.foto %}<img src="{{ g.usuario.foto }}" alt="" referrerpolicy="no-referrer">
+      {% else %}<span class="letra">{{ g.usuario.nome[0] | upper }}</span>{% endif %}
+      <span class="camera">{{ icone('imagem') }}</span>
+    </a>
+    <h1>{{ g.usuario.nome }}</h1>
+    {% if g.usuario.apelido %}<p class="apelido">“{{ g.usuario.apelido }}”</p>{% endif %}
+    <p class="lead">
+      {% if g.usuario.cidade %}{{ icone('pin') }} {{ g.usuario.cidade }}{% else %}De onde tu é?{% endif %}{% if anos %} • {{ anos }} anos{% endif %}
+    </p>
+    <div class="selos">
       {% if tem_passe %}<span class="selo-passe">{{ icone('estrela') }} Forrozeiro do Passe</span>{% endif %}
+      {% if titulo %}<span class="selo-titulo">{{ icone('trofeu') }} {{ titulo }}</span>{% endif %}
     </div>
   </div>
 {% endblock %}
 
 {% block conteudo %}
-<p class="aviso enviando-foto" id="enviando-foto" hidden>{{ icone('imagem') }} Enviando tua foto…</p>
-{% if completar %}
-<div class="aviso">{{ icone('info') }} Completa tua data de nascimento pra liberar a parte social.</div>
-{% endif %}
-
-<a class="cartao contador" href="{{ url_for('main.meu_sao_joao') }}" style="text-decoration:none;color:inherit">
-  <span class="chip-icone cor-fogo">{{ icone('calendario') }}</span>
-  <div class="contador-info">
-    <p class="kicker" style="color:var(--brasa);margin:0">Meu São João</p>
-    <h2>{{ dias }}/{{ total }} dias{% if titulo %} • {{ titulo }}{% endif %}</h2>
-  </div>
-  {{ icone('seta') }}
-</a>
-
-<a class="cartao chamada" href="{{ url_for('artes.pagina', tipo='rg') }}">
-  <span class="chip-icone cor-fogo">{{ icone('ticket') }}</span>
-  <div class="corpo"><b>Meu RG Junino</b><p class="muted" style="font-size:.88rem">Tua carteirinha de forrozeiro(a) pro story.</p></div>
-  {{ icone('seta') }}
-</a>
-
-<section class="cartao" id="dados">
-  <h2>{{ icone('pessoas') }} Como eu apareço</h2>
-  <form method="post" action="{{ url_for('auth.salvar_perfil') }}" class="formulario">
-    <div class="linha-2">
-      <label class="campo">Nome <input name="nome" maxlength="30" value="{{ g.usuario.nome }}" required></label>
-      <label class="campo">Cidade <input name="cidade" maxlength="40" value="{{ g.usuario.cidade or '' }}" placeholder="Recife – PE"></label>
-    </div>
-    <label class="campo">Bio <input name="bio" maxlength="140" value="{{ g.usuario.bio or '' }}" placeholder="Primeira vez no PP, doido(a) pra dançar"></label>
-    <label class="campo">Data de nascimento
-      {% if g.usuario.nascimento %}
-        <input value="{{ g.usuario.nascimento }}" disabled>
-        <small class="muted" style="font-weight:500">Não dá pra mudar depois de informada.</small>
-      {% else %}
-        <input type="date" name="nascimento" max="{{ hoje }}" {{ 'autofocus' if completar }}>
-        <small class="muted" style="font-weight:500">Correio, Meu par e Bora junto são só pra maiores de 18.</small>
-      {% endif %}
-    </label>
-    <div>
-      <span class="campo" style="margin-bottom:.4rem">Interesses</span>
-      {% if interesses %}<div class="comuns">{% for i in interesses %}<span>{{ i }}</span>{% endfor %}</div>{% endif %}
-      <a href="{{ url_for('main.meu_par') }}" style="font-size:.85rem;font-weight:600">{{ 'Mudar' if interesses else 'Escolher' }} interesses →</a>
-    </div>
-    <button class="botao cheio" type="submit">Salvar perfil</button>
-  </form>
-  <div class="foto-acoes">
-    <label class="botao secundario mini" for="input-foto">{{ icone('imagem') }} {{ 'Trocar foto' if g.usuario.foto else 'Colocar foto' }}</label>
-    {% if g.usuario.foto %}
-    <form method="post" action="{{ url_for('auth.remover_foto') }}" onsubmit="return confirm('Remover tua foto?')"><button class="botao fantasma mini" type="submit">Remover foto</button></form>
-    {% endif %}
-  </div>
-  <p class="nota">Tua foto aparece no correio, nas turmas, na Resenha e nas artes do story. Usa uma foto tua: foto de outra pessoa pode ser denunciada.</p>
+{# ---------------- números #}
+<section class="cartao numeros">
+  <a href="{{ url_for('main.meu_sao_joao') }}"><strong>{{ dias }}<small>/{{ total }}</small></strong><span>dias no PP</span></a>
+  <a href="#posts"><strong>{{ n_posts }}</strong><span>post{{ 's' if n_posts != 1 }}</span></a>
+  <a href="#turmas"><strong>{{ turmas | length }}</strong><span>turma{{ 's' if turmas|length != 1 }}</span></a>
+  <a href="#posts"><strong>{{ curtidas }}</strong><span>curtida{{ 's' if curtidas != 1 }}</span></a>
 </section>
 
+<div class="acoes perfil-acoes">
+  <a class="botao" href="{{ url_for('auth.editar_perfil') }}">{{ icone('usuario') }} Editar perfil</a>
+  <a class="botao secundario" href="{{ url_for('artes.pagina', tipo='rg') }}">{{ icone('ticket') }} Meu RG Junino</a>
+</div>
+
+{# ---------------- sobre #}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Sobre mim</h2>
+  {% if g.usuario.bio %}<p class="bio-grande">{{ g.usuario.bio }}</p>
+  {% else %}<p class="muted">Conta um pouco de ti pra galera. <a href="{{ url_for('auth.editar_perfil') }}">Escrever bio</a></p>{% endif %}
+  {% if interesses %}
+    <div class="comuns" style="margin-top:.8rem">{% for i in interesses %}<span>{{ i }}</span>{% endfor %}</div>
+  {% else %}
+    <p class="muted" style="margin-top:.6rem"><a href="{{ url_for('auth.editar_perfil') }}#interesses">Marca teus interesses</a> pra achar teu par de forró.</p>
+  {% endif %}
+</section>
+
+{# ---------------- conquistas #}
+<section class="cartao">
+  <h2>{{ icone('trofeu') }} Conquistas <small>{{ dias }}/{{ total }} dias</small></h2>
+  <div class="conquistas">
+    {% for c in conquistas %}
+    <div class="conquista {{ 'ok' if c.liberada }}" title="{{ c.rotulo }}">
+      <span>{{ icone('trofeu') if c.liberada else icone('estrela') }}</span>
+      <b>{{ c.nome }}</b><small>{{ c.rotulo }}</small>
+    </div>
+    {% endfor %}
+  </div>
+  {% if proxima %}<p class="nota">Faltam <b>{{ proxima.faltam }} dia{{ 's' if proxima.faltam != 1 }}</b> para {{ proxima.nome }}.</p>{% endif %}
+</section>
+
+{# ---------------- posts #}
+<section class="cartao" id="posts">
+  <h2>{{ icone('balao') }} Meus posts na Resenha</h2>
+  {% for p in meus_posts %}
+  <a class="meu-post" href="{{ url_for('feed.post', pid=p.id) }}">
+    <small>{{ p.tipo.emoji }} {{ p.tipo.nome }} • {{ p.quando }}</small>
+    <p>{{ p.texto | truncate(120) }}</p>
+    <small class="muted">{{ icone('coracao') }} {{ p.curtidas }} &nbsp; {{ icone('balao') }} {{ p.comentarios }}</small>
+  </a>
+  {% else %}
+  <p class="muted">Tu ainda não postou nada. <a href="{{ url_for('main.resenha') }}">Conta o que tá rolando no PP!</a></p>
+  {% endfor %}
+</section>
+
+{# ---------------- turmas #}
+<section class="cartao" id="turmas">
+  <h2>{{ icone('pessoas') }} Minhas turmas</h2>
+  {% for t in turmas %}
+  <a class="pessoa conversa-item" href="{{ url_for('turmas.turma', gid=t.id) }}">
+    <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span>
+    <div class="corpo"><b>{{ t.nome }}</b>{% if t.criei %} <span class="tag">criei</span>{% endif %}{% if t.quando %}<p class="bio">{{ t.quando }}</p>{% endif %}</div>
+    {{ icone('seta') }}
+  </a>
+  {% else %}
+  <p class="muted">Nenhuma turma ainda. <a href="{{ url_for('turmas.lista') }}">Bora junto?</a></p>
+  {% endfor %}
+</section>
+
+{# ---------------- passe #}
 <section class="cartao">
   <h2>{{ icone('ticket') }} Meu Passe</h2>
   {% if pag %}
     <ul class="lista">
       <li class="item ok"><span class="marcador">{{ icone('check') }}</span><div class="corpo"><b>Passe do PP ativo</b><small>Vale pra toda a temporada do São João 2027</small></div></li>
     </ul>
-    <table style="margin-top:.6rem"><tbody>
-      {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}<tr><td class="muted">Comprado em</td><td>{{ d[2] }}/{{ d[1] }}/{{ d[0] }}</td></tr>
-      <tr><td class="muted">Valor</td><td>R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix</td></tr>
-    </tbody></table>
-    <p class="nota">Pagamento único: sem mensalidade e sem renovação automática.</p>
+    {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}
+    <p class="nota">Comprado em {{ d[2] }}/{{ d[1] }}/{{ d[0] }} • R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix • Pagamento único, sem renovação.</p>
   {% else %}
-    <p class="muted">Tu ainda não tem o Passe. Ele libera correio, Meu par e Bora junto por R$ {{ preco_passe }} na temporada inteira.</p>
+    <p class="muted">O Passe libera correio, Meu par, Bora junto e o feed da Resenha por R$ {{ preco_passe }} na temporada inteira.</p>
     <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Pegar o Passe</a></div>
   {% endif %}
 </section>
 
+{# ---------------- conta #}
 <section class="cartao">
   <h2>{{ icone('info') }} Conta</h2>
   <table><tbody>
@@ -108,40 +118,10 @@
   <details class="apagar">
     <summary>Apagar minha conta</summary>
     <form method="post" action="{{ url_for('auth.apagar_conta') }}" class="formulario" style="margin-top:.8rem">
-      <p class="nota" style="margin:0">Apaga teus dias, correios, grupos e dados pessoais. Registros de pagamento ficam guardados sem teus dados, por obrigação fiscal.</p>
+      <p class="nota" style="margin:0">Apaga teus dias, correios, posts, grupos, foto e dados pessoais. Registros de pagamento ficam guardados sem teus dados, por obrigação fiscal.</p>
       <label class="campo">Digita APAGAR pra confirmar <input name="confirmo" autocomplete="off"></label>
       <button class="botao fantasma cheio" style="color:#b4234d" type="submit">Apagar de vez</button>
     </form>
   </details>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  // Reduz a foto no próprio celular (máx. 512px) antes de enviar.
-  const input = document.getElementById('input-foto');
-  const aviso = document.getElementById('enviando-foto');
-  input.addEventListener('change', async () => {
-    const arquivo = input.files[0];
-    if (!arquivo) return;
-    aviso.hidden = false;
-    try {
-      const url = URL.createObjectURL(arquivo);
-      const img = await new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
-      const lado = 512, s = Math.max(lado / img.width, lado / img.height);
-      const c = document.createElement('canvas'); c.width = lado; c.height = lado;
-      const sw = lado / s, sh = lado / s;
-      c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, lado, lado);
-      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86));
-      const dados = new FormData(); dados.append('foto', blob, 'foto.jpg');
-      const r = await fetch({{ url_for('auth.enviar_foto') | tojson }}, { method: 'POST', body: dados, headers: { Accept: 'application/json' } });
-      const j = await r.json();
-      if (!j.ok) throw new Error(j.erro);
-      location.reload();
-    } catch (e) {
-      aviso.hidden = true;
-      alert(e.message || 'Não deu pra usar essa foto. Tenta outra.');
-    }
-  });
-</script>
 {% endblock %}

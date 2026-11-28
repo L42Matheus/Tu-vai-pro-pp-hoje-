@@ -141,7 +141,7 @@ def requer_social(view):
         anos = idade(g.usuario["nascimento"])
         if anos is None:
             flash("Antes, confirma tua data de nascimento: a parte social é só pra maiores de 18.")
-            return redirect(url_for("auth.perfil", completar=1))
+            return redirect(url_for("auth.editar_perfil", completar=1))
         if anos < IDADE_MINIMA_SOCIAL:
             flash("A parte de conhecer gente é só pra maiores de 18. O resto do app é todo teu!")
             return redirect(url_for("auth.perfil"))
@@ -287,41 +287,73 @@ def sair():
 @bp.get("/perfil")
 @requer_login
 def perfil():
-    from . import core
+    from . import core, feed
     from .passe import passe_ativo
     db = get_db()
-    dias = db.execute("SELECT COUNT(*) FROM presencas WHERE user_id = ?", (g.uid,)).fetchone()[0]
+    uid = g.uid
+    dias = db.execute("SELECT COUNT(*) FROM presencas WHERE user_id = ?", (uid,)).fetchone()[0]
     total = g.usuario["total_dias"]
-    interesses = [r["interesse"] for r in db.execute("SELECT interesse FROM interesses WHERE user_id = ?", (g.uid,))]
-    provedores = [r["provedor"] for r in db.execute("SELECT provedor FROM identidades WHERE user_id = ?", (g.uid,))]
-    pag = passe_ativo()
+    agora = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    posts = db.execute(
+        """SELECT p.*, (SELECT COUNT(*) FROM post_curtidas c WHERE c.post_id = p.id) AS curtidas,
+                  (SELECT COUNT(*) FROM post_comentarios m WHERE m.post_id = p.id AND m.oculto = 0) AS comentarios
+           FROM posts p WHERE p.autor = ? AND p.oculto = 0 AND (p.expira_em IS NULL OR p.expira_em > ?)
+           ORDER BY p.id DESC""", (uid, agora)).fetchall()
+    curtidas = db.execute("""SELECT COUNT(*) FROM post_curtidas c JOIN posts p ON p.id = c.post_id
+                             WHERE p.autor = ?""", (uid,)).fetchone()[0]
+    turmas = db.execute("""SELECT gr.id, gr.nome, gr.quando, gr.criador = ? AS criei FROM grupos gr
+                           JOIN grupo_membros m ON m.grupo_id = gr.id WHERE m.user_id = ? ORDER BY gr.id DESC""",
+                        (uid, uid)).fetchall()
+    interesses = [r["interesse"] for r in db.execute("SELECT interesse FROM interesses WHERE user_id = ?", (uid,))]
+    provedores = [r["provedor"] for r in db.execute("SELECT provedor FROM identidades WHERE user_id = ?", (uid,))]
+    meus_posts = [{"id": r["id"], "tipo": feed.TIPOS_POR_ID.get(r["tipo"], feed.TIPOS_POR_ID["resenha"]),
+                   "texto": r["texto"], "quando": feed.ha_quanto(r["criado_em"]),
+                   "curtidas": r["curtidas"], "comentarios": r["comentarios"]} for r in posts[:3]]
     return render_template(
         "perfil.html", dias=dias, total=total, titulo=core.titulo(dias, total),
-        interesses=interesses, provedores=provedores, pag=pag,
-        anos=idade(g.usuario["nascimento"]), completar=request.args.get("completar"),
-        hoje=date.today().isoformat())
+        conquistas=core.tabela_conquistas(dias, total), proxima=core.proxima_conquista(dias, total),
+        n_posts=len(posts), curtidas=curtidas, turmas=turmas, meus_posts=meus_posts,
+        interesses=interesses, provedores=provedores, pag=passe_ativo(), anos=idade(g.usuario["nascimento"]))
+
+
+@bp.get("/perfil/editar")
+@requer_login
+def editar_perfil():
+    marcados = {r["interesse"] for r in get_db().execute("SELECT interesse FROM interesses WHERE user_id = ?", (g.uid,))}
+    nasc = g.usuario["nascimento"]
+    return render_template(
+        "editar_perfil.html", interesses=data.INTERESSES, marcados=marcados,
+        nascimento_br="/".join(reversed(nasc.split("-"))) if nasc else None,
+        completar=request.args.get("completar"), hoje=date.today().isoformat())
 
 
 @bp.post("/perfil")
 @requer_login
 def salvar_perfil():
-    nome = (request.form.get("nome") or "").strip()[:30] or NOME_PADRAO
-    cidade = (request.form.get("cidade") or "").strip()[:40] or None
-    bio = (request.form.get("bio") or "").strip()[:140] or None
-    nascimento = (request.form.get("nascimento") or "").strip() or None
+    f = request.form
+    nome = (f.get("nome") or "").strip()[:30] or NOME_PADRAO
+    cidade = (f.get("cidade") or "").strip()[:40] or None
+    bio = (f.get("bio") or "").strip()[:140] or None
+    nascimento = (f.get("nascimento") or "").strip() or None
     if nascimento:
         anos = idade(nascimento)
         if anos is None or anos < 0 or anos > 110:
             flash("Data de nascimento inválida.")
-            return redirect(url_for("auth.perfil"))
+            return redirect(url_for("auth.editar_perfil"))
     db = get_db()
     # a data de nascimento não muda depois de informada (evita burlar o 18+)
     db.execute("""UPDATE usuarios SET nome = ?, cidade = ?, bio = ?,
                   nascimento = COALESCE(nascimento, ?) WHERE id = ?""",
                (nome, cidade, bio, nascimento, g.uid))
+    if "apelido" in f:
+        db.execute("UPDATE usuarios SET apelido = ? WHERE id = ?", ((f.get("apelido") or "").strip()[:30] or None, g.uid))
+    if f.get("com_interesses"):
+        escolhidos = [i for i in f.getlist("interesse") if i in data.INTERESSES]
+        db.execute("DELETE FROM interesses WHERE user_id = ?", (g.uid,))
+        db.executemany("INSERT INTO interesses (user_id, interesse) VALUES (?, ?)", [(g.uid, i) for i in escolhidos])
     db.commit()
     flash("Perfil salvo!")
-    return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
+    return redirect(proximo_seguro(f.get("proximo"), url_for("auth.perfil")))
 
 
 # ------------------------------------------------------------------ foto de perfil

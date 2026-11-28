@@ -132,7 +132,7 @@ def test_idade_e_regra_18(client):
     client.post(r.headers["Location"] + "/simular")
     # sem data de nascimento: pede pra completar
     r = client.post("/correio/enviar", data={"perfil_id": "1", "mensagem": "Oi"})
-    assert "/perfil?completar=1" in r.headers["Location"]
+    assert "/perfil/editar?completar=1" in r.headers["Location"]
     hoje = date.today()
     menor = date(hoje.year - 16, 1, 1).isoformat()
     client.post("/perfil", data={"nome": "Lu", "nascimento": menor})
@@ -185,3 +185,21 @@ def test_renomeia_turma_turistas_em_banco_existente(tmp_path):
     create_app({"TESTING": True, "DATABASE": caminho, "SECRET_KEY": "t"})
     con = sqlite3.connect(caminho)
     assert con.execute("SELECT nome FROM grupos WHERE id = 1").fetchone()[0] == "Turistando no PP"
+
+
+def test_perfil_vitrine_e_edicao(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    client.post("/meu-sao-joao/dia/1")
+    client.post("/perfil", data={"nome": "Lu", "apelido": "Lu do Xote", "cidade": "Patos – PB",
+                                 "bio": "Forró até amanhecer", "nascimento": "1994-06-23",
+                                 "com_interesses": "1", "interesse": ["Curtir os shows", "inventado"]})
+    pagina = client.get("/perfil").get_data(as_text=True)
+    for trecho in ["Lu do Xote", "Patos – PB", "Forró até amanhecer", "Curtir os shows", "Estreante do PP",
+                   "dias no PP", "Editar perfil", "Meu RG Junino", "Conquistas", "Meus posts", "Minhas turmas"]:
+        assert trecho in pagina, trecho
+    assert "inventado" not in pagina
+    editar = client.get("/perfil/editar").get_data(as_text=True)
+    assert "23/06/1994" in editar and 'value="Curtir os shows" checked' in editar
+    # salvar sem o bloco de interesses (ex.: outro formulário) não apaga os interesses
+    client.post("/perfil", data={"nome": "Lu"})
+    assert "Curtir os shows" in client.get("/perfil").get_data(as_text=True)

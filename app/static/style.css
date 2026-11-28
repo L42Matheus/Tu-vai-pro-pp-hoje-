@@ -805,3 +805,55 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .troca-foto .camera .ic { width: 16px; height: 16px; }
 .foto-acoes { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
 .foto-acoes form { margin: 0; }
+
+/* ------------------------------------------------------------ perfil (vitrine) */
+.perfil-vitrine { display: grid; justify-items: center; text-align: center; gap: .15rem; padding-bottom: .4rem; }
+.foto-grande { position: relative; display: block; width: 112px; height: 112px; cursor: pointer; text-decoration: none; }
+.foto-grande img, .foto-grande .letra {
+  width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
+  box-shadow: 0 0 0 4px rgba(255,255,255,.9), 0 0 0 7px var(--milho), 0 14px 30px -12px rgba(0,0,0,.6);
+}
+.foto-grande .letra { background: linear-gradient(150deg, #ff8a3d, var(--brasa)); color: #fff; font: 800 2.8rem var(--f-titulo); }
+.foto-grande .camera { position: absolute; right: 0; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--milho); color: var(--noite); box-shadow: 0 0 0 3px var(--noite-2); }
+.foto-grande .camera .ic { width: 17px; height: 17px; }
+.perfil-vitrine h1 { margin-top: .8rem; font-size: 1.8rem; }
+.perfil-vitrine .apelido { color: var(--milho); font-weight: 700; font-style: italic; }
+.perfil-vitrine .lead { margin-top: .15rem; display: inline-flex; gap: .3rem; align-items: center; justify-content: center; }
+.perfil-vitrine .lead .ic { width: 1em; height: 1em; }
+.selos { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: center; margin-top: .6rem; }
+.selo-titulo { display: inline-flex; align-items: center; gap: .3rem; font-size: .75rem; font-weight: 700; color: #fff;
+  background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); padding: .25rem .6rem; border-radius: 999px; }
+.selo-titulo .ic, .selos .selo-passe .ic { width: 1em; height: 1em; }
+.selos .selo-passe { margin-top: 0; }
+
+.numeros { display: grid; grid-template-columns: repeat(4, 1fr); padding: .9rem .4rem; }
+.numeros a { display: grid; justify-items: center; gap: .1rem; text-decoration: none; color: var(--tinta); }
+.numeros a + a { border-left: 1px solid var(--linha-2); }
+.numeros strong { font: 800 1.45rem var(--f-titulo); }
+.numeros strong small { font-size: .8rem; color: var(--tinta-2); }
+.numeros span { font-size: .75rem; color: var(--tinta-2); font-weight: 600; }
+.perfil-acoes { margin-top: 0; }
+.bio-grande { font-size: 1.02rem; line-height: 1.5; }
+
+.conquistas { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.conquista { display: grid; justify-items: center; text-align: center; gap: .2rem; padding: .7rem .4rem; border-radius: var(--raio-p);
+  background: var(--papel); border: 1px dashed var(--linha); opacity: .55; }
+.conquista span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--tinta-2); }
+.conquista b { font-size: .78rem; line-height: 1.2; }
+.conquista small { font-size: .68rem; color: var(--tinta-2); }
+.conquista.ok { opacity: 1; border-style: solid; border-color: #ffe39a; background: #fff8e6; }
+.conquista.ok span { background: var(--milho); color: var(--noite); }
+
+.meu-post { display: grid; gap: .25rem; padding: .7rem 0; border-bottom: 1px solid var(--linha-2); text-decoration: none; color: var(--tinta); }
+.meu-post:last-of-type { border-bottom: 0; }
+.meu-post small { color: var(--tinta-2); font-size: .78rem; display: inline-flex; align-items: center; gap: .25rem; }
+.meu-post .ic { width: 1em; height: 1em; }
+
+/* editar perfil */
+.foto-edicao { display: flex; gap: 1.2rem; align-items: center; }
+.foto-edicao .foto-grande { width: 96px; height: 96px; flex-shrink: 0; }
+.foto-edicao .foto-grande img, .foto-edicao .foto-grande .letra { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--linha); }
+.foto-edicao .foto-acoes { display: grid; gap: .5rem; justify-items: start; margin: 0; }
+.formulario-perfil { display: grid; gap: 1rem; }
+.salvar-fixo { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + .6rem); z-index: 5; }
