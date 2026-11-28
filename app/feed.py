@@ -243,8 +243,8 @@ def denunciar(alvo, aid):
         abort(404)
     db.execute("INSERT OR IGNORE INTO conteudo_denuncias (denunciante, alvo_tipo, alvo_id, motivo) VALUES (?, ?, ?, ?)",
                (g.uid, alvo, aid, motivo))
-    total = db.execute("SELECT COUNT(DISTINCT denunciante) FROM conteudo_denuncias WHERE alvo_tipo = ? AND alvo_id = ?",
-                       (alvo, aid)).fetchone()[0]
+    total = db.execute("""SELECT COUNT(DISTINCT denunciante) FROM conteudo_denuncias
+                          WHERE alvo_tipo = ? AND alvo_id = ? AND resolvida_em IS NULL""", (alvo, aid)).fetchone()[0]
     if total >= DENUNCIAS_PARA_OCULTAR:
         db.execute(f"UPDATE {tabela} SET oculto = 1 WHERE id = ?", (aid,))
     # registra também na lista geral de denúncias da pessoa (conta para suspensão)

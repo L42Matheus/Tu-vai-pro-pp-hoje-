@@ -1,0 +1,242 @@
+"""Painel de moderação: denúncias, contas em revisão, Resenha oculta, banidos e histórico.
+
+Quem pode entrar:
+- Conta logada com Google cujo e-mail está em MODERADORES (variável no Railway); ou
+- Conta logada que digitou a MODERACAO_CHAVE (variável no Railway) em /moderacao/entrar.
+  Serve enquanto o login com Google não está ligado (o login de demonstração não confirma e-mail).
+Para quem não é moderador, as páginas respondem 404 (nem parecem existir).
+"""
+from __future__ import annotations
+
+import secrets
+from datetime import datetime, timezone
+from functools import wraps
+
+from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request, session,
+                   url_for)
+
+from .auth import _apagar_arquivo_foto, esta_logado, idade
+from .cartas import MOTIVOS, suspensos
+from .db import get_db
+
+bp = Blueprint("moderacao", __name__, url_prefix="/moderacao")
+
+
+def _agora() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def eh_moderador() -> bool:
+    if "uid" not in g or not esta_logado():
+        return False
+    if session.get("moderador") == g.uid:
+        return True
+    emails = {e.strip().lower() for e in (current_app.config.get("MODERADORES") or "").split(",") if e.strip()}
+    if not emails:
+        return False
+    row = get_db().execute("SELECT 1 FROM identidades WHERE user_id = ? AND provedor = 'google' AND lower(email) IN ({})"
+                           .format(",".join("?" * len(emails))), (g.uid, *emails)).fetchone()
+    return row is not None
+
+
+def requer_moderador(view):
+    @wraps(view)
+    def envolvida(*args, **kwargs):
+        if not eh_moderador():
+            abort(404)
+        return view(*args, **kwargs)
+    return envolvida
+
+
+def registrar(acao: str, alvo: str = None, detalhe: str = None):
+    get_db().execute("INSERT INTO moderacao_log (moderador, acao, alvo, detalhe) VALUES (?, ?, ?, ?)",
+                     (g.uid, acao, alvo, (detalhe or "")[:500] or None))
+
+
+@bp.app_template_filter("data_cg")
+def data_cg(utc_texto) -> str:
+    """'2026-11-28 02:01:00' (UTC) -> '27/11 23:01' em Campina Grande."""
+    from datetime import timedelta
+    try:
+        dt = datetime.strptime(str(utc_texto)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+    except ValueError:
+        return str(utc_texto or "")
+    return dt.astimezone(timezone(timedelta(hours=-3))).strftime("%d/%m %H:%M")
+
+
+@bp.app_context_processor
+def contexto_moderacao():
+    return {"eh_moderador": eh_moderador()}
+
+
+# ------------------------------------------------------------------ entrar com a chave
+@bp.route("/entrar", methods=["GET", "POST"])
+def entrar():
+    chave = current_app.config.get("MODERACAO_CHAVE") or ""
+    if not chave or not esta_logado():
+        abort(404)
+    if request.method == "POST":
+        if secrets.compare_digest((request.form.get("chave") or "").encode(), chave.encode()):
+            session["moderador"] = g.uid
+            registrar("entrou com a chave")
+            get_db().commit()
+            return redirect(url_for("moderacao.painel"))
+        flash("Chave errada.")
+    return render_template("moderacao/entrar.html")
+
+
+@bp.post("/sair")
+@requer_moderador
+def sair():
+    session.pop("moderador", None)
+    return redirect(url_for("main.inicio"))
+
+
+# ------------------------------------------------------------------ painel
+def _contas_em_revisao() -> list:
+    db = get_db()
+    ids = suspensos() - {r["id"] for r in db.execute("SELECT id FROM usuarios WHERE banido_em IS NOT NULL")}
+    abertas = {r["denunciado"] for r in db.execute("SELECT DISTINCT denunciado FROM denuncias WHERE resolvida_em IS NULL")}
+    contas = []
+    for uid in sorted(ids | abertas):
+        u = db.execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone()
+        if u is None:
+            continue
+        dens = db.execute(
+            """SELECT d.*, r.nome AS denunciante_nome FROM denuncias d LEFT JOIN usuarios r ON r.id = d.denunciante
+               WHERE d.denunciado = ? AND d.resolvida_em IS NULL ORDER BY d.id DESC""", (uid,)).fetchall()
+        provas = []
+        for d in dens:
+            if d["carta_id"]:
+                carta = db.execute("SELECT * FROM cartas WHERE id = ?", (d["carta_id"],)).fetchone()
+                msgs = db.execute(
+                    """SELECT m.texto, m.criado_em, u.nome FROM mensagens m JOIN usuarios u ON u.id = m.autor
+                       WHERE m.carta_id = ? ORDER BY m.id DESC LIMIT 15""", (d["carta_id"],)).fetchall()
+                provas.append({"denuncia": d["id"], "correio": carta["mensagem"] if carta else None,
+                               "mensagens": list(reversed(msgs))})
+        contas.append({"u": u, "idade": idade(u["nascimento"]), "suspensa": uid in ids, "denuncias": dens,
+                       "provas": provas, "motivos": sorted({MOTIVOS.get(d["motivo"], d["motivo"]) for d in dens})})
+    contas.sort(key=lambda c: (not c["suspensa"], -len(c["denuncias"])))
+    return contas
+
+
+@bp.get("")
+@requer_moderador
+def painel():
+    db = get_db()
+    posts = db.execute(
+        """SELECT p.*, u.nome, (SELECT COUNT(*) FROM conteudo_denuncias d WHERE d.alvo_tipo = 'post' AND d.alvo_id = p.id
+                                AND d.resolvida_em IS NULL) AS denuncias
+           FROM posts p JOIN usuarios u ON u.id = p.autor WHERE p.oculto = 1 ORDER BY p.id DESC LIMIT 50""").fetchall()
+    comentarios = db.execute(
+        """SELECT c.*, u.nome FROM post_comentarios c JOIN usuarios u ON u.id = c.autor
+           WHERE c.oculto = 1 ORDER BY c.id DESC LIMIT 50""").fetchall()
+    banidos = db.execute(
+        """SELECT b.*, u.nome FROM banidos b LEFT JOIN usuarios u ON u.id = b.user_id ORDER BY b.criado_em DESC""").fetchall()
+    log = db.execute(
+        """SELECT l.*, u.nome AS moderador_nome FROM moderacao_log l LEFT JOIN usuarios u ON u.id = l.moderador
+           ORDER BY l.id DESC LIMIT 30""").fetchall()
+    contas = _contas_em_revisao()
+    return render_template("moderacao/painel.html", contas=contas, posts=posts, comentarios=comentarios,
+                           banidos=banidos, log=log,
+                           resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
+                                   "abertas": sum(len(c["denuncias"]) for c in contas),
+                                   "ocultos": len(posts) + len(comentarios), "banidos": len(banidos)})
+
+
+# ------------------------------------------------------------------ ações sobre contas
+def _conta(uid: str):
+    u = get_db().execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone()
+    if u is None:
+        abort(404)
+    return u
+
+
+@bp.post("/conta/<uid>/reativar")
+@requer_moderador
+def reativar(uid):
+    _conta(uid)
+    db = get_db()
+    db.execute("UPDATE denuncias SET resolvida_em = ?, resultado = 'arquivada', resolvida_por = ? "
+               "WHERE denunciado = ? AND resolvida_em IS NULL", (_agora(), g.uid, uid))
+    registrar("reativou conta (denúncias arquivadas)", uid)
+    db.commit()
+    flash("Denúncias arquivadas. A conta voltou ao normal.")
+    return redirect(url_for("moderacao.painel"))
+
+
+@bp.post("/conta/<uid>/banir")
+@requer_moderador
+def banir(uid):
+    u = _conta(uid)
+    if uid == g.uid:
+        abort(400)
+    motivo = (request.form.get("motivo") or "").strip()[:200] or "Violação das regras da comunidade"
+    db = get_db()
+    db.execute("UPDATE usuarios SET banido_em = ?, banido_motivo = ?, meu_par_ativo = 0 WHERE id = ?",
+               (_agora(), motivo, uid))
+    db.execute("UPDATE denuncias SET resolvida_em = ?, resultado = 'confirmada', resolvida_por = ? "
+               "WHERE denunciado = ? AND resolvida_em IS NULL", (_agora(), g.uid, uid))
+    emails = {r["email"].lower() for r in db.execute("SELECT email FROM identidades WHERE user_id = ? AND email IS NOT NULL", (uid,))}
+    if u["email"]:
+        emails.add(u["email"].lower())
+    for e in emails:
+        db.execute("INSERT OR IGNORE INTO banidos (email, user_id, motivo) VALUES (?, ?, ?)", (e, uid, motivo))
+    db.execute("DELETE FROM grupo_membros WHERE user_id = ?", (uid,))
+    db.execute("UPDATE posts SET oculto = 1 WHERE autor = ?", (uid,))
+    registrar("baniu conta", uid, motivo)
+    db.commit()
+    flash(f"{u['nome']} foi banido(a).")
+    return redirect(url_for("moderacao.painel"))
+
+
+@bp.post("/conta/<uid>/desbanir")
+@requer_moderador
+def desbanir(uid):
+    _conta(uid)
+    db = get_db()
+    db.execute("UPDATE usuarios SET banido_em = NULL, banido_motivo = NULL WHERE id = ?", (uid,))
+    db.execute("DELETE FROM banidos WHERE user_id = ?", (uid,))
+    registrar("desbaniu conta", uid)
+    db.commit()
+    flash("Banimento desfeito.")
+    return redirect(url_for("moderacao.painel") + "#banidos")
+
+
+@bp.post("/conta/<uid>/remover-foto")
+@requer_moderador
+def remover_foto(uid):
+    u = _conta(uid)
+    _apagar_arquivo_foto(u["foto"])
+    db = get_db()
+    db.execute("UPDATE usuarios SET foto = NULL WHERE id = ?", (uid,))
+    registrar("removeu foto de perfil", uid)
+    db.commit()
+    flash("Foto removida.")
+    return redirect(url_for("moderacao.painel"))
+
+
+# ------------------------------------------------------------------ Resenha
+@bp.post("/<alvo>/<int:aid>/<acao>")
+@requer_moderador
+def conteudo(alvo, aid, acao):
+    if alvo not in ("post", "comentario") or acao not in ("restaurar", "apagar"):
+        abort(404)
+    tabela = "posts" if alvo == "post" else "post_comentarios"
+    db = get_db()
+    item = db.execute(f"SELECT * FROM {tabela} WHERE id = ?", (aid,)).fetchone()
+    if item is None:
+        abort(404)
+    if acao == "restaurar":
+        db.execute(f"UPDATE {tabela} SET oculto = 0 WHERE id = ?", (aid,))
+        db.execute("UPDATE conteudo_denuncias SET resolvida_em = ? WHERE alvo_tipo = ? AND alvo_id = ?", (_agora(), alvo, aid))
+        # as denúncias contra o autor por causa deste conteúdo também são arquivadas
+        db.execute("""UPDATE denuncias SET resolvida_em = ?, resultado = 'arquivada', resolvida_por = ?
+                      WHERE denunciado = ? AND resolvida_em IS NULL AND detalhe = ?""",
+                   (_agora(), g.uid, item["autor"], f"Resenha ({alvo}): {item['texto'][:400]}"))
+    else:
+        db.execute(f"DELETE FROM {tabela} WHERE id = ?", (aid,))
+    registrar(f"{acao} {alvo}", str(aid))
+    db.commit()
+    flash("Restaurado." if acao == "restaurar" else "Apagado.")
+    return redirect(url_for("moderacao.painel") + "#resenha")

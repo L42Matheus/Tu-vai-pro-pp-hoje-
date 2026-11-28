@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Moderação • PPzeiros{% endblock %}
+{% block appbar %}Moderação{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Só moderadores</p>
+  <h1>Painel de <em>moderação</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao numeros">
+  <a href="#contas"><strong>{{ resumo.revisao }}</strong><span>em revisão</span></a>
+  <a href="#contas"><strong>{{ resumo.abertas }}</strong><span>denúncias</span></a>
+  <a href="#resenha"><strong>{{ resumo.ocultos }}</strong><span>ocultos</span></a>
+  <a href="#banidos"><strong>{{ resumo.banidos }}</strong><span>banidos</span></a>
+</section>
+
+{# ---------------- contas #}
+<div class="secao-titulo" id="contas"><h2>Contas denunciadas</h2></div>
+{% for c in contas %}
+<section class="cartao mod-conta">
+  <div class="pessoa">
+    {% if c.u.foto %}<img class="avatar foto" src="{{ c.u.foto }}" alt="" referrerpolicy="no-referrer" style="width:56px;height:56px">
+    {% else %}<div class="avatar av-0" style="width:56px;height:56px">{{ c.u.nome[0] | upper }}</div>{% endif %}
+    <div class="corpo">
+      <b>{{ c.u.nome }}{% if c.idade %}, {{ c.idade }}{% endif %}</b>
+      <small>{{ c.u.email or 'sem e-mail' }} • conta de {{ c.u.criado_em[:10] }}</small>
+      <div class="comuns">
+        {% if c.suspensa %}<span class="mod-suspensa">Suspensa até revisão</span>{% endif %}
+        {% for m in c.motivos %}<span>{{ m }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <ul class="mod-denuncias">
+    {% for d in c.denuncias %}
+    <li><b>{{ d.denunciante_nome or 'Alguém' }}</b> • {{ d.motivo }} • {{ d.criado_em | data_cg }}{% if d.detalhe %}<p>“{{ d.detalhe }}”</p>{% endif %}</li>
+    {% endfor %}
+  </ul>
+
+  {% for prova in c.provas %}
+  <details class="mod-prova">
+    <summary>Ver conversa denunciada</summary>
+    {% if prova.correio %}<p class="muted"><b>Correio:</b> “{{ prova.correio }}”</p>{% endif %}
+    {% for m in prova.mensagens %}<p><b>{{ m.nome }}:</b> {{ m.texto }} <small class="muted">{{ m.criado_em | data_cg }}</small></p>{% endfor %}
+  </details>
+  {% endfor %}
+
+  <div class="acoes">
+    <form method="post" action="{{ url_for('moderacao.reativar', uid=c.u.id) }}"><button class="botao secundario" type="submit">Reativar</button></form>
+    {% if c.u.foto %}<form method="post" action="{{ url_for('moderacao.remover_foto', uid=c.u.id) }}"><button class="botao secundario" type="submit">Remover foto</button></form>{% endif %}
+  </div>
+  <form method="post" action="{{ url_for('moderacao.banir', uid=c.u.id) }}" class="mod-banir" onsubmit="return confirm('Banir essa conta? Ela some de tudo e o e-mail não entra mais.')">
+    <input name="motivo" maxlength="200" placeholder="Motivo do banimento (ex.: pediu Pix)">
+    <button class="botao" type="submit" style="background:#b4234d">Banir</button>
+  </form>
+</section>
+{% else %}
+<section class="cartao vazio-feed"><p class="emoji-grande">✅</p><b>Nenhuma denúncia aberta.</b></section>
+{% endfor %}
+
+{# ---------------- resenha #}
+<div class="secao-titulo" id="resenha"><h2>Resenha oculta por denúncia</h2></div>
+<section class="cartao">
+  {% for p in posts %}
+  <div class="mod-item">
+    <small class="muted">Post de {{ p.nome }} • {{ p.tipo }} • {{ p.denuncias }} denúncia{{ 's' if p.denuncias != 1 }}</small>
+    <p>{{ p.texto }}</p>
+    <div class="acoes">
+      <form method="post" action="{{ url_for('moderacao.conteudo', alvo='post', aid=p.id, acao='restaurar') }}"><button class="botao secundario mini">Restaurar</button></form>
+      <form method="post" action="{{ url_for('moderacao.conteudo', alvo='post', aid=p.id, acao='apagar') }}"><button class="botao fantasma mini">Apagar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+  {% for c in comentarios %}
+  <div class="mod-item">
+    <small class="muted">Comentário de {{ c.nome }}</small>
+    <p>{{ c.texto }}</p>
+    <div class="acoes">
+      <form method="post" action="{{ url_for('moderacao.conteudo', alvo='comentario', aid=c.id, acao='restaurar') }}"><button class="botao secundario mini">Restaurar</button></form>
+      <form method="post" action="{{ url_for('moderacao.conteudo', alvo='comentario', aid=c.id, acao='apagar') }}"><button class="botao fantasma mini">Apagar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+  {% if not posts and not comentarios %}<p class="muted">Nada oculto na Resenha.</p>{% endif %}
+</section>
+
+{# ---------------- banidos #}
+<div class="secao-titulo" id="banidos"><h2>Banidos</h2></div>
+<section class="cartao">
+  {% for b in banidos %}
+  <div class="mod-item linha">
+    <div><b>{{ b.nome or b.email }}</b><small class="muted"> • {{ b.email }} • {{ b.motivo }}</small></div>
+    {% if b.user_id %}<form method="post" action="{{ url_for('moderacao.desbanir', uid=b.user_id) }}"><button class="botao fantasma mini">Desbanir</button></form>{% endif %}
+  </div>
+  {% else %}
+  <p class="muted">Ninguém banido.</p>
+  {% endfor %}
+</section>
+
+{# ---------------- histórico #}
+<div class="secao-titulo"><h2>Histórico</h2></div>
+<section class="cartao">
+  <ul class="mod-log">
+    {% for l in log %}<li><small class="muted">{{ l.criado_em | data_cg }}</small> <b>{{ l.moderador_nome or 'moderador' }}</b> {{ l.acao }}{% if l.detalhe %} — {{ l.detalhe }}{% endif %}</li>
+    {% else %}<li class="muted">Nenhuma ação ainda.</li>{% endfor %}
+  </ul>
+  <form method="post" action="{{ url_for('moderacao.sair') }}" style="margin-top:1rem"><button class="botao secundario cheio">Sair do modo moderador</button></form>
+</section>
+{% endblock %}

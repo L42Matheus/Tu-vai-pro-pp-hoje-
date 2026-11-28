@@ -191,6 +191,21 @@ CREATE TABLE IF NOT EXISTS par_dispensados (
     alvo TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, alvo)
 );
+-- Moderação
+CREATE TABLE IF NOT EXISTS banidos (
+    email TEXT PRIMARY KEY,
+    user_id TEXT,
+    motivo TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS moderacao_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    moderador TEXT NOT NULL,
+    acao TEXT NOT NULL,
+    alvo TEXT,
+    detalhe TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS curtidas (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     meme_id INTEGER NOT NULL,
@@ -224,7 +239,10 @@ COLUNAS_NOVAS = {
         # Meu par: só aparece quem ativa e aceita as regras
         ("meu_par_ativo", "INTEGER NOT NULL DEFAULT 0"), ("objetivos", "TEXT NOT NULL DEFAULT '[]'"),
         ("regras_aceitas_em", "TEXT"),
+        ("banido_em", "TEXT"), ("banido_motivo", "TEXT"),
     ],
+    "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
+    "conteudo_denuncias": [("resolvida_em", "TEXT")],
     "mensagens": [("alerta", "TEXT")],
     "grupo_mensagens": [("alerta", "TEXT")],
     "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT"),

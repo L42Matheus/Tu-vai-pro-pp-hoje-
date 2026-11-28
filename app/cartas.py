@@ -73,10 +73,11 @@ def bloqueados(uid: str) -> set:
 def suspensos() -> set:
     """Suspensos até revisão: 3 denúncias de pessoas diferentes, ou 1 de pedir dinheiro/vender."""
     rows = get_db().execute(
-        """SELECT denunciado FROM denuncias GROUP BY denunciado
-           HAVING COUNT(DISTINCT denunciante) >= ? OR SUM(motivo = 'dinheiro') >= 1""",
+        """SELECT denunciado AS id FROM denuncias WHERE resolvida_em IS NULL GROUP BY denunciado
+           HAVING COUNT(DISTINCT denunciante) >= ? OR SUM(motivo = 'dinheiro') >= 1
+           UNION SELECT id FROM usuarios WHERE banido_em IS NOT NULL""",
         (DENUNCIAS_PARA_SUSPENDER,))
-    return {r["denunciado"] for r in rows}
+    return {r["id"] for r in rows}
 
 
 def esta_suspenso(uid: str) -> bool:

@@ -21,6 +21,9 @@ def create_app(config: dict = None) -> Flask:
         # Sem as credenciais do Google, o login roda em modo demonstração
         GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID"),
         GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
+        # Moderação: e-mails Google separados por vírgula e/ou uma chave de acesso
+        MODERADORES=os.environ.get("MODERADORES", ""),
+        MODERACAO_CHAVE=os.environ.get("MODERACAO_CHAVE", ""),
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=bool(os.environ.get("RAILWAY_ENVIRONMENT")),
         PREFERRED_URL_SCHEME="https" if os.environ.get("RAILWAY_ENVIRONMENT") else "http",
@@ -45,6 +48,7 @@ def create_app(config: dict = None) -> Flask:
     from .artes import bp as artes_bp
     from .cartas import bp as cartas_bp
     from .feed import bp as feed_bp
+    from .moderacao import bp as moderacao_bp
     from .passe import bp as passe_bp
     from .turmas import bp as turmas_bp
     from .routes import bp
@@ -55,4 +59,5 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(turmas_bp)
     app.register_blueprint(artes_bp)
     app.register_blueprint(feed_bp)
+    app.register_blueprint(moderacao_bp)
     return app

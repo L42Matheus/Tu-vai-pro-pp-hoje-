@@ -112,6 +112,9 @@
     <tr><td class="muted">E-mail</td><td>{{ g.usuario.email }}</td></tr>
     <tr><td class="muted">Entrou com</td><td>{{ provedores | map('replace', 'google', 'Google') | map('replace', 'demo', 'Demonstração') | join(', ') }}</td></tr>
   </tbody></table>
+  {% if eh_moderador %}
+  <a class="botao cheio" style="margin-top:1rem" href="{{ url_for('moderacao.painel') }}">{{ icone('info') }} Painel de moderação</a>
+  {% endif %}
   <form method="post" action="{{ url_for('auth.sair') }}" style="margin-top:1rem">
     <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da conta</button>
   </form>

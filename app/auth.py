@@ -180,8 +180,15 @@ def mesclar(de: str, para: str):
 
 
 def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Optional[str]) -> str:
-    """Liga a identidade a uma conta, leva junto os dados do visitante e abre a sessão."""
+    """Liga a identidade a uma conta, leva junto os dados do visitante e abre a sessão.
+    Devolve None se o e-mail ou a conta estiverem banidos."""
     db = get_db()
+    if db.execute("SELECT 1 FROM banidos WHERE email = ?", ((email or "").lower(),)).fetchone():
+        return None
+    banida = db.execute("""SELECT 1 FROM identidades i JOIN usuarios u ON u.id = i.user_id
+                           WHERE i.provedor = ? AND i.sub = ? AND u.banido_em IS NOT NULL""", (provedor, sub)).fetchone()
+    if banida:
+        return None
     atual = g.uid
     atual_logado = esta_logado(atual)
     row = db.execute("SELECT user_id FROM identidades WHERE provedor = ? AND sub = ?", (provedor, sub)).fetchone()
@@ -259,8 +266,10 @@ def google_retorno():
     if not perfil.get("sub") or not perfil.get("email") or not perfil.get("email_verified"):
         flash("Tua conta Google precisa ter um e-mail verificado.")
         return redirect(url_for("auth.entrar"))
-    logar("google", perfil["sub"], perfil["email"].lower(), perfil.get("given_name") or perfil.get("name"),
-          perfil.get("picture"))
+    if logar("google", perfil["sub"], perfil["email"].lower(), perfil.get("given_name") or perfil.get("name"),
+             perfil.get("picture")) is None:
+        flash("Essa conta foi banida por violar as regras da comunidade.")
+        return redirect(url_for("main.inicio"))
     flash("Pronto, tu entrou! Teu São João tá salvo na tua conta.")
     return redirect(pendente["proximo"])
 
@@ -275,7 +284,9 @@ def entrar_demo():
     if not nome or not EMAIL_RE.match(email):
         flash("Coloca teu nome e um e-mail válido.")
         return redirect(url_for("auth.entrar", proximo=request.form.get("proximo")))
-    logar("demo", email, email, nome, None)
+    if logar("demo", email, email, nome, None) is None:
+        flash("Essa conta foi banida por violar as regras da comunidade.")
+        return redirect(url_for("main.inicio"))
     flash("Pronto, tu entrou! (modo demonstração)")
     return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
 

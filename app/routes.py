@@ -28,6 +28,9 @@ def carregar_usuario():
     db = get_db()
     uid = session.get("uid")
     usuario = db.execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone() if uid else None
+    if usuario is not None and usuario["banido_em"]:
+        session.clear()  # conta banida: a sessão vira um visitante novo
+        usuario = None
     if usuario is None:
         uid = uuid.uuid4().hex
         db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (uid, data.TOTAL_DIAS_PADRAO))

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Moderação • PPzeiros{% endblock %}
+{% block appbar %}Moderação{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Acesso restrito</p>
+  <h1>Painel de <em>moderação</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <form method="post" class="formulario">
+    <label class="campo">Chave de moderação <input type="password" name="chave" autocomplete="off" required></label>
+    <button class="botao cheio" type="submit">Entrar no painel</button>
+  </form>
+  <p class="nota">A chave é a variável MODERACAO_CHAVE configurada no Railway.</p>
+</section>
+{% endblock %}
