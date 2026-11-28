@@ -131,7 +131,7 @@
   <div class="carrossel">
     {% for o in ofertas %}
     <a class="oferta" href="{{ url_for('main.passaporte') }}">
-      <small>Patrocinador</small>
+      <small>Benefício PPzeiro</small>
       <div class="oferta-linha">
         {% if o.logo %}<img class="oferta-logo" src="{{ url_for('static', filename=o.logo) }}" alt="Logo {{ o.titulo }}" width="48" height="48" loading="lazy">
         {% else %}<span class="oferta-icone">{{ icone(o.icone) }}</span>{% endif %}
