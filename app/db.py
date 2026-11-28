@@ -129,6 +129,17 @@ CREATE TABLE IF NOT EXISTS grupo_mensagens (
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_grupo_mensagens ON grupo_mensagens(grupo_id, id);
+CREATE TABLE IF NOT EXISTS grupo_pedidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    respostas TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'recusado')),
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    decidido_em TEXT,
+    decidido_por TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_pedidos_grupo ON grupo_pedidos(grupo_id, status);
 CREATE TABLE IF NOT EXISTS grupo_removidos (
     grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -199,7 +210,9 @@ COLUNAS_NOVAS = {
         ("apelido", "TEXT"), ("tipo_forrozeiro", "TEXT"), ("danca", "TEXT"),
         ("comida", "TEXT"), ("artista", "TEXT"),
     ],
-    "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT")],
+    "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT"),
+               ("aprovacao", "INTEGER NOT NULL DEFAULT 0"), ("perguntas", "TEXT NOT NULL DEFAULT '[]'")],
+    "grupo_membros": [("papel", "TEXT NOT NULL DEFAULT 'membro'")],
 }
 
 

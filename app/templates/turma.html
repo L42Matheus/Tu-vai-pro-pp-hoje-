@@ -11,18 +11,37 @@
     {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
     {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
     <span>{{ icone('pessoas') }} {{ total }} pessoa{{ 's' if total != 1 }}</span>
+    <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
   </div>
 {% endblock %}
 
 {% block conteudo %}
 {% if not membro %}
-  {% if social %}
+  {% if removido %}
+  <section class="cartao"><p class="muted">Tu não pode entrar nessa turma.</p></section>
+  {% elif social and meu_pedido and meu_pedido.status == 'pendente' %}
+  <section class="cartao">
+    <h2>{{ icone('relogio') }} Pedido enviado</h2>
+    <p class="muted">Os administradores da turma vão avaliar teu perfil e tuas respostas. Quando aprovarem, a turma aparece em Conexões.</p>
+  </section>
+  {% elif social and not pode_pedir %}
+  <section class="cartao">
+    <h2>{{ icone('info') }} Pedido não aprovado</h2>
+    <p class="muted">Dessa vez não rolou. Dá pra pedir de novo daqui a 24 horas, ou procurar outra turma.</p>
+    <div class="acoes"><a class="botao secundario" href="{{ url_for('turmas.lista') }}">Ver outras turmas</a></div>
+  </section>
+  {% elif social %}
   <section class="cartao">
     <h2>{{ icone('pessoas') }} Bora entrar?</h2>
-    <p class="muted">Dentro da turma tu vê quem vai e conversa com a galera pra combinar o rolê.</p>
-    <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" class="acoes">
-      <button class="botao cheio" type="submit">Entrar na turma</button>
-    </form>
+    {% if gr.aprovacao %}
+      <p class="muted">Essa turma é com aprovação: tu {{ 'responde ' ~ (perguntas | length) ~ ' pergunta' ~ ('s' if perguntas|length != 1) ~ ' e ' if perguntas }}os administradores avaliam teu perfil.</p>
+      <a class="botao cheio" style="margin-top:1rem" href="{{ url_for('turmas.pedir', gid=gr.id) }}">Pedir pra entrar</a>
+    {% else %}
+      <p class="muted">Dentro da turma tu vê quem vai e conversa com a galera pra combinar o rolê.</p>
+      <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" class="acoes">
+        <button class="botao cheio" type="submit">Entrar na turma</button>
+      </form>
+    {% endif %}
   </section>
   {% else %}
   <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) if not logado else url_for('passe.pagina') }}">
@@ -32,6 +51,34 @@
   </a>
   {% endif %}
 {% else %}
+{% if sou_admin and pedidos %}
+<section class="cartao" id="pedidos">
+  <h2>{{ icone('pessoas') }} Pedidos pra entrar <small>{{ pedidos | length }}</small></h2>
+  {% for p in pedidos %}
+  <div class="pedido">
+    <div class="pessoa">
+      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+      {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
+      <div class="corpo">
+        <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>
+        {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+        {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
+        {% if p.interesses %}<div class="comuns">{% for i in p.interesses %}<span>{{ i }}</span>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+    {% if p.qa %}
+    <dl class="respostas">
+      {% for pergunta, resposta in p.qa %}<dt>{{ pergunta }}</dt><dd>{{ resposta }}</dd>{% endfor %}
+    </dl>
+    {% endif %}
+    <div class="acoes">
+      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='recusar') }}"><button class="botao fantasma cheio">Recusar</button></form>
+      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='aprovar') }}"><button class="botao cheio">{{ icone('check') }} Aprovar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
 <section class="cartao chat" data-novas="{{ url_for('turmas.novas', gid=gr.id) }}" data-enviar="{{ url_for('turmas.mensagem', gid=gr.id) }}">
   <h2>{{ icone('balao') }} Conversa da turma</h2>
   <ol class="mensagens" id="mensagens" aria-live="polite">
@@ -64,19 +111,31 @@
     {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
     {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
     <div class="corpo">
-      <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>{% if p.id == gr.criador %} <span class="tag">criou a turma</span>{% endif %}
+      <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>{% if p.id == gr.criador %} <span class="tag">criou a turma</span>{% elif p.papel == 'admin' %} <span class="tag patrocinado">admin</span>{% endif %}
       {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
     </div>
-    {% if sou_criador and p.id != g.uid %}
-    <form method="post" action="{{ url_for('turmas.remover', gid=gr.id, uid=p.id) }}" onsubmit="return confirm('Remover da turma?')">
-      <button class="botao mini fantasma" type="submit">Remover</button>
-    </form>
+    {% if sou_admin and p.id != g.uid and p.id != gr.criador and (sou_criador or p.papel != 'admin') %}
+    <details class="menu-membro">
+      <summary aria-label="Opções">•••</summary>
+      <div>
+        {% if sou_criador %}
+        <form method="post" action="{{ url_for('turmas.alternar_admin', gid=gr.id, uid=p.id) }}">
+          <button class="botao mini secundario" type="submit">{{ 'Tirar admin' if p.papel == 'admin' else 'Tornar admin' }}</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('turmas.remover', gid=gr.id, uid=p.id) }}" onsubmit="return confirm('Remover da turma?')">
+          <button class="botao mini fantasma" type="submit">Remover</button>
+        </form>
+      </div>
+    </details>
     {% endif %}
   </div>
   {% endfor %}
+  {% if not sou_criador %}
   <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" style="margin-top:1rem">
     <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da turma</button>
   </form>
+  {% endif %}
 </section>
 {% endif %}
 {% endblock %}

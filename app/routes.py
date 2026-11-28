@@ -45,7 +45,10 @@ def carregar_usuario():
 @bp.app_context_processor
 def contexto_global():
     # só conta correios e mensagens de pessoas reais (o exemplo de boas-vindas não entra)
-    pendentes = cartas.contagem_avisos(g.uid) if "uid" in g and esta_logado() else 0
+    pendentes = 0
+    if "uid" in g and esta_logado():
+        from . import turmas
+        pendentes = cartas.contagem_avisos(g.uid) + turmas.pedidos_para_mim(g.uid)
     return {"edicao": data.EDICAO, "correios_pendentes": pendentes}
 
 

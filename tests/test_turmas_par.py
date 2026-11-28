@@ -13,8 +13,9 @@ def html(c, url):
     return c.get(url).get_data(as_text=True)
 
 
-def criar_turma(c, nome="Galera de Natal"):
-    r = c.post("/bora-junto/criar", data={"nome": nome, "quando": "Sábado 21h", "onde": "Pirâmide"})
+def criar_turma(c, nome="Galera de Natal", acesso="aberta", perguntas=()):
+    r = c.post("/bora-junto/criar", data={"nome": nome, "quando": "Sábado 21h", "onde": "Pirâmide",
+                                          "acesso": acesso, "pergunta": list(perguntas)})
     return int(r.headers["Location"].rstrip("/").split("/")[-1])
 
 
@@ -94,6 +95,74 @@ def test_denunciar_mensagem_esconde_autor(app):
 
 def test_sair_da_turma(app):
     ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
     gid = criar_turma(ana)
-    ana.post(f"/bora-junto/{gid}/entrar")
-    assert "Bora entrar?" in html(ana, f"/bora-junto/{gid}")
+    bia.post(f"/bora-junto/{gid}/entrar")
+    bia.post(f"/bora-junto/{gid}/entrar")  # de novo = sair
+    assert "Bora entrar?" in html(bia, f"/bora-junto/{gid}")
+    # quem criou não sai
+    r = ana.post(f"/bora-junto/{gid}/entrar", follow_redirects=True)
+    assert "não pode sair" in r.get_data(as_text=True)
+
+
+# ------------------------------------------------------------------ turmas com aprovação
+def test_turma_com_aprovacao_e_questionario(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia Pedinte", "bia@e.com")
+    cris = pessoa(app, "Cris", "cris@e.com")
+    gid = criar_turma(ana, "Forró raiz", "aprovacao", ["De onde tu é?", "Vai em quais dias?", ""])
+    assert "Com aprovação" in html(bia, "/bora-junto")
+    # entrar direto não funciona: leva pro questionário
+    r = bia.post(f"/bora-junto/{gid}/entrar")
+    assert r.headers["Location"].endswith(f"/bora-junto/{gid}/pedir")
+    form = html(bia, f"/bora-junto/{gid}/pedir")
+    assert "De onde tu é?" in form and "Vai em quais dias?" in form and "resposta_2" not in form
+    # sem responder tudo não envia
+    r = bia.post(f"/bora-junto/{gid}/pedir", data={"resposta_0": "Recife"}, follow_redirects=True)
+    assert "Responde todas" in r.get_data(as_text=True)
+    bia.post(f"/bora-junto/{gid}/pedir", data={"resposta_0": "Recife", "resposta_1": "Sexta e sábado"})
+    assert "Pedido enviado" in html(bia, f"/bora-junto/{gid}")
+    assert bia.get(f"/bora-junto/{gid}/novas").status_code == 404  # ainda não é membro
+    # a admin vê perfil e respostas; o sino avisa
+    pagina = html(ana, f"/bora-junto/{gid}")
+    assert "Pedidos pra entrar" in pagina and "Bia Pedinte" in pagina and "Sexta e sábado" in pagina
+    assert '<b class="badge">1</b>' in html(ana, "/")
+    # quem não é admin não decide nem vê as respostas
+    criar_turma(cris, "Outra")
+    pid = int(__import__("re").search(r"/pedido/(\d+)/aprovar", pagina).group(1))
+    assert cris.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar").status_code == 403
+    ana.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar")
+    assert "Conversa da turma" in html(bia, f"/bora-junto/{gid}")
+    assert '<b class="badge">' not in html(ana, "/")
+
+
+def test_recusado_espera_24h(app):
+    import sqlite3
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    gid = criar_turma(ana, "Seleta", "aprovacao")
+    bia.post(f"/bora-junto/{gid}/pedir")  # sem perguntas: só manda
+    pid = int(__import__("re").search(r"/pedido/(\d+)/recusar", html(ana, f"/bora-junto/{gid}")).group(1))
+    ana.post(f"/bora-junto/{gid}/pedido/{pid}/recusar")
+    assert "Pedido não aprovado" in html(bia, f"/bora-junto/{gid}")
+    r = bia.post(f"/bora-junto/{gid}/pedir", follow_redirects=True)
+    assert "24h" in r.get_data(as_text=True)
+    con = sqlite3.connect(app.config["DATABASE"])
+    con.execute("UPDATE grupo_pedidos SET decidido_em = '2000-01-01 00:00:00'"); con.commit(); con.close()
+    assert "Pedir pra entrar" in html(bia, f"/bora-junto/{gid}")
+
+
+def test_admins_promovidos_e_limites(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    cris = pessoa(app, "Cris", "cris@e.com")
+    gid = criar_turma(ana)
+    bia.post(f"/bora-junto/{gid}/entrar"); cris.post(f"/bora-junto/{gid}/entrar")
+    # só quem criou promove
+    assert bia.post(f"/bora-junto/{gid}/admin/{cris.uid}").status_code == 403
+    ana.post(f"/bora-junto/{gid}/admin/{bia.uid}")
+    assert "admin</span>" in html(cris, f"/bora-junto/{gid}")
+    # admin remove membro comum, mas não quem criou nem outro admin
+    assert bia.post(f"/bora-junto/{gid}/remover/{ana.uid}").status_code == 403
+    bia.post(f"/bora-junto/{gid}/remover/{cris.uid}")
+    assert cris.get(f"/bora-junto/{gid}/novas").status_code == 404

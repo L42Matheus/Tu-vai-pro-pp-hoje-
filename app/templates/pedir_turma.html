@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Pedir pra entrar • {{ gr.nome }}{% endblock %}
+{% block appbar %}{{ gr.nome }}{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('pessoas') }} Pedir pra entrar</p>
+  <h1>{{ gr.nome }}</h1>
+  <p class="lead">Os administradores vão ver teu perfil{{ ' e tuas respostas' if perguntas }} antes de aprovar.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <form method="post" class="formulario">
+    {% for p in perguntas %}
+      <label class="campo">{{ p }}
+        <textarea name="resposta_{{ loop.index0 }}" maxlength="300" rows="2" required>{{ respostas[loop.index0] if respostas else '' }}</textarea>
+      </label>
+    {% else %}
+      <p class="muted">Essa turma não tem perguntas: é só mandar o pedido.</p>
+    {% endfor %}
+    <button class="botao cheio" type="submit">{{ icone('enviar') }} Mandar pedido</button>
+  </form>
+  <p class="nota">{{ icone('info') }} Só os administradores da turma veem tuas respostas. Capricha no perfil: foto, cidade e bio ajudam.</p>
+</section>
+<a class="cartao chamada" href="{{ url_for('auth.perfil') }}">
+  <span class="chip-icone cor-fogo">{{ icone('usuario') }}</span>
+  <div class="corpo"><b>Conferir meu perfil</b><p class="muted" style="font-size:.88rem">É o que os administradores vão ver.</p></div>
+  {{ icone('seta') }}
+</a>
+{% endblock %}

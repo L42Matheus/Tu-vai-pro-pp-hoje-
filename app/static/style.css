@@ -781,3 +781,18 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .aviso-passe { display: flex; gap: .45rem; align-items: center; margin: 0; font-size: .85rem; font-weight: 600;
   background: #fff7df; color: #6b4a00; border: 1px solid #ffe39a; border-radius: 12px; padding: .55rem .75rem; }
 .aviso-passe .ic { color: #e0a100; }
+
+[hidden] { display: none !important; }
+.pedido { padding: .8rem 0 1rem; border-bottom: 1px solid var(--linha-2); }
+.pedido:last-child { border-bottom: 0; }
+.pedido .pessoa { padding-top: 0; }
+.respostas { margin: .4rem 0 0; background: var(--papel); border-radius: var(--raio-p); padding: .7rem .9rem; }
+.respostas dt { font-size: .75rem; font-weight: 700; color: var(--vinho, #7a2546); text-transform: uppercase; letter-spacing: .04em; margin-top: .5rem; }
+.respostas dt:first-child { margin-top: 0; }
+.respostas dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
+#perguntas input { margin-top: .4rem; }
+.menu-membro { position: relative; }
+.menu-membro summary { list-style: none; cursor: pointer; padding: .3rem .6rem; border-radius: 999px; background: var(--linha-2); color: var(--tinta-2); font-weight: 800; letter-spacing: .1em; }
+.menu-membro[open] > div { position: absolute; right: 0; top: 2.2rem; z-index: 5; display: grid; gap: .4rem; background: #fff; padding: .6rem; border-radius: 14px; box-shadow: var(--sombra-forte); min-width: 150px; }
+.menu-membro form { margin: 0; }
+.menu-membro .botao { width: 100%; }

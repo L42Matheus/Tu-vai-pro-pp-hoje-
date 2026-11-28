@@ -14,11 +14,12 @@
 <a class="cartao grupo" href="{{ url_for('turmas.turma', gid=gr.id) }}" style="text-decoration:none;color:inherit">
   <span class="chip-icone {{ ['cor-ceu', 'cor-chita', 'cor-mato', 'cor-fogo', 'cor-noite'][gr.id % 5] }}">{{ icone('pessoas') }}</span>
   <div class="corpo">
-    <h3>{{ gr.nome }}{% if gr.patrocinado %} <span class="tag patrocinado">Patrocinado</span>{% endif %}{% if gr.sou_membro %} <span class="tag match">Tu tá dentro</span>{% endif %}</h3>
+    <h3>{{ gr.nome }}{% if gr.patrocinado %} <span class="tag patrocinado">Patrocinado</span>{% endif %}{% if gr.sou_membro %} <span class="tag match">Tu tá dentro</span>{% elif gr.meu_pedido == 'pendente' %} <span class="tag aguardando">Pedido enviado</span>{% endif %}</h3>
     <p>{{ gr.descricao }}</p>
     <div class="turma-meta">
       {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
       {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
+      <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
       <span>{{ icone('pessoas') }} {% if gr.participantes %}{{ gr.participantes }} pessoa{{ 's' if gr.participantes != 1 }}{% else %}Seja o primeiro{% endif %}</span>
     </div>
   </div>
@@ -42,9 +43,31 @@
       <label class="campo">Quando <input name="quando" maxlength="60" placeholder="Sábado, 21h"></label>
       <label class="campo">Onde <input name="onde" maxlength="80" placeholder="Pirâmide do PP"></label>
     </div>
+    <div class="campo">Quem pode entrar?
+      <div class="escolhas">
+        <label class="escolha"><input type="radio" name="acesso" value="aprovacao" checked><span><b>Com aprovação</b><br><small class="muted">A pessoa responde tuas perguntas e tu aprova ou recusa.</small></span></label>
+        <label class="escolha"><input type="radio" name="acesso" value="aberta"><span><b>Aberta</b><br><small class="muted">Quem tem Passe entra direto.</small></span></label>
+      </div>
+    </div>
+    <div class="campo" id="perguntas">Perguntas pra quem quiser entrar (até 3, opcional)
+      <input name="pergunta" maxlength="120" placeholder="De onde tu é?">
+      <input name="pergunta" maxlength="120" placeholder="Vai em quais dias?">
+      <input name="pergunta" maxlength="120" placeholder="Por que quer entrar na turma?">
+    </div>
     <button class="botao cheio" type="submit">Criar turma</button>
   </form>
   <p class="nota">{{ icone('info') }} Marca encontro sempre em lugar público e movimentado.</p>
 </section>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const formCriar = document.querySelector('#criar form');
+  if (formCriar) {
+    const bloco = document.getElementById('perguntas');
+    const atualizar = () => { bloco.hidden = formCriar.acesso.value !== 'aprovacao'; };
+    formCriar.addEventListener('change', atualizar); atualizar();
+  }
+</script>
 {% endblock %}
