@@ -936,7 +936,8 @@ body.home .conteudo { margin-top: -2.4rem; }
 .grade-boa .cor-milho .ic { color: var(--noite); }
 .grade-boa small { color: var(--tinta-2); font-size: .76rem; line-height: 1.3; }
 
-.carrossel .oferta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; align-content: start; }
+.carrossel .oferta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: .3rem .5rem; }
+.carrossel .oferta .oferta-acao { grid-row: 3; align-self: end; }
 .carrossel .oferta strong { grid-column: 2; grid-row: 1; font-size: .9rem; align-self: start; }
 .carrossel .oferta .oferta-linha { grid-column: 1 / -1; margin-top: .2rem; }
 
