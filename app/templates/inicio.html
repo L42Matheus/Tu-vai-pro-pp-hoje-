@@ -20,6 +20,7 @@
 {% endblock %}
 
 {% block conteudo %}
+<div class="inicio-painel{{ ' com-enquete' if enquete }}">
 {# ---------------- contador #}
 <section class="cartao contador-home">
   <div class="contador-home-topo">
@@ -93,6 +94,8 @@
   {% else %}<p class="muted">Ainda não tem publicação por aqui.</p>{% endif %}
   <a class="botao secundario" href="{{ url_for('main.resenha') }}#postar">Escrever na Resenha</a>
 </section>
+
+</div>
 
 <hr class="divisor">
 
