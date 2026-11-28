@@ -301,13 +301,6 @@ def checkin(missao_id):
 # ------------------------------------------------------------------ Resenha do PP
 @bp.get("/resenha")
 def resenha():
-    curtidas = {r["meme_id"] for r in get_db().execute(
-        "SELECT meme_id FROM curtidas WHERE user_id = ?", (g.uid,))}
-    memes = [{**m, "curtido": m["id"] in curtidas, "total": m["curtidas"] + (m["id"] in curtidas)}
-             for m in data.MEMES]
-    hoje = data.ENQUETE_HOJE
-    enquetes = [{"pergunta": hoje["pergunta"], **_resultado(_enquete_hoje_id(), hoje["opcoes"], hoje["base"])}]
-    enquetes += [{"pergunta": e["pergunta"], **_resultado(e["id"], e["opcoes"], e["base"])} for e in data.ENQUETES]
     filtro = request.args.get("filtro", "recentes")
     if filtro not in ("recentes", "curtidos", *feed.TIPOS_POR_ID):
         filtro = "recentes"
@@ -316,20 +309,9 @@ def resenha():
     restantes = 0 if liberado else max(len(posts) - feed.PREVIA, 0)
     if not liberado:
         posts = posts[:feed.PREVIA]
-    return render_template("resenha.html", memes=memes, enquetes=enquetes, posts=posts, liberado=liberado,
+    return render_template("resenha.html", posts=posts, liberado=liberado,
                            restantes=restantes, filtro=filtro, tipos=feed.TIPOS,
                            tipo_inicial=request.args.get("tipo", "agora"))
-
-
-@bp.post("/resenha/meme/<int:meme_id>/curtir")
-def curtir(meme_id):
-    if meme_id not in {m["id"] for m in data.MEMES}:
-        abort(404)
-    db = get_db()
-    if not db.execute("DELETE FROM curtidas WHERE user_id = ? AND meme_id = ?", (g.uid, meme_id)).rowcount:
-        db.execute("INSERT INTO curtidas (user_id, meme_id) VALUES (?, ?)", (g.uid, meme_id))
-    db.commit()
-    return redirect(url_for("main.resenha") + f"#meme-{meme_id}")
 
 
 @bp.post("/resenha/enquete/<enquete_id>/votar")
@@ -346,7 +328,7 @@ def votar(enquete_id):
     db = get_db()
     db.execute("INSERT OR REPLACE INTO votos (user_id, enquete_id, opcao) VALUES (?, ?, ?)", (g.uid, enquete_id, opcao))
     db.commit()
-    return _voltar("main.resenha")
+    return _voltar("main.inicio")
 
 
 # ------------------------------------------------------------------ Bora, guia!

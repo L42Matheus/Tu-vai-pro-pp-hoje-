@@ -153,15 +153,17 @@ def test_passaporte_pontos(client):
 
 
 def test_votar_e_curtir(client):
-    r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "0"}, follow_redirects=True)
-    assert "escolhida" in r.get_data(as_text=True)
+    from datetime import date
+    hoje = f"pp-hoje-{date.today().isoformat()}"
+    r = client.post(f"/resenha/enquete/{hoje}/votar", data={"opcao": "0"}, follow_redirects=True)
+    assert 'radio-opcao marcada' in r.get_data(as_text=True)  # volta pra home com o voto marcado
     assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
     assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
-    client.post("/resenha/meme/1/curtir")
-    html = client.get("/resenha").get_data(as_text=True)
-    assert 'aria-pressed="true"' in html and " 249" in html
+    # a Resenha não mostra mais enquetes nem memes oficiais
+    pagina = client.get("/resenha").get_data(as_text=True)
+    assert "Do Tu vai?" not in pagina and "Qual é o teu tipo de forrozeiro?" not in pagina
 
 
 def test_voltar_nao_redireciona_para_fora(client):
     r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "1", "voltar": "//evil.com"})
-    assert r.headers["Location"].endswith("/resenha")
+    assert r.headers["Location"].endswith("/")

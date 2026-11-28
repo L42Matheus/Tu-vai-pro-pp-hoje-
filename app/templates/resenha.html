@@ -61,36 +61,10 @@
 </a>
 {% endif %}
 
-{# ---------------- oficial #}
-<div class="secao-titulo"><h2>Do Tu vai?</h2></div>
-{% for e in enquetes %}
-<section class="cartao">
-  {% set enquete = e %}{% set pergunta = e.pergunta %}{% set voltar = url_for('main.resenha') %}
-  {% include "_enquete.html" %}
-</section>
-{% endfor %}
-{% for m in memes %}
-<section class="cartao meme" id="meme-{{ m.id }}">
-  <p class="kicker">{{ icone('fogo') }} Tu vai? • Meme</p>
-  <p class="meme-texto">{{ m.texto }}</p>
-  <div class="acoes">
-    <form method="post" action="{{ url_for('main.curtir', meme_id=m.id) }}">
-      <button class="botao mini {{ 'curtido' if m.curtido else 'secundario' }}" aria-pressed="{{ 'true' if m.curtido else 'false' }}">{{ icone('coracao') }} {{ m.total }}</button>
-    </form>
-    <button class="botao mini secundario copiar" data-texto="{{ m.texto }}">{{ icone('copiar') }} Copiar</button>
-  </div>
-</section>
-{% endfor %}
 {% endblock %}
 
 {% block scripts %}
 <script>
-  document.querySelectorAll('.copiar').forEach(b => b.addEventListener('click', async () => {
-    const original = b.innerHTML;
-    try { await navigator.clipboard.writeText(b.dataset.texto + '\n— Tu vai pro PP hoje?'); b.textContent = 'Copiado!'; }
-    catch (e) { b.textContent = 'Não deu'; }
-    setTimeout(() => { b.innerHTML = original; }, 1600);
-  }));
   const form = document.getElementById('form-post');
   if (form) {
     const dicas = {

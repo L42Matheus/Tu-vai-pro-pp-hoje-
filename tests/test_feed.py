@@ -51,9 +51,9 @@ def test_sem_passe_ve_so_previa(app):
     assert len(ids_posts(html(ana))) == 5 and "Tem mais" not in html(ana)
 
 
-def test_enquetes_e_memes_oficiais_seguem_gratis(app):
+def test_resenha_e_so_o_feed(app):
     pagina = html(app.test_client())
-    assert "Do Tu vai?" in pagina and "Tu vai pro PP hoje?" in pagina and "Tu vai? • Meme" in pagina
+    assert "Do Tu vai?" not in pagina and "Tu vai? • Meme" not in pagina
 
 
 def test_postar_curtir_comentar(app):
