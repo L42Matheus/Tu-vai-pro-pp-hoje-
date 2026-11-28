@@ -43,13 +43,17 @@
 </aside>
 
 {# ---------------- filtros #}
-<nav class="filtros filtros-resenha" aria-label="Filtrar posts">
-  <a href="{{ url_for('main.resenha') }}" class="{{ 'ativo' if filtro == 'recentes' }}">Recentes</a>
-  <a href="{{ url_for('main.resenha', filtro='curtidos') }}" class="{{ 'ativo' if filtro == 'curtidos' }}">Mais curtidos</a>
-  {% for id, emoji, nome in tipos %}
-  <a href="{{ url_for('main.resenha', filtro=id) }}" class="{{ 'ativo' if filtro == id }}">{{ emoji }} {{ nome }}</a>
-  {% endfor %}
-</nav>
+<div class="navegacao-filtros-resenha">
+  <button class="seta-filtro seta-filtro-voltar" type="button" aria-controls="filtros-resenha" aria-label="Voltar nos filtros" hidden>{{ icone('seta') }}</button>
+  <nav class="filtros filtros-resenha" id="filtros-resenha" aria-label="Filtrar posts">
+    <a href="{{ url_for('main.resenha') }}"{% if filtro == 'recentes' %} class="ativo" aria-current="page"{% endif %}>Recentes</a>
+    <a href="{{ url_for('main.resenha', filtro='curtidos') }}"{% if filtro == 'curtidos' %} class="ativo" aria-current="page"{% endif %}>Mais curtidos</a>
+    {% for id, emoji, nome in tipos %}
+    <a href="{{ url_for('main.resenha', filtro=id) }}"{% if filtro == id %} class="ativo" aria-current="page"{% endif %}>{{ emoji }} {{ nome }}</a>
+    {% endfor %}
+  </nav>
+  <button class="seta-filtro seta-filtro-avancar" type="button" aria-controls="filtros-resenha" aria-label="Avançar nos filtros" hidden>{{ icone('seta') }}</button>
+</div>
 
 {% if filtro == 'curtidos' %}
 <p class="nota">Posts dos últimos 7 dias, ordenados pelas reações da galera.</p>

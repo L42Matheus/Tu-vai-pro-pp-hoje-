@@ -1101,7 +1101,28 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
   line-height: 1.35;
   font-size: .9rem;
 }
+.navegacao-filtros-resenha { display: flex; align-items: center; gap: .3rem; }
+.seta-filtro {
+  flex: 0 0 40px;
+  height: 44px;
+  border: 1.5px solid var(--linha);
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--cartao);
+  color: var(--tinta);
+  font: inherit;
+  cursor: pointer;
+}
+.seta-filtro[hidden] { display: none; }
+.seta-filtro:disabled { opacity: .38; cursor: default; }
+.seta-filtro:focus-visible { outline: 2px solid var(--ceu); outline-offset: 1px; }
+.seta-filtro-voltar .ic { transform: scaleX(-1); }
+.navegacao-filtros-resenha.com-setas .filtros-resenha { scrollbar-width: none; }
+.navegacao-filtros-resenha.com-setas .filtros-resenha::-webkit-scrollbar { display: none; }
 .filtros-resenha {
+  flex: 1;
+  min-width: 0;
   flex-wrap: nowrap;
   margin-inline: 0;
   padding-inline: 0;

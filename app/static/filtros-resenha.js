@@ -1,11 +1,40 @@
 // O toque e o trackpad usam a rolagem horizontal nativa.
 const filtros = document.querySelector('.filtros-resenha');
-const ativo = filtros.querySelector('.ativo');
-if (ativo) {
-  ativo.setAttribute('aria-current', 'page');
-  const excesso = ativo.getBoundingClientRect().right - filtros.getBoundingClientRect().right;
-  if (excesso > 0) filtros.scrollLeft += excesso + 12;
+const faixa = filtros.parentElement;
+const voltar = faixa.querySelector('.seta-filtro-voltar');
+const avancar = faixa.querySelector('.seta-filtro-avancar');
+const ativo = filtros.querySelector('[aria-current="page"]');
+
+function atualizarSetas() {
+  const temRolagem = filtros.scrollWidth > faixa.clientWidth + 1;
+  faixa.classList.toggle('com-setas', temRolagem);
+  voltar.hidden = !temRolagem;
+  avancar.hidden = !temRolagem;
+  voltar.disabled = filtros.scrollLeft <= 1;
+  avancar.disabled = filtros.scrollLeft >= filtros.scrollWidth - filtros.clientWidth - 1;
 }
+
+function mostrarFiltroAtivo() {
+  atualizarSetas();
+  if (ativo) {
+    const area = filtros.getBoundingClientRect();
+    const limite = ativo.getBoundingClientRect();
+    if (limite.right > area.right) filtros.scrollLeft += limite.right - area.right + 6;
+  }
+  atualizarSetas();
+}
+
+function mover(sentido) {
+  const reduzirMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  filtros.scrollBy({ left: sentido * filtros.clientWidth * .8, behavior: reduzirMovimento ? 'instant' : 'smooth' });
+}
+
+voltar.addEventListener('click', () => mover(-1));
+avancar.addEventListener('click', () => mover(1));
+filtros.addEventListener('scroll', atualizarSetas, { passive: true });
+new ResizeObserver(atualizarSetas).observe(faixa);
+mostrarFiltroAtivo();
+document.fonts?.ready.then(atualizarSetas);
 
 filtros.addEventListener('wheel', (event) => {
   if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
