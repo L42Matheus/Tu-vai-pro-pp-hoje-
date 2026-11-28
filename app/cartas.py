@@ -177,14 +177,17 @@ def contagem_avisos(uid: str) -> int:
         if c["status"] == "pendente":
             n += 1
         else:
-            n += db.execute("SELECT COUNT(*) FROM mensagens WHERE carta_id = ? AND autor != ? AND lida = 0",
-                            (c["id"], uid)).fetchone()[0]
+            total, nao_lidas = db.execute(
+                "SELECT COUNT(*), SUM(autor != ? AND lida = 0) FROM mensagens WHERE carta_id = ?", (uid, c["id"])).fetchone()
+            n += (nao_lidas or 0) if total else 1  # match novo sem mensagens também avisa
     return n
 
 
 # ------------------------------------------------------------------ ações
-def enviar(de: str, para: str, mensagem: str) -> str:
-    """Manda uma carta. Devolve 'match' ou 'enviada'."""
+def enviar(de: str, para: str, mensagem: str) -> tuple:
+    """Manda uma carta (que também conta como curtida). Devolve (resultado, carta_id):
+    'match' se a outra pessoa já tinha curtido ou mandado correio; senão 'enviada'.
+    Nunca abre um segundo chat entre as mesmas duas pessoas."""
     db = get_db()
     mensagem = mensagem.strip()[:280]
     if not mensagem:
@@ -195,7 +198,11 @@ def enviar(de: str, para: str, mensagem: str) -> str:
         raise ErroCarta("Correio não pode ter link, telefone nem rede social. Conversem aqui primeiro!")
     if para not in {p["id"] for p in pessoas_reais(de)}:
         raise ErroCarta("Essa pessoa não tá disponível pra receber correio.")
-    ja = db.execute("SELECT 1 FROM cartas WHERE de_user = ? AND para_user = ? AND status IN ('pendente', 'match')",
+    if db.execute("""SELECT 1 FROM cartas WHERE status = 'match'
+                     AND ((de_user = ? AND para_user = ?) OR (de_user = ? AND para_user = ?))""",
+                  (de, para, para, de)).fetchone():
+        raise ErroCarta("Vocês já formaram par: a conversa tá em Conexões.")
+    ja = db.execute("SELECT 1 FROM cartas WHERE de_user = ? AND para_user = ? AND status = 'pendente'",
                     (de, para)).fetchone()
     if ja:
         raise ErroCarta("Tu já mandou um correio pra essa pessoa. Agora é esperar!")
@@ -205,16 +212,21 @@ def enviar(de: str, para: str, mensagem: str) -> str:
     if hoje >= limite:
         raise ErroCarta(f"Calma, forrozeiro(a)! O limite é {limite} correios por dia"
                         + (" nas primeiras 24 horas." if limite == LIMITE_CARTAS_DIA_CONTA_NOVA else "."))
+    # mandar correio também é curtir
+    db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
     reciproca = db.execute("SELECT id FROM cartas WHERE de_user = ? AND para_user = ? AND status = 'pendente'",
                            (para, de)).fetchone()
     if reciproca:
         db.execute("UPDATE cartas SET status = 'match', respondido_em = ? WHERE id = ?", (_agora(), reciproca["id"]))
         db.execute("INSERT INTO mensagens (carta_id, autor, texto) VALUES (?, ?, ?)", (reciproca["id"], de, mensagem))
         db.commit()
-        return "match"
-    db.execute("INSERT INTO cartas (de_user, para_user, mensagem) VALUES (?, ?, ?)", (de, para, mensagem))
+        return "match", reciproca["id"]
+    curtiu_antes = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
+    status = "match" if curtiu_antes else "pendente"
+    cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, ?, ?)",
+                     (de, para, mensagem, status, _agora() if curtiu_antes else None)).lastrowid
     db.commit()
-    return "enviada"
+    return ("match" if curtiu_antes else "enviada"), cid
 
 
 def demonstrar_interesse(de: str, para: str) -> tuple:
@@ -228,7 +240,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
     hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
     limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
     if hoje >= limite:
-        raise ErroCarta(f"Limite de {limite} interesses por dia. Volta amanhã!")
+        raise ErroCarta(f"Limite de {limite} anavantus por dia. Volta amanhã!")
     db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
     mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
     if not mutuo:
@@ -244,7 +256,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
         cid = existente["id"]
     else:
         cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
-                         (para, de, "💛 Vocês dois tiveram interesse no Meu par de forró", _agora())).lastrowid
+                         (para, de, "💃🕺 Anavantu dos dois lados: formou par no Meu par de forró!", _agora())).lastrowid
     db.commit()
     return "match", cid
 
@@ -266,8 +278,8 @@ def responder(cid):
     db.execute("UPDATE cartas SET status = ?, respondido_em = ? WHERE id = ?", (novo, _agora(), cid))
     db.commit()
     if novo == "match":
-        flash("Interesse mútuo! Agora vocês podem conversar.")
-        return redirect(url_for("cartas.conversa", cid=cid))
+        flash("💃🕺 Formou par! A conversa tá em Conexões.")
+        return redirect(url_for("main.conexoes") + "#conversas")
     flash("Correio recusado. Ninguém fica sabendo.")
     return redirect(url_for("main.correio"))
 

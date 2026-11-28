@@ -55,7 +55,7 @@
     {{ foto(c.outro) }}
     <div class="corpo">
       <b>{{ c.outro.nome }}{% if c.outro_idade %}, {{ c.outro_idade }}{% endif %}</b>
-      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Deu match! Manda um oi.{% endif %}</p>
+      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Formou par! Manda um oi.{% endif %}</p>
     </div>
     {% if c.nao_lidas %}<span class="contador-msg">{{ c.nao_lidas }}</span>{% else %}{{ icone('seta') }}{% endif %}
   </a>

@@ -59,9 +59,10 @@ def test_ver_denuncia_com_prova_e_reativar(app):
     pagina = html(mod, "/moderacao")
     assert "Golpista" in pagina and "Suspensa até revisão" in pagina and "me empresta 50 no pix?" in pagina
     obs = pessoa(app, "Obs", "obs@e.com")
-    assert "Golpista" not in html(obs, "/meu-par")
+    from tests.test_meu_par import fila
+    assert "Golpista" not in fila(obs)
     mod.post(f"/moderacao/conta/{gol.uid}/reativar")
-    assert "Golpista, " in html(obs, "/meu-par")
+    assert "Golpista" in fila(obs)
     assert "Nenhuma denúncia aberta" in html(mod, "/moderacao")
     assert "reativou conta" in html(mod, "/moderacao")
 

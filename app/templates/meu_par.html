@@ -6,7 +6,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('coracao') }} Meu par de forró</p>
   <h1>Ache teu par <em>(de dança, de resenha ou de vida)</em></h1>
-  <p class="lead">Só aparece quem quer aparecer. Interesse mútuo vira conversa.</p>
+  <p class="lead">Deu anavantu dos dois lados? Formou par e a conversa abre em Conexões.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -103,50 +103,76 @@
 
 {% endif %}
 
-{# ---------------- pessoas #}
+{# ---------------- fila de cartões #}
 {% if logado and tem_passe and not ativo and reais %}
 <p class="nota" style="text-align:center">Ativa teu Meu par pra ver as {{ reais | length }} pessoa{{ 's' if reais|length != 1 }} que estão aqui.</p>
 {% endif %}
 
 {% if podem_ver %}
-  {% for p in reais %}
-  <article class="cartao par" id="par-{{ p.id }}">
-    <div class="pessoa">
-      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer" style="width:64px;height:64px">
-      {% else %}<div class="avatar av-{{ loop.index % 6 }}" style="width:64px;height:64px">{{ p.nome[0] | upper }}</div>{% endif %}
-      <div class="corpo">
-        <b>{{ p.nome }}, {{ p.idade }}</b>
-        {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
-        {% if p.objetivos %}<div class="objetivos">{% for o in p.objetivos %}<span class="{{ 'igual' if o in p.objetivos_comuns }}">{{ o.emoji }} {{ o.nome }}</span>{% endfor %}</div>{% endif %}
+  {% if atual %}
+  {% set p = atual %}
+  <article class="cartao-par" id="cartao-par" data-pular="{{ url_for('main.dispensar', uid=p.id) }}" data-curtir="{{ url_for('main.tenho_interesse', uid=p.id) }}">
+    <div class="carimbo-swipe anarrie">↩ Anarriê</div>
+    <div class="carimbo-swipe anavantu">🔥 Anavantu</div>
+    <div class="foto-par">
+      {% if p.foto %}<img src="{{ p.foto }}" alt="" referrerpolicy="no-referrer" draggable="false">
+      {% else %}<span class="letra av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</span>{% endif %}
+      <div class="foto-par-info">
+        <h2>{{ p.nome }}, {{ p.idade }}</h2>
+        {% if p.cidade %}<p>{{ icone('pin') }} {{ p.cidade }}</p>{% endif %}
       </div>
     </div>
-    {% if p.bio %}<p class="bio" style="margin-top:.5rem">{{ p.bio }}</p>{% endif %}
-    {% if p.comuns %}
-      <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
-      <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
-    {% endif %}
-    <div class="acoes-par">
-      {% if p.match %}
-        <a class="botao cheio" href="{{ url_for('main.correio') }}">{{ icone('balao') }} Vocês deram match: conversar</a>
-      {% else %}
-        <form method="post" action="{{ url_for('main.dispensar', uid=p.id) }}"><button class="botao fantasma" type="submit">Agora não</button></form>
-        <a class="botao secundario icone" href="{{ url_for('main.correio', para='u:' ~ p.id) }}#enviar" aria-label="Mandar correio">{{ icone('carta') }}</a>
-        {% if p.enviado %}
-          <button class="botao cheio" type="button" disabled>{{ icone('check') }} Interesse enviado</button>
-        {% else %}
-          <form method="post" action="{{ url_for('main.tenho_interesse', uid=p.id) }}" class="cresce"><button class="botao cheio" type="submit">{{ icone('coracao') }} Tenho interesse</button></form>
-        {% endif %}
+    <div class="corpo-par">
+      {% if p.objetivos %}<div class="objetivos">{% for o in p.objetivos %}<span class="{{ 'igual' if o in p.objetivos_comuns }}">{{ o.emoji }} {{ o.nome }}</span>{% endfor %}</div>{% endif %}
+      {% if p.bio %}<p class="bio-par">{{ p.bio }}</p>{% endif %}
+      {% if p.comuns %}
+        <div class="compat"><span class="trilho"><i style="width: {{ p.compat }}%"></i></span><b>{{ p.compat }}%</b></div>
+        <div class="comuns">{% for c in p.comuns %}<span>{{ c }}</span>{% endfor %}</div>
       {% endif %}
     </div>
+
+    <details class="correio-rapido" id="correio-rapido">
+      <summary class="sr-only">Correio elegante</summary>
+      <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario">
+        <input type="hidden" name="destino" value="u:{{ p.id }}">
+        <input type="hidden" name="voltar" value="{{ url_for('main.meu_par', objetivo=filtros.objetivo or None) }}">
+        <b>💌 Correio elegante pra {{ p.nome.split(' ')[0] }}</b>
+        <div class="escolhas">
+          {% for m in mensagens[:4] %}<label class="escolha"><input type="radio" name="mensagem" value="{{ m }}" {{ 'checked' if loop.first }}><span>{{ m }}</span></label>{% endfor %}
+        </div>
+        <textarea name="mensagem_livre" maxlength="280" rows="2" placeholder="…ou escreve a tua cantada"></textarea>
+        <button class="botao cheio" type="submit">💌 Mandar correio</button>
+      </form>
+    </details>
+
+    <div class="acoes-fila">
+      <form method="post" action="{{ url_for('main.dispensar', uid=p.id) }}" id="form-pular">
+        <input type="hidden" name="objetivo" value="{{ filtros.objetivo }}">
+        <button class="acao-fila anarrie-btn" type="submit"><span>↩</span><b>Anarriê</b><small>passa a vez</small></button>
+      </form>
+      <button class="acao-fila correio" type="button" id="abrir-correio"><span>💌</span><b>Correio</b><small>elegante</small></button>
+      <form method="post" action="{{ url_for('main.tenho_interesse', uid=p.id) }}" id="form-curtir">
+        <input type="hidden" name="objetivo" value="{{ filtros.objetivo }}">
+        <button class="acao-fila curtir" type="submit"><span>🔥</span><b>Anavantu</b><small>bora dançar</small></button>
+      </form>
+    </div>
   </article>
+  <p class="nota fila-info">
+    {{ na_fila }} na fila{% if curtidas_enviadas %} • {{ curtidas_enviadas }} anavantu{{ 's' if curtidas_enviadas != 1 }} esperando resposta{% endif %}<br>
+    Arrasta o cartão: pra esquerda é <b>anarriê</b>, pra direita é <b>anavantu</b>. É segredo: a pessoa só sabe se também der anavantu em ti.
+  </p>
   {% else %}
   <section class="cartao vazio-feed">
     <p class="emoji-grande">💃</p>
-    <b>{{ 'Ninguém com esses filtros.' if filtrando else 'Ainda ninguém por aqui além de ti.' }}</b>
-    <p class="muted">{% if filtrando %}Tenta outro objetivo.{% else %}Quanto mais gente ativar o Meu par, mais par aparece!{% endif %}</p>
+    <b>{{ 'Ninguém com esse objetivo agora.' if filtros.objetivo else 'Tu já viu todo mundo por agora!' }}</b>
+    <p class="muted">{{ 'Tenta outro objetivo.' if filtros.objetivo else 'Volta mais tarde: quanto mais gente ativar o Meu par, mais par aparece.' }}</p>
+    {% if pulados %}
+    <form method="post" action="{{ url_for('main.rever_pulados') }}" class="acoes" style="justify-content:center">
+      <button class="botao secundario" type="submit">↩ Rever quem levou anarriê ({{ pulados }})</button>
+    </form>
+    {% endif %}
   </section>
-  {% endfor %}
-  <p class="nota" style="text-align:center">{{ icone('info') }} "Tenho interesse" é segredo: a pessoa só fica sabendo se também tiver interesse em ti.</p>
+  {% endif %}
 {% endif %}
 
 {% if not podem_ver or not reais %}
@@ -164,4 +190,45 @@
   {% endfor %}
 </section>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const cartao = document.getElementById('cartao-par');
+  if (!cartao) return;
+  const correio = document.getElementById('correio-rapido');
+  document.getElementById('abrir-correio').addEventListener('click', () => {
+    correio.open = !correio.open;
+    if (correio.open) correio.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  // arrastar: esquerda = anarriê (pular), direita = anavantu (curtir)
+  let inicioX = null, dx = 0;
+  const limite = 110;
+  const soltar = (enviar) => {
+    cartao.style.transition = 'transform .25s ease, opacity .25s ease';
+    if (enviar) {
+      cartao.style.transform = `translateX(${dx > 0 ? 600 : -600}px) rotate(${dx > 0 ? 18 : -18}deg)`;
+      cartao.style.opacity = '0';
+      setTimeout(() => document.getElementById(dx > 0 ? 'form-curtir' : 'form-pular').submit(), 200);
+    } else {
+      cartao.style.transform = ''; cartao.classList.remove('vai-anarrie', 'vai-anavantu');
+    }
+  };
+  cartao.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button, a, input, textarea, label, details[open]')) return;
+    inicioX = e.clientX; dx = 0; cartao.style.transition = 'none'; cartao.setPointerCapture(e.pointerId);
+  });
+  cartao.addEventListener('pointermove', (e) => {
+    if (inicioX === null) return;
+    dx = e.clientX - inicioX;
+    cartao.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    cartao.classList.toggle('vai-anavantu', dx > 40);
+    cartao.classList.toggle('vai-anarrie', dx < -40);
+  });
+  const fim = () => { if (inicioX === null) return; inicioX = null; soltar(Math.abs(dx) > limite); };
+  cartao.addEventListener('pointerup', fim);
+  cartao.addEventListener('pointercancel', fim);
+})();
+</script>
 {% endblock %}

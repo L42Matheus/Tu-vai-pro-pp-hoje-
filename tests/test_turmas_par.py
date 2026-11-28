@@ -28,9 +28,8 @@ def test_meu_par_mostra_pessoas_reais_compativeis(app):
     cris.post("/meu-par/interesses", data={"interesse": ["Conhecer Campina Grande"]})
     ana.post("/meu-par/interesses", data={"interesse": ["Curtir os shows"]})
     pagina = html(ana, "/meu-par")
-    assert "Bia, " in pagina and "100%" in pagina and f"/meu-par/{bia.uid}/interesse" in pagina
-    # quem tem mais em comum vem primeiro
-    assert pagina.index(f"par-{bia.uid}") < pagina.index(f"par-{cris.uid}")
+    # quem tem mais em comum vem primeiro na fila
+    assert "<h2>Bia, " in pagina and "100%" in pagina and f"/meu-par/{bia.uid}/interesse" in pagina
 
 
 def test_meu_par_sem_passe_nao_vaza_nome_real(app):

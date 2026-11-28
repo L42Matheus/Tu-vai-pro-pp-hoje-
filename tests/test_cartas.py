@@ -63,7 +63,8 @@ def test_fluxo_completo_anonimo_match_conversa(app):
     assert "Para Ana" not in html(ana) and "Para Bia" in html(ana)
     cid = id_carta(bia)
     r = bia.post(f"/carta/{cid}/responder", data={"acao": "retribuir"})
-    assert r.headers["Location"].endswith(f"/conversa/{cid}")
+    assert r.headers["Location"].endswith("/conexoes#conversas")
+    assert "Novo par" in html(bia, "/conexoes")
     # conversa
     assert "Ana" in html(bia, f"/conversa/{cid}")
     bia.post(f"/conversa/{cid}", data={"texto": "Oi! <b>bora</b>"})
@@ -102,7 +103,7 @@ def test_reciproco_vira_match(app):
     bia = pessoa(app, "Bia", "bia@e.com")
     mandar(ana, bia)
     r = mandar(bia, ana, "Também!")
-    assert "deu match" in r.get_data(as_text=True)
+    assert "Formou par" in r.get_data(as_text=True)
     assert "Conversas" in html(ana) and "Conversas" in html(bia)
 
 

@@ -244,15 +244,19 @@ def correio():
 def enviar_correio():
     mensagem = (request.form.get("mensagem_livre") or "").strip() or (request.form.get("mensagem") or "").strip()
     destino = request.form.get("destino") or f"d:{request.form.get('perfil_id', '')}"
+    voltar = request.form.get("voltar", "")
+    voltar = voltar if voltar.startswith("/") and not voltar.startswith("//") else url_for("main.correio")
     if destino.startswith("u:"):
         try:
-            resultado = cartas.enviar(g.uid, destino[2:], mensagem)
+            resultado, _cid = cartas.enviar(g.uid, destino[2:], mensagem)
         except cartas.ErroCarta as e:
             flash(str(e))
-            return redirect(url_for("main.correio"))
-        flash("Era recíproco: deu match! A conversa tá liberada." if resultado == "match"
-              else "Correio enviado! Se a pessoa retribuir, vocês podem conversar.")
-        return redirect(url_for("main.correio"))
+            return redirect(voltar)
+        if resultado == "match":
+            flash("💃🕺 Formou par! A conversa tá em Conexões.")
+            return redirect(url_for("main.conexoes") + "#conversas")
+        flash("💌 Correio enviado! Se a pessoa retribuir ou der anavantu, forma par.")
+        return redirect(voltar)
     # Perfis de demonstração não recebem correio: ninguém paga pra conversar com perfil fictício.
     flash("Perfis de demonstração não recebem correio. Escolhe alguém de verdade na lista!")
     return redirect(url_for("main.correio"))
@@ -326,12 +330,19 @@ def meu_par():
                       "compat": core.compatibilidade(meus, p["interesses"]), "objetivos_comuns": objetivos_comuns,
                       "enviado": p["id"] in enviados, "match": p["id"] in com_match})
     pares.sort(key=lambda p: (-len(p["objetivos_comuns"]), -p["compat"]))
+    # fila: uma pessoa por vez; quem eu já curti, mandei correio ou dei match não volta
+    fila = [p for p in pares if not p["enviado"] and not p["match"]]
+    atual = fila[0] if fila else None
+    db_ = get_db()
+    curtidas_enviadas = len(enviados - com_match) if logado else 0
+    pulados = db_.execute("SELECT COUNT(*) FROM par_dispensados WHERE user_id = ?", (g.uid,)).fetchone()[0] if logado else 0
     demo = sorted(({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
                     "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
                   key=lambda p: -p["compat"])
     return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
                            ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
-                           filtrando=any(filtros.values()))
+                           filtrando=any(filtros.values()), atual=atual, na_fila=len(fila),
+                           curtidas_enviadas=curtidas_enviadas, pulados=pulados, mensagens=data.MENSAGENS_PRONTAS)
 
 
 @bp.post("/meu-par/ativar")
@@ -373,10 +384,10 @@ def tenho_interesse(uid):
         flash(str(e))
         return redirect(url_for("main.meu_par"))
     if resultado == "match":
-        flash("💛 Deu match! O interesse foi dos dois. Bora conversar?")
-        return redirect(url_for("cartas.conversa", cid=cid))
-    flash("Interesse enviado! Se for recíproco, vocês dão match. A pessoa não fica sabendo antes disso.")
-    return redirect(url_for("main.meu_par") + f"#par-{uid}")
+        flash("💃🕺 Formou par! A conversa tá em Conexões.")
+        return redirect(url_for("main.conexoes") + "#conversas")
+    flash("🔥 Anavantu! Se for recíproco, forma par.")
+    return redirect(_voltar_meu_par())
 
 
 @bp.post("/meu-par/<uid>/dispensar")
@@ -386,7 +397,23 @@ def dispensar(uid):
     db = get_db()
     db.execute("INSERT OR IGNORE INTO par_dispensados (user_id, alvo) VALUES (?, ?)", (g.uid, uid))
     db.commit()
+    return redirect(_voltar_meu_par())
+
+
+@bp.post("/meu-par/rever")
+def rever_pulados():
+    if not esta_logado():
+        abort(404)
+    db = get_db()
+    db.execute("DELETE FROM par_dispensados WHERE user_id = ?", (g.uid,))
+    db.commit()
     return redirect(url_for("main.meu_par"))
+
+
+def _voltar_meu_par() -> str:
+    """Volta pra fila mantendo o filtro de objetivo."""
+    objetivo = request.form.get("objetivo")
+    return url_for("main.meu_par", objetivo=objetivo if objetivo in cartas.OBJETIVOS_POR_ID else None)
 
 
 @bp.post("/meu-par/interesses")
