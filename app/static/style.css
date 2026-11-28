@@ -1077,16 +1077,8 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 }
 .conexoes-turmas-lista b, .conexoes-turmas-lista small { display: block; }
 .conexoes-turmas-lista small { color: var(--tinta-2); font-size: .78rem; }
-.conexoes-turmas-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .85rem; }
-.conexoes-turmas-acoes .botao { min-height: 44px; }
-.conexoes-turmas-criar {
-  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px;
-  color: var(--tinta); font-size: .88rem; font-weight: 700; text-decoration: underline;
-}
-@media (max-width: 430px) {
-  .conexoes-turmas-acoes .botao { width: 100%; }
-  .conexoes-turmas-criar { flex: 1 1 100%; }
-}
+.conexoes-turmas-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .6rem; }
+.conexoes-turmas-acoes .botao { min-height: 48px; white-space: nowrap; overflow-wrap: normal; }
 
 /* ------------------------------------------------------------ Meu par no visual novo (fila do arrasta-pé) */
 .filtros-emoji a { font-size: 1.05rem; min-width: 52px; text-align: center; }
