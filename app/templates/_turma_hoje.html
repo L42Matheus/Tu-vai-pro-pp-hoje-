@@ -1,0 +1,56 @@
+{% from "_icones.html" import icone %}
+<section class="cartao turma-encontro" id="encontro">
+  <h2>{{ icone('calendario') }} Próximo encontro</h2>
+  {% if gr.quando or gr.onde %}
+  <div class="turma-meta">
+    {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
+    {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
+  </div>
+  {% set confirmados = membros | selectattr('confirmou') | list %}
+  <p class="muted">{{ confirmados | length }} {{ 'pessoa confirmou' if confirmados | length == 1 else 'pessoas confirmaram' }}{% if confirmados %} · {{ confirmados | map(attribute='nome') | list | join(', ') }}{% endif %}</p>
+  <form method="post" action="{{ url_for('turmas.confirmar_encontro', gid=gr.id) }}">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <input type="hidden" name="quando" value="{{ gr.quando or '' }}">
+    <input type="hidden" name="onde" value="{{ gr.onde or '' }}">
+    <button class="botao {{ 'secundario' if associado.confirmou }}" name="confirmar" value="{{ 'nao' if associado.confirmou else 'sim' }}">{{ 'Retirar confirmação' if associado.confirmou else 'Tô dentro' }}</button>
+  </form>
+  {% else %}
+  <p class="muted">A turma ainda vai combinar o próximo encontro.</p>
+  {% endif %}
+  {% if gr.recado %}
+  <div class="turma-recado"><b>Recado fixado</b><p>{{ gr.recado }}</p></div>
+  {% endif %}
+  {% if sou_admin %}
+  <details class="turma-editor">
+    <summary>Editar encontro e recado</summary>
+    <form method="post" action="{{ url_for('turmas.editar_encontro', gid=gr.id) }}" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <div class="linha-2">
+        <label class="campo">Quando <input name="quando" maxlength="60" value="{{ gr.quando or '' }}" placeholder="Sábado, 21h"></label>
+        <label class="campo">Ponto de encontro <input name="onde" maxlength="80" value="{{ gr.onde or '' }}" placeholder="Pirâmide do PP"></label>
+      </div>
+      <label class="campo">Recado fixado <textarea name="recado" maxlength="300" rows="2">{{ gr.recado or '' }}</textarea></label>
+      <button class="botao secundario" type="submit">Salvar encontro</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{% if sou_criador %}
+<section class="cartao" id="convites">
+  <h2>{{ icone('pessoas') }} Entrada na turma</h2>
+  {% if gr.privado %}
+  <label class="campo">Link para convidar
+    <input readonly value="{{ url_for('turmas.convite', gid=gr.id, token=gr.convite, _external=true) }}">
+  </label>
+  <p class="nota">Quem tem esse link pode entrar. Compartilha só com quem tu quer convidar.</p>
+  {% else %}
+  <p class="muted">A turma aparece na lista do Bora junto.</p>
+  {% endif %}
+  <form method="post" class="acoes" action="{{ url_for('turmas.privacidade', gid=gr.id) }}"
+        onsubmit="return confirm({{ ('Trocar o link invalida o convite anterior. Continuar?' if gr.privado else 'A turma vai sair da lista e a entrada passa a ser por link de convite. Continuar?') | tojson | forceescape }})">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <button class="botao secundario" name="acao" value="{{ 'novo' if gr.privado else 'privado' }}">{{ 'Gerar outro link' if gr.privado else 'Mudar para turma por convite' }}</button>
+  </form>
+</section>
+{% endif %}

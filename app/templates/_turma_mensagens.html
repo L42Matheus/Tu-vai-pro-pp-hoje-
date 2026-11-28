@@ -1,0 +1,28 @@
+{% for m in mensagens %}
+<li class="msg {{ 'minha' if m.minha }} {{ 'turma-mencao' if m.me_mencionou }}" data-id="{{ m.id }}" id="msg-{{ m.id }}" data-autor="{{ 'tu' if m.minha else m.nome }}">
+  {% if not m.minha %}<b class="autor">{{ m.nome }}</b>{% endif %}
+  {% if m.resposta_id %}<blockquote class="turma-resposta"><b>{{ m.resposta_nome }}</b><span>{{ m.resposta_texto }}</span></blockquote>{% endif %}
+  {% if m.mencao %}<small class="turma-mencao-nome">@{{ m.mencao }}</small>{% endif %}
+  <span class="turma-msg-texto">{{ m.texto }}</span>
+  <time>{{ m.hora }}</time>
+  {% if m.alerta %}<small class="alerta-msg" role="note">⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.</small>{% endif %}
+  <div class="turma-msg-acoes">
+    {% if not request.args.get('antes') %}<button type="button" class="acao-post responder-msg" hidden>Responder</button>{% endif %}
+    <form method="post" class="turma-reacoes" action="{{ url_for('turmas.reagir', gid=gr.id, mid=m.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      {% for chave, (emoji, rotulo) in opcoes_reacao.items() %}
+      <button class="acao-post {{ 'curtido' if m.minha_reacao == chave }}" name="reacao" value="{{ chave }}"
+              aria-label="{{ rotulo }} ({{ m.reacoes[chave] }})" aria-pressed="{{ 'true' if m.minha_reacao == chave else 'false' }}">{{ emoji }}{% if m.reacoes[chave] %} {{ m.reacoes[chave] }}{% endif %}</button>
+      {% endfor %}
+    </form>
+    {% if not m.minha %}
+    <details class="denunciar-msg"><summary>Denunciar</summary>
+      <form method="post" action="{{ url_for('turmas.denunciar', mid=m.id) }}">
+        <select name="motivo" aria-label="Motivo da denúncia" required>{% for v, r in motivos %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
+        <button class="botao mini fantasma" type="submit">Enviar</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+</li>
+{% endfor %}

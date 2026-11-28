@@ -174,6 +174,32 @@ CREATE TABLE IF NOT EXISTS grupo_removidos (
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     PRIMARY KEY (grupo_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS grupo_reacoes (
+    mensagem_id INTEGER NOT NULL REFERENCES grupo_mensagens(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    reacao TEXT NOT NULL,
+    PRIMARY KEY (mensagem_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS grupo_publicacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    autor TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tipo TEXT NOT NULL CHECK (tipo IN ('post', 'aviso', 'enquete')),
+    texto TEXT NOT NULL,
+    opcoes TEXT NOT NULL DEFAULT '[]',
+    foto BLOB,
+    edicao TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    memoria_em TEXT,
+    capa INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_grupo_publicacoes ON grupo_publicacoes(grupo_id, id);
+CREATE TABLE IF NOT EXISTS grupo_votos (
+    publicacao_id INTEGER NOT NULL REFERENCES grupo_publicacoes(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    opcao INTEGER NOT NULL,
+    PRIMARY KEY (publicacao_id, user_id)
+);
 -- Resenha do PP: posts da galera
 CREATE TABLE IF NOT EXISTS posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -282,10 +308,13 @@ COLUNAS_NOVAS = {
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
     "conteudo_denuncias": [("resolvida_em", "TEXT")],
     "mensagens": [("alerta", "TEXT")],
-    "grupo_mensagens": [("alerta", "TEXT")],
+    "grupo_mensagens": [("alerta", "TEXT"), ("resposta_id", "INTEGER REFERENCES grupo_mensagens(id) ON DELETE SET NULL"),
+                         ("mencao", "TEXT REFERENCES usuarios(id) ON DELETE SET NULL")],
     "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT"),
-               ("aprovacao", "INTEGER NOT NULL DEFAULT 0"), ("perguntas", "TEXT NOT NULL DEFAULT '[]'")],
-    "grupo_membros": [("papel", "TEXT NOT NULL DEFAULT 'membro'")],
+               ("aprovacao", "INTEGER NOT NULL DEFAULT 0"), ("perguntas", "TEXT NOT NULL DEFAULT '[]'"),
+               ("privado", "INTEGER NOT NULL DEFAULT 0"), ("convite", "TEXT"), ("recado", "TEXT")],
+    "grupo_membros": [("papel", "TEXT NOT NULL DEFAULT 'membro'"), ("leu_ate", "INTEGER NOT NULL DEFAULT 0"),
+                      ("confirmou", "INTEGER NOT NULL DEFAULT 0")],
 }
 
 

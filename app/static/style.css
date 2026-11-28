@@ -1239,3 +1239,56 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
   .menu a .icone-tab { height: 24px; }
   .menu a .icone-tab .ic { width: 19px; height: 19px; }
 }
+
+.turma-abas {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem;
+  background: var(--cartao); padding: .25rem; border-radius: var(--raio-p); box-shadow: var(--sombra);
+}
+.turma-abas a {
+  display: grid; place-items: center; min-height: 44px; padding: .4rem .2rem; border-radius: 10px;
+  color: var(--tinta-2); font-size: .82rem; font-weight: 700; text-decoration: none;
+}
+.turma-abas a[aria-current] { background: var(--noite); color: var(--milho); }
+.turma-encontro { display: grid; gap: .75rem; }
+.turma-encontro > h2, .turma-encontro .turma-meta { margin: 0; }
+.turma-encontro .muted { overflow-wrap: anywhere; }
+.turma-recado { padding: .7rem .85rem; border-radius: var(--raio-p); background: #fff5de; }
+.turma-recado p, .turma-publicacao .post-texto { overflow-wrap: anywhere; white-space: pre-wrap; }
+.turma-editor summary, .turma-chat-atalhos a, .turma-chat-novas { color: var(--brasa); font-size: .84rem; font-weight: 700; cursor: pointer; }
+.turma-editor[open] > .formulario, .turma-editor[open] > .campo { margin-top: .5rem; }
+.turma-chat-atalhos { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
+.turma-chat-atalhos:empty { display: none; }
+.turma-chat h2 { margin-bottom: .3rem; }
+.turma-chat .msg { max-width: min(94%, 32rem); min-width: 0; }
+.turma-chat .msg time { line-height: 1; }
+.turma-chat .msg.turma-mencao { border-inline-start: 3px solid var(--brasa); }
+.turma-chat .msg.minha .turma-mencao-nome { color: #fff; }
+.turma-mencao-nome { font-weight: 700; color: var(--brasa); }
+.turma-resposta, .turma-resposta-ativa { margin: 0; padding: .4rem .55rem; border-inline-start: 2px solid currentColor; background: rgba(0, 0, 0, .065); font-size: .8rem; }
+.turma-resposta b { display: block; }
+.turma-resposta-ativa { display: flex; justify-content: space-between; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
+.turma-chat-form .campo-msg { position: static; }
+.turma-chat-form .nota:empty { display: none; }
+.turma-chat-form .turma-editor { margin-top: .35rem; }
+.turma-msg-acoes, .turma-reacoes, .turma-mural-acoes { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.turma-msg-acoes .acao-post { padding: .25rem .45rem; font-size: .72rem; }
+.turma-chat .minha .acao-post { background: #fff4e8; color: var(--tinta); }
+.turma-chat .minha .acao-post.curtido { background: #ffe1b7; color: #7c2600; }
+.turma-msg-acoes .denunciar-msg { flex-basis: 100%; }
+.turma-publicacao { display: grid; gap: .65rem; }
+.turma-publicacao .post-texto { margin: 0; }
+.turma-publicacao header small { font-size: .78rem; }
+.turma-publicacao .foto-look { max-height: 27rem; }
+.turma-publicacao .radios { grid-template-columns: minmax(0, 1fr); }
+.turma-publicacao .texto { overflow-wrap: anywhere; }
+.turma-publicacao .denunciar-msg[open] { flex-basis: 100%; }
+.turma-mural-acoes:empty { display: none; }
+.turma-memorias .botao { margin-top: .8rem; }
+.turma-album { display: grid; gap: .8rem; }
+.turma-capa { border-color: #f2bf72; }
+.turma-resposta-ativa[hidden], .turma-chat [hidden], #publicar-na-turma [hidden], #perguntas[hidden] { display: none; }
+#foto-mural input { font-size: .85rem; padding: .45rem .55rem; }
+#foto-mural input::file-selector-button {
+  margin-inline-end: .45rem; padding: .3rem .55rem; border: 0; border-radius: 7px;
+  font: 700 .82rem var(--f-texto); color: var(--tinta); background: var(--linha-2); cursor: pointer;
+}

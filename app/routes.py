@@ -62,7 +62,8 @@ def contexto_global():
     pendentes = 0
     if "uid" in g and esta_logado():
         from . import turmas
-        pendentes = cartas.contagem_avisos(g.uid) + turmas.pedidos_para_mim(g.uid)
+        pendentes = (cartas.contagem_avisos(g.uid) + turmas.pedidos_para_mim(g.uid)
+                     + sum(turmas.mencoes_para_mim().values()))
     ativo = bool("uid" in g and esta_logado() and cartas.par_ativo(g.uid))
     return {"edicao": data.EDICAO, "correios_pendentes": pendentes, "meu_par_ativo": ativo}
 
@@ -132,7 +133,7 @@ def inicio():
         quem_vai=_quem_vai(comparecem),
         vao_ao_show=len(comparecem),
         resenha_posts=resenha_posts,
-        turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0],
+        turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos WHERE privado = 0").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
         ofertas=data.OFERTAS_EXEMPLO,
     )
@@ -161,6 +162,8 @@ def bem_vindo():
 
 @bp.get("/conexoes")
 def conexoes():
+    from .turmas import mencoes_para_mim
+
     logado = esta_logado()
     db = get_db()
     reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
@@ -177,7 +180,7 @@ def conexoes():
         pessoas = [p for p in pessoas if p["id"] not in fora]
     por_objetivo = {o[0]: sum(1 for p in pessoas if o[0] in [x["id"] for x in p["objetivos"]]) for o in cartas.OBJETIVOS}
     return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]),
-                           turmas=turmas, objetivos=cartas.OBJETIVOS,
+                           turmas=turmas, mencoes=mencoes_para_mim() if logado else {}, objetivos=cartas.OBJETIVOS,
                            por_objetivo=por_objetivo, total_pessoas=len(pessoas),
                            enviados=len(reais["enviadas"]))
 

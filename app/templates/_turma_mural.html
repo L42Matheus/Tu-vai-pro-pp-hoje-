@@ -1,0 +1,37 @@
+{% from "_icones.html" import icone %}
+{% if aba == 'mural' %}
+<section class="cartao">
+  <h2>{{ icone('imagem') }} Mural da turma</h2>
+  <form method="post" action="{{ url_for('turmas.publicar', gid=gr.id) }}" class="formulario" id="publicar-na-turma" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="campo">Publicar
+      <select name="tipo"><option value="post">Foto ou texto</option>{% if sou_admin %}<option value="aviso">Aviso</option>{% endif %}<option value="enquete">Enquete</option></select>
+    </label>
+    <label class="campo">Texto <textarea name="texto" maxlength="400" rows="2" placeholder="O que tu quer compartilhar?"></textarea></label>
+    <label class="campo" id="foto-mural">Foto (opcional) <input type="file" name="foto" accept="image/jpeg,image/png,image/webp"></label>
+    <label class="campo" id="opcoes-mural">Opções da enquete <textarea name="opcoes" rows="3" maxlength="409" placeholder="De 2 a 5 opções, uma por linha"></textarea></label>
+    <button class="botao cheio" type="submit">Publicar na turma</button>
+  </form>
+</section>
+{% for p in publicacoes %}
+  {% include '_turma_publicacao.html' %}
+{% else %}
+<section class="cartao vazio-feed"><p class="muted">O mural ainda tá vazio. Compartilha a primeira história da turma.</p></section>
+{% endfor %}
+{% else %}
+{% if not publicacoes %}
+<section class="cartao turma-memorias">
+  <h2>{{ icone('estrela') }} Memórias da turma</h2>
+  <p class="muted">As publicações que a galera guardar no Mural viram o álbum da turma.</p>
+  <a class="botao secundario" href="{{ url_for('turmas.turma', gid=gr.id, aba='mural') }}">Abrir o Mural</a>
+</section>
+{% endif %}
+{% for album in publicacoes | groupby('edicao') | reverse %}
+<section class="turma-album">
+  <h2>{{ album.grouper }}</h2>
+  {% for p in album.list %}
+    {% include '_turma_publicacao.html' %}
+  {% endfor %}
+</section>
+{% endfor %}
+{% endif %}

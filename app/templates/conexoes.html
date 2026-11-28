@@ -93,9 +93,10 @@
     <ul>
       {% for t in turmas %}
       <li>
-        <a href="{{ url_for('turmas.turma', gid=t.id) }}">
+        <a href="{{ url_for('turmas.turma', gid=t.id, aba='chat' if mencoes.get(t.id) else None) }}">
           <span>
             <b>{{ t.nome }}</b>
+            {% if mencoes.get(t.id) %}<small>{{ mencoes[t.id] }} {{ 'menção nova' if mencoes[t.id] == 1 else 'menções novas' }}</small>{% endif %}
             <small>{{ t.membros }} {{ 'pessoa' if t.membros == 1 else 'pessoas' }}{% if t.quando %} · {{ t.quando }}{% endif %}{% if t.onde %} · {{ t.onde }}{% endif %}</small>
           </span>
           {{ icone('seta') }}

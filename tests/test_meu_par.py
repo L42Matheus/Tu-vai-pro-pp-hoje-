@@ -177,7 +177,7 @@ def test_grupo_avisa_dinheiro(app):
     gid = int(r.headers["Location"].rstrip("/").split("/")[-1])
     bia.post(f"/bora-junto/{gid}/entrar")
     bia.post(f"/bora-junto/{gid}/mensagem", data={"texto": "vendo abadá do camarote, chama"})
-    assert "nunca mande dinheiro" in html(ana, f"/bora-junto/{gid}")
+    assert "nunca mande dinheiro" in html(ana, f"/bora-junto/{gid}?aba=chat")
 
 
 def test_fila_mostra_um_por_vez_e_lista_mostra_todos(app):

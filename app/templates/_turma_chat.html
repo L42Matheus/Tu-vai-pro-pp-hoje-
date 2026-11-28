@@ -1,0 +1,40 @@
+{% from "_icones.html" import icone %}
+<section class="cartao chat turma-chat" data-novas="{{ url_for('turmas.novas', gid=gr.id) }}"
+         data-lidas="{{ url_for('turmas.lidas', gid=gr.id) }}" data-historico="{{ 'sim' if request.args.get('antes') else 'nao' }}">
+  <h2>{{ icone('balao') }} Conversa da turma</h2>
+  <div class="turma-chat-atalhos">
+    {% if request.args.get('antes') %}<a href="{{ url_for('turmas.turma', gid=gr.id, aba='chat') }}#fim">Voltar às mensagens recentes</a>{% endif %}
+    {% if anteriores %}<a href="{{ url_for('turmas.turma', gid=gr.id, aba='chat', antes=mensagens[0].id) }}">Ver mensagens anteriores</a>{% endif %}
+    {% if primeira_nao_lida %}<a href="#msg-{{ primeira_nao_lida }}">Primeira não lida</a>{% endif %}
+  </div>
+  <ol class="mensagens" id="mensagens" aria-live="polite">
+    {% include '_turma_mensagens.html' %}
+  </ol>
+  <p class="nota vazio" {% if mensagens %}hidden{% endif %}>Ninguém falou nada ainda. Manda um oi pra turma!</p>
+  {% if not request.args.get('antes') %}
+  <a href="#fim" class="turma-chat-novas" hidden>Ir para as novas mensagens ↓</a>
+  <form method="post" action="{{ url_for('turmas.mensagem', gid=gr.id) }}" class="turma-chat-form" id="fim">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <input type="hidden" name="resposta">
+    <div class="turma-resposta-ativa" hidden>
+      <span></span><button type="button" class="acao-post">Cancelar resposta</button>
+    </div>
+    <div class="campo-msg">
+      <input name="texto" maxlength="500" aria-label="Mensagem pra turma" placeholder="Mensagem pra turma…" autocomplete="off" required>
+      <button class="botao icone" type="submit" aria-label="Enviar">{{ icone('enviar') }}</button>
+    </div>
+    {% if membros | length > 1 %}
+    <details class="turma-editor">
+      <summary>Mencionar alguém</summary>
+      <label class="campo">Quem tu quer chamar?
+        <select name="mencao">
+          <option value="">Ninguém</option>
+          {% for membro in membros if membro.id != g.uid %}<option value="{{ membro.id }}">{{ membro.nome }}</option>{% endfor %}
+        </select>
+      </label>
+    </details>
+    {% endif %}
+    <p class="nota" role="status"></p>
+  </form>
+  {% endif %}
+</section>

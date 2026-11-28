@@ -1,0 +1,48 @@
+<article class="cartao turma-publicacao{% if aba == 'memorias' and p.capa %} turma-capa{% endif %}">
+  <header>
+    <b>{{ p.nome }}</b> <small class="muted">· {{ p.criado_em | data_cg }}</small>
+    {% if p.tipo == 'aviso' %}<span class="tag">Aviso</span>{% endif %}
+    {% if aba == 'memorias' and p.capa %}<span class="tag patrocinado">Capa do álbum</span>{% endif %}
+  </header>
+  {% if p.tem_foto %}<img class="foto-look" src="{{ url_for('turmas.foto_mural', gid=gr.id, pid=p.id) }}" alt="Foto publicada por {{ p.nome }}" loading="lazy">{% endif %}
+  {% if p.texto %}<p class="post-texto">{{ p.texto }}</p>{% endif %}
+  {% if p.tipo == 'enquete' %}
+  <form class="radios" method="post" action="{{ url_for('turmas.acao_mural', gid=gr.id, pid=p.id, acao='votar') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    {% for op in p.opcoes %}
+    <button class="radio-opcao {{ 'marcada' if p.meu_voto == loop.index0 }}" type="submit" name="opcao" value="{{ loop.index0 }}" aria-pressed="{{ 'true' if p.meu_voto == loop.index0 else 'false' }}">
+      <span class="texto">{{ op.texto }}</span><small>{{ op.votos }} {{ 'voto' if op.votos == 1 else 'votos' }}</small>
+    </button>
+    {% endfor %}
+  </form>
+  {% endif %}
+  <footer class="turma-mural-acoes">
+    {% if p.autor == g.uid and p.tipo != 'enquete' %}
+    <form method="post" action="{{ url_for('turmas.acao_mural', gid=gr.id, pid=p.id, acao='retirar' if p.memoria_em else 'guardar') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <button class="acao-post">{{ 'Retirar das Memórias' if p.memoria_em else 'Guardar nas Memórias' }}</button>
+    </form>
+    {% endif %}
+    {% if aba == 'memorias' and sou_admin and not p.capa %}
+    <form method="post" action="{{ url_for('turmas.acao_mural', gid=gr.id, pid=p.id, acao='capa') }}">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <button class="acao-post">Usar como capa</button>
+    </form>
+    {% endif %}
+    {% if p.autor == g.uid or sou_admin %}
+    <form method="post" action="{{ url_for('turmas.acao_mural', gid=gr.id, pid=p.id, acao='apagar') }}" onsubmit="return confirm('Apagar essa publicação da turma?')">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <button class="acao-post discreta">Apagar</button>
+    </form>
+    {% endif %}
+    {% if p.autor != g.uid %}
+    <details class="denunciar-msg"><summary>Denunciar</summary>
+      <form method="post" action="{{ url_for('turmas.acao_mural', gid=gr.id, pid=p.id, acao='denunciar') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <select name="motivo" aria-label="Motivo da denúncia" required>{% for v, r in motivos %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
+        <button class="botao mini fantasma" type="submit">Enviar</button>
+      </form>
+    </details>
+    {% endif %}
+  </footer>
+</article>

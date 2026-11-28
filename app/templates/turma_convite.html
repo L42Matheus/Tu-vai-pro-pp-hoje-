@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Convite da turma • PPzeiros{% endblock %}
+{% block appbar %}Convite da turma{% endblock %}
+{% block hero %}<h1>{{ gr.nome }}</h1>{% endblock %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Tu recebeu um convite</h2>
+  {% if social %}
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <button class="botao cheio" type="submit">Entrar na turma</button>
+  </form>
+  {% elif not logado %}
+  <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=request.path) }}">Criar conta ou entrar</a>
+  {% elif not tem_passe %}
+  <p class="muted">Ativa teu Passe e abre o convite de novo pra entrar.</p>
+  <a class="botao cheio" href="{{ url_for('passe.pagina') }}">Ver Passe do PP</a>
+  {% else %}
+  <p class="muted">Pra entrar, tua conta precisa estar liberada para a parte social.</p>
+  <a class="botao secundario" href="{{ url_for('auth.editar_perfil', completar=1, proximo=request.path) }}">Conferir meu perfil</a>
+  {% endif %}
+</section>
+{% endblock %}

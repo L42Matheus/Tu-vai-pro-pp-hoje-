@@ -19,7 +19,7 @@
     <div class="turma-meta">
       {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
       {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
-      <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
+      <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Por convite' if gr.privado else 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
       <span>{{ icone('pessoas') }} {% if gr.participantes %}{{ gr.participantes }} pessoa{{ 's' if gr.participantes != 1 }}{% else %}Seja o primeiro{% endif %}</span>
     </div>
   </div>
@@ -49,6 +49,10 @@
         <label class="escolha"><input type="radio" name="acesso" value="aberta"><span><b>Aberta</b><br><small class="muted">Quem tem Passe entra direto.</small></span></label>
       </div>
     </div>
+    <label class="aceite">
+      <input type="checkbox" name="privado" value="sim">
+      <span>Turma por convite. Ela fica fora da lista e quem recebe o link pode entrar.</span>
+    </label>
     <div class="campo" id="perguntas">Perguntas pra quem quiser entrar (até 3, opcional)
       <input name="pergunta" maxlength="120" placeholder="De onde tu é?">
       <input name="pergunta" maxlength="120" placeholder="Vai em quais dias?">
@@ -66,7 +70,11 @@
   const formCriar = document.querySelector('#criar form');
   if (formCriar) {
     const bloco = document.getElementById('perguntas');
-    const atualizar = () => { bloco.hidden = formCriar.acesso.value !== 'aprovacao'; };
+    const atualizar = () => {
+      const privada = formCriar.privado.checked;
+      for (const radio of formCriar.querySelectorAll('input[name=acesso]')) radio.disabled = privada;
+      bloco.hidden = privada || formCriar.acesso.value !== 'aprovacao';
+    };
     formCriar.addEventListener('change', atualizar); atualizar();
   }
 </script>

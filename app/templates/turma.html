@@ -6,12 +6,12 @@
 {% block hero %}
   <p class="kicker">{{ icone('pessoas') }} Bora junto?{% if gr.patrocinado %} • Patrocinado{% endif %}</p>
   <h1>{{ gr.nome }}</h1>
-  <p class="lead">{{ gr.descricao }}</p>
+  {% if gr.descricao and gr.descricao != 'Bora junto!' %}<p class="lead">{{ gr.descricao }}</p>{% endif %}
   <div class="turma-meta claro">
-    {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
-    {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
+    {% if gr.quando and not membro %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
+    {% if gr.onde and not membro %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
     <span>{{ icone('pessoas') }} {{ total }} pessoa{{ 's' if total != 1 }}</span>
-    <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
+    <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Por convite' if gr.privado else 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
   </div>
 {% endblock %}
 
@@ -51,131 +51,27 @@
   </a>
   {% endif %}
 {% else %}
-{% if sou_admin and pedidos %}
-<section class="cartao" id="pedidos">
-  <h2>{{ icone('pessoas') }} Pedidos pra entrar <small>{{ pedidos | length }}</small></h2>
-  {% for p in pedidos %}
-  <div class="pedido">
-    <div class="pessoa">
-      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
-      {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
-      <div class="corpo">
-        <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>
-        {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
-        {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
-        {% if p.interesses %}<div class="comuns">{% for i in p.interesses %}<span>{{ i }}</span>{% endfor %}</div>{% endif %}
-      </div>
-    </div>
-    {% if p.qa %}
-    <dl class="respostas">
-      {% for pergunta, resposta in p.qa %}<dt>{{ pergunta }}</dt><dd>{{ resposta }}</dd>{% endfor %}
-    </dl>
-    {% endif %}
-    <div class="acoes">
-      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='recusar') }}"><button class="botao fantasma cheio">Recusar</button></form>
-      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='aprovar') }}"><button class="botao cheio">{{ icone('check') }} Aprovar</button></form>
-    </div>
-  </div>
+{% set abas = [('hoje', 'Hoje'), ('chat', 'Chat'), ('mural', 'Mural'), ('memorias', 'Memórias')] %}
+<nav class="turma-abas" aria-label="Espaço da turma">
+  {% for chave, rotulo in abas %}
+  <a href="{{ url_for('turmas.turma', gid=gr.id, aba=chave if chave != 'hoje' else None) }}"{% if aba == chave %} aria-current="page"{% endif %}>{{ rotulo }}</a>
   {% endfor %}
-</section>
+</nav>
+{% if aba == 'hoje' %}
+  {% include '_turma_hoje.html' %}
+  {% include '_turma_membros.html' %}
+{% elif aba == 'chat' %}
+  {% include '_turma_chat.html' %}
+{% else %}
+  {% include '_turma_mural.html' %}
 {% endif %}
-<section class="cartao chat" data-novas="{{ url_for('turmas.novas', gid=gr.id) }}" data-enviar="{{ url_for('turmas.mensagem', gid=gr.id) }}">
-  <h2>{{ icone('balao') }} Conversa da turma</h2>
-  <ol class="mensagens" id="mensagens" aria-live="polite">
-    {% for m in mensagens %}
-    <li class="msg {{ 'minha' if m.minha }}" data-id="{{ m.id }}">
-      {% if not m.minha %}<b class="autor">{{ m.nome }}</b>{% endif %}
-      <span>{{ m.texto }}</span><time>{{ m.hora }}</time>
-      {% if m.alerta %}<small class="alerta-msg" role="note">⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.</small>{% endif %}
-      {% if not m.minha %}
-      <details class="denunciar-msg"><summary>Denunciar</summary>
-        <form method="post" action="{{ url_for('turmas.denunciar', mid=m.id) }}">
-          <select name="motivo" required>{% for v, r in motivos %}<option value="{{ v }}">{{ r }}</option>{% endfor %}</select>
-          <button class="botao mini fantasma" type="submit">Enviar</button>
-        </form>
-      </details>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ol>
-  <p class="nota vazio" {% if mensagens %}hidden{% endif %}>Ninguém falou nada ainda. Começa tu: diz de onde é e a que horas chega!</p>
-  <form method="post" action="{{ url_for('turmas.mensagem', gid=gr.id) }}" class="campo-msg" id="fim">
-    <input name="texto" maxlength="500" placeholder="Mensagem pra turma…" autocomplete="off" required>
-    <button class="botao icone" type="submit" aria-label="Enviar">{{ icone('enviar') }}</button>
-  </form>
-</section>
-
-<section class="cartao">
-  <h2>{{ icone('pessoas') }} Quem vai <small>{{ membros | length }}</small></h2>
-  {% for p in membros %}
-  <div class="pessoa">
-    {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
-    {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
-    <div class="corpo">
-      <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>{% if p.id == gr.criador %} <span class="tag">criou a turma</span>{% elif p.papel == 'admin' %} <span class="tag patrocinado">admin</span>{% endif %}
-      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
-    </div>
-    {% if sou_admin and p.id != g.uid and p.id != gr.criador and (sou_criador or p.papel != 'admin') %}
-    <details class="menu-membro">
-      <summary aria-label="Opções">•••</summary>
-      <div>
-        {% if sou_criador %}
-        <form method="post" action="{{ url_for('turmas.alternar_admin', gid=gr.id, uid=p.id) }}">
-          <button class="botao mini secundario" type="submit">{{ 'Tirar admin' if p.papel == 'admin' else 'Tornar admin' }}</button>
-        </form>
-        {% endif %}
-        <form method="post" action="{{ url_for('turmas.remover', gid=gr.id, uid=p.id) }}" onsubmit="return confirm('Remover da turma?')">
-          <button class="botao mini fantasma" type="submit">Remover</button>
-        </form>
-      </div>
-    </details>
-    {% endif %}
-  </div>
-  {% endfor %}
-  {% if not sou_criador %}
-  <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" style="margin-top:1rem">
-    <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da turma</button>
-  </form>
-  {% endif %}
-</section>
 {% endif %}
 {% endblock %}
 
 {% block scripts %}
-{% if membro %}
-<script>
-  const chat = document.querySelector('.chat');
-  const lista = document.getElementById('mensagens');
-  const vazio = document.querySelector('.chat .vazio');
-  const form = document.querySelector('.campo-msg');
-  const ultimoId = () => Number(lista.lastElementChild?.dataset.id || 0);
-  function adicionar(m) {
-    if (lista.querySelector(`[data-id="${m.id}"]`)) return;
-    const li = document.createElement('li');
-    li.className = 'msg' + (m.minha ? ' minha' : '');
-    li.dataset.id = m.id;
-    if (!m.minha) { const b = document.createElement('b'); b.className = 'autor'; b.textContent = m.nome; li.append(b); }
-    const span = document.createElement('span'); span.textContent = m.texto;
-    const t = document.createElement('time'); t.textContent = m.hora;
-    li.append(span, t);
-    if (m.alerta) { const a = document.createElement('small'); a.className = 'alerta-msg'; a.textContent = '⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.'; li.append(a); }
-    lista.append(li); vazio.hidden = true;
-  }
-  async function buscar() {
-    try {
-      const r = await fetch(`${chat.dataset.novas}?depois=${ultimoId()}`, { headers: { Accept: 'application/json' } });
-      if (r.ok) { const n = (await r.json()).mensagens; n.forEach(adicionar); if (n.length) window.scrollTo({ top: chat.offsetTop + chat.offsetHeight, behavior: 'smooth' }); }
-    } catch (e) {}
-  }
-  form.addEventListener('submit', async (ev) => {
-    ev.preventDefault();
-    const texto = form.texto.value.trim(); if (!texto) return;
-    form.texto.value = '';
-    try { await fetch(chat.dataset.enviar, { method: 'POST', body: new URLSearchParams({ texto }), headers: { Accept: 'application/json' } }); }
-    catch (e) { form.texto.value = texto; return; }
-    await buscar(); form.texto.focus();
-  });
-  setInterval(buscar, 5000);
-</script>
+{% if membro and aba == 'chat' %}
+<script src="{{ url_for('static', filename='turma-chat.js') }}" defer></script>
+{% elif membro and aba == 'mural' %}
+<script src="{{ url_for('static', filename='turma-mural.js') }}" defer></script>
 {% endif %}
 {% endblock %}

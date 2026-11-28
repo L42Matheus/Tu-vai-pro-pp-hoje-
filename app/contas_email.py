@@ -34,7 +34,7 @@ def csrf_conta():
 bp.add_app_template_global(csrf_conta)
 
 
-def _validar_formulario():
+def validar_formulario():
     if not hmac.compare_digest(csrf_conta().encode(), request.form.get("csrf", "").encode()):
         abort(400)
 
@@ -123,7 +123,7 @@ def _entrar(conta, proximo):
 
 @bp.post("/entrar")
 def entrar_email():
-    _validar_formulario()
+    validar_formulario()
     email, senha = _email(), request.form.get("senha", "")
     _limitar("entrar", email)
     conta = _conta(email)
@@ -139,7 +139,7 @@ def cadastro():
         return redirect(_destino())
     if request.method == "GET":
         return render_template("conta_email.html", modo="cadastro", proximo=_destino())
-    _validar_formulario()
+    validar_formulario()
     email, senha = _email(), request.form.get("senha", "")
     nome = request.form.get("nome", "").strip()
     if not email or not 2 <= len(nome) <= 30 or not 8 <= len(senha) <= 128:
@@ -171,7 +171,7 @@ def confirmar_email(token):
         abort(404)
     if request.method == "GET":
         return render_template("conta_email.html", modo="confirmar")
-    _validar_formulario()
+    validar_formulario()
     db = get_db()
     alterado = db.execute("UPDATE contas_email SET verificado = 1 WHERE email = ? AND senha_hash = ? AND verificado = 0",
                           (conta["email"], conta["senha_hash"]))
@@ -185,7 +185,7 @@ def confirmar_email(token):
 def recuperar_senha():
     if request.method == "GET":
         return render_template("conta_email.html", modo="recuperar", proximo=_destino())
-    _validar_formulario()
+    validar_formulario()
     email = _email()
     _limitar("senha", email)
     conta = _conta(email)
@@ -202,7 +202,7 @@ def redefinir_senha(token):
     conta, dados = _abrir(token, "senha")
     if request.method == "GET":
         return render_template("conta_email.html", modo="redefinir")
-    _validar_formulario()
+    validar_formulario()
     senha = request.form.get("senha", "")
     if not 8 <= len(senha) <= 128:
         flash("A senha precisa ter pelo menos 8 caracteres.")

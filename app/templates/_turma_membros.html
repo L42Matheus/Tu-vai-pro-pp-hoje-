@@ -1,0 +1,62 @@
+{% from "_icones.html" import icone %}
+{% if sou_admin and pedidos %}
+<section class="cartao" id="pedidos">
+  <h2>{{ icone('pessoas') }} Pedidos pra entrar <small>{{ pedidos | length }}</small></h2>
+  {% for p in pedidos %}
+  <div class="pedido">
+    <div class="pessoa">
+      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+      {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
+      <div class="corpo">
+        <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>
+        {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+        {% if p.bio %}<p class="bio">{{ p.bio }}</p>{% endif %}
+        {% if p.interesses %}<div class="comuns">{% for i in p.interesses %}<span>{{ i }}</span>{% endfor %}</div>{% endif %}
+      </div>
+    </div>
+    {% if p.qa %}
+    <dl class="respostas">
+      {% for pergunta, resposta in p.qa %}<dt>{{ pergunta }}</dt><dd>{{ resposta }}</dd>{% endfor %}
+    </dl>
+    {% endif %}
+    <div class="acoes">
+      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='recusar') }}"><button class="botao fantasma cheio">Recusar</button></form>
+      <form method="post" action="{{ url_for('turmas.decidir', gid=gr.id, pid=p.id, acao='aprovar') }}"><button class="botao cheio">{{ icone('check') }} Aprovar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Membros <small>{{ membros | length }}</small></h2>
+  {% for p in membros %}
+  <div class="pessoa">
+    {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+    {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
+    <div class="corpo">
+      <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>{% if p.id == gr.criador %} <span class="tag">criou a turma</span>{% elif p.papel == 'admin' %} <span class="tag patrocinado">admin</span>{% endif %}
+      {% if p.cidade %}<small>{{ icone('pin') }} {{ p.cidade }}</small>{% endif %}
+    </div>
+    {% if sou_admin and p.id != g.uid and p.id != gr.criador and (sou_criador or p.papel != 'admin') %}
+    <details class="menu-membro">
+      <summary aria-label="Opções">•••</summary>
+      <div>
+        {% if sou_criador %}
+        <form method="post" action="{{ url_for('turmas.alternar_admin', gid=gr.id, uid=p.id) }}">
+          <button class="botao mini secundario" type="submit">{{ 'Tirar admin' if p.papel == 'admin' else 'Tornar admin' }}</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('turmas.remover', gid=gr.id, uid=p.id) }}" onsubmit="return confirm('Remover da turma?')">
+          <button class="botao mini fantasma" type="submit">Remover</button>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% if not sou_criador %}
+  <form method="post" action="{{ url_for('turmas.entrar', gid=gr.id) }}" style="margin-top:1rem">
+    <button class="botao secundario cheio" type="submit">{{ icone('sair') }} Sair da turma</button>
+  </form>
+  {% endif %}
+</section>
