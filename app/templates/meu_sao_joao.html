@@ -18,9 +18,9 @@
     {% else %}
       <p class="progresso-texto"><b>Temporada completa!</b> Tu é lenda.</p>
     {% endif %}
-    <div class="acoes" style="margin-top:.9rem">
+    <div class="acoes contador-acoes">
       <button class="botao milho mini" type="button" id="compartilhar">{{ icone('compartilhar') }} Compartilhar</button>
-      <a class="botao secundario mini" style="background:rgba(255,255,255,.12);color:#fff" href="{{ url_for('artes.pagina') }}">{{ icone('imagem') }} Story</a>
+      <a class="botao secundario mini botao-vidro" href="{{ url_for('artes.pagina') }}">{{ icone('imagem') }} Story</a>
     </div>
   </div>
 </section>

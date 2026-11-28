@@ -176,6 +176,13 @@ a.cartao:active, .atalho:active, .missao:active, .opcao:active { transform: scal
 .contador { display: flex; gap: 1.2rem; align-items: center; }
 .contador-info { flex: 1; min-width: 0; }
 .contador-info h2 { font-size: 1.15rem; }
+.contador-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr)); gap: .5rem; margin-top: .9rem; }
+.contador-acoes .botao { white-space: nowrap; overflow-wrap: normal; min-height: 44px; }
+@media (max-width: 359px) {
+  .contador { flex-direction: column; text-align: center; }
+  .contador-info { width: 100%; }
+}
+.contador-acoes .botao-vidro { background: rgba(255, 255, 255, .12); color: #fff; }
 .selo {
   display: inline-flex; gap: .35rem; align-items: center; margin-top: .55rem;
   background: #fff4d6; color: #8a5a00; font-weight: 700; font-size: .8rem;
