@@ -37,8 +37,8 @@
     {% if c.outro.foto %}<img class="avatar foto" src="{{ c.outro.foto }}" alt="" referrerpolicy="no-referrer">
     {% else %}<div class="avatar av-{{ (c.outro.nome | length) % 6 }}">{{ c.outro.nome[0] | upper }}</div>{% endif %}
     <div class="corpo">
-      <b>{{ c.outro.nome }}</b>{% if not c.ultima %} <span class="tag match">💃🕺 Novo par</span>{% endif %}
-      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Formou par! Manda um oi.{% endif %}</p>
+      <b>{{ c.outro.nome }}</b>{% if not c.ultima %} <span class="tag match">💛 Novo match</span>{% endif %}
+      <p class="bio">{% if c.ultima %}{{ 'Tu: ' if c.ultima.autor == g.uid }}{{ c.ultima.texto | truncate(60) }}{% else %}Deu match! Manda um oi.{% endif %}</p>
     </div>
     {% if c.nao_lidas %}<span class="contador-msg">{{ c.nao_lidas }}</span>{% else %}{{ icone('seta') }}{% endif %}
   </a>

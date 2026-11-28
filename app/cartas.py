@@ -201,7 +201,7 @@ def enviar(de: str, para: str, mensagem: str) -> tuple:
     if db.execute("""SELECT 1 FROM cartas WHERE status = 'match'
                      AND ((de_user = ? AND para_user = ?) OR (de_user = ? AND para_user = ?))""",
                   (de, para, para, de)).fetchone():
-        raise ErroCarta("Vocês já formaram par: a conversa tá em Conexões.")
+        raise ErroCarta("Vocês já deram match: a conversa tá em Conexões.")
     ja = db.execute("SELECT 1 FROM cartas WHERE de_user = ? AND para_user = ? AND status = 'pendente'",
                     (de, para)).fetchone()
     if ja:
@@ -240,7 +240,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
     hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
     limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
     if hoje >= limite:
-        raise ErroCarta(f"Limite de {limite} anavantus por dia. Volta amanhã!")
+        raise ErroCarta(f"Limite de {limite} pedidos de dança por dia. Volta amanhã!")
     db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
     mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
     if not mutuo:
@@ -256,7 +256,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
         cid = existente["id"]
     else:
         cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
-                         (para, de, "💃🕺 Anavantu dos dois lados: formou par no Meu par de forró!", _agora())).lastrowid
+                         (para, de, "💛 Vocês dois querem dançar: deu match no Meu par de forró!", _agora())).lastrowid
     db.commit()
     return "match", cid
 
@@ -278,7 +278,7 @@ def responder(cid):
     db.execute("UPDATE cartas SET status = ?, respondido_em = ? WHERE id = ?", (novo, _agora(), cid))
     db.commit()
     if novo == "match":
-        flash("💃🕺 Formou par! A conversa tá em Conexões.")
+        flash("💛 Deu match! A conversa tá em Conexões.")
         return redirect(url_for("main.conexoes") + "#conversas")
     flash("Correio recusado. Ninguém fica sabendo.")
     return redirect(url_for("main.correio"))

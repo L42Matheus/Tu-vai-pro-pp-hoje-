@@ -253,9 +253,9 @@ def enviar_correio():
             flash(str(e))
             return redirect(voltar)
         if resultado == "match":
-            flash("💃🕺 Formou par! A conversa tá em Conexões.")
+            flash("💛 Deu match! A conversa tá em Conexões.")
             return redirect(url_for("main.conexoes") + "#conversas")
-        flash("💌 Correio enviado! Se a pessoa retribuir ou der anavantu, forma par.")
+        flash("💌 Correio enviado! Se a pessoa retribuir ou também quiser dançar, dá match.")
         return redirect(voltar)
     # Perfis de demonstração não recebem correio: ninguém paga pra conversar com perfil fictício.
     flash("Perfis de demonstração não recebem correio. Escolhe alguém de verdade na lista!")
@@ -384,9 +384,9 @@ def tenho_interesse(uid):
         flash(str(e))
         return redirect(url_for("main.meu_par"))
     if resultado == "match":
-        flash("💃🕺 Formou par! A conversa tá em Conexões.")
+        flash("💛 Deu match! A conversa tá em Conexões.")
         return redirect(url_for("main.conexoes") + "#conversas")
-    flash("🔥 Anavantu! Se for recíproco, forma par.")
+    flash("💛 Bora dançar? enviado! Se a pessoa também quiser, dá match.")
     return redirect(_voltar_meu_par())
 
 
