@@ -473,23 +473,21 @@ td:last-child { text-align: right; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 /* ------------------------------------------------------------ Passe do PP */
-.passe-cartao {
-  color: #fff; border: 0; box-shadow: var(--sombra-forte); position: relative; overflow: hidden;
-  background:
-    radial-gradient(90% 70% at 100% 0%, rgba(255, 199, 58, .35), transparent 60%),
-    radial-gradient(70% 60% at 0% 100%, rgba(230, 57, 112, .35), transparent 60%),
-    linear-gradient(160deg, #2a1a5e, #160f33);
-}
-.passe-preco p { font-family: var(--f-titulo); font-weight: 800; line-height: 1; margin: .2rem 0 .3rem; }
-.passe-preco p small { font-size: 1.4rem; vertical-align: top; margin-right: .2rem; color: var(--milho); }
-.passe-preco p small.centavos { font-size: 1.8rem; color: #fff; margin: 0 0 0 .1rem; vertical-align: top; }
-.passe-preco p strong { font-size: 4.2rem; }
-.passe-sub { color: rgba(255,255,255,.75); font-size: .88rem; }
-.beneficios { list-style: none; margin: 1.2rem 0 0; padding: 1.1rem 0 0; display: grid; gap: .85rem; border-top: 1px dashed rgba(255,255,255,.2); }
-.beneficios li { display: flex; gap: .8rem; align-items: center; }
-.beneficios .chip-icone { width: 38px; height: 38px; border-radius: 12px; }
+.passe-compra { display: grid; gap: .8rem; }
+.passe-compra .passe-valor { font: 800 clamp(1.95rem, 9vw, 2.9rem)/1.1 var(--f-titulo); white-space: nowrap; margin: 0 0 .3rem; }
+.passe-compra .passe-status { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.passe-compra .demo-aviso, .passe-compra .nota { margin: 0; }
+.passe-inclusos h2 { margin-bottom: .9rem; }
+.beneficios { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
+.beneficios li { display: flex; gap: .65rem; align-items: flex-start; }
+.beneficios .chip-icone { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 11px; }
+.beneficios .chip-icone .ic { width: 19px; height: 19px; }
 .beneficios b { display: block; font-size: .95rem; }
-.beneficios small { color: rgba(255,255,255,.7); font-size: .82rem; line-height: 1.35; display: block; }
+.beneficios small { display: block; color: var(--tinta-2); font-size: .82rem; line-height: 1.35; }
+.passe-gratis { color: var(--tinta-2); font-size: .85rem; padding: 0 .25rem; }
+@media (min-width: 460px) {
+  .beneficios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 .demo-aviso {
   display: flex; gap: .55rem; align-items: flex-start; font-size: .85rem; line-height: 1.4;

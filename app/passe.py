@@ -40,9 +40,7 @@ def contexto_passe():
             "pagamento_demo": provedor().demonstracao,
             "credito_correio": pedidos_correio.credito_disponivel(g.uid) if "uid" in g else None,
             "preco_passe": preco_formatado(),
-            "preco_correio": preco_formatado(data.CORREIO_CENTAVOS),
-            "preco_reais": data.PASSE["preco_centavos"] // 100,
-            "preco_centavos_str": f"{data.PASSE['preco_centavos'] % 100:02d}"}
+            "preco_correio": preco_formatado(data.CORREIO_CENTAVOS)}
 
 
 def preco_formatado(centavos: int = None) -> str:
