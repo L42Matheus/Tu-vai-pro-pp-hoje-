@@ -56,24 +56,25 @@
   </div>
 </section>
 
-{# ---------------- no PP agora #}
-{% if agora_posts %}
-<section class="bloco">
+<section class="bloco" id="resenha">
   <div class="titulo-linha">
-    <h2 class="titulo-bloco"><span class="ao-vivo"></span> No PP agora</h2>
-    <a href="{{ url_for('main.resenha', filtro='agora') }}">Ver tudo</a>
+    <h2 class="titulo-bloco">Resenha do PP</h2>
+    <a href="{{ url_for('main.resenha') }}">Ver feed</a>
   </div>
+  {% if resenha_posts %}
   <div class="carrossel">
-    {% for p in agora_posts %}
-    <a class="cartao-agora" href="{{ url_for('feed.post', pid=p.id) }}">
-      <small>🔥 {{ p.autor.nome }} • {{ p.quando }}</small>
-      <p>{{ p.texto | truncate(110) }}</p>
+    {% for p in resenha_posts %}
+    <a class="cartao-agora" href="{{ url_for('main.resenha') }}#post-{{ p.id }}">
+      <small>{{ p.tipo.emoji }} {{ p.autor.nome }} • {{ p.quando }}</small>
+      {% if p.tem_foto %}<img class="foto-look" src="{{ url_for('feed.foto_look', pid=p.id) }}" alt="Look de {{ p.autor.nome }}" loading="lazy">{% endif %}
+      {% if p.texto %}<p class="{{ 'legenda-look' if p.tipo.id == 'look' }}">{{ p.texto | truncate(110) }}</p>{% endif %}
       <span class="muted">{{ icone('coracao') }} {{ p.curtidas }} &nbsp; {{ icone('balao') }} {{ p.comentarios }}</span>
     </a>
     {% endfor %}
   </div>
+  {% else %}<p class="muted">Ainda não tem publicação por aqui.</p>{% endif %}
+  <a class="botao secundario" href="{{ url_for('main.resenha') }}#postar">Escrever na Resenha</a>
 </section>
-{% endif %}
 
 {# ---------------- quem vai hoje? #}
 <section class="bloco">

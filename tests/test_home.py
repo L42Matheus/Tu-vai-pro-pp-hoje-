@@ -51,15 +51,17 @@ def test_conexoes_e_programacao(app):
     assert "tu tá em 1" in html(ana, "/conexoes") and "Turma X" in html(ana, "/conexoes")
 
 
-def test_no_pp_agora_na_home(app):
+def test_feed_da_resenha_na_home(app):
     ana = pessoa(app, "Ana", "ana@e.com")
+    assert "Escrever na Resenha" in html(app.test_client())
     for n in range(3):
         ana.post("/resenha/postar", data={"tipo": "agora", "texto": f"Show lotado parte {n}"})
     ana.post("/resenha/postar", data={"tipo": "resenha", "texto": "isso não é agora"})
     com = html(ana)
-    assert "No PP agora" in com and com.count('class="cartao-agora"') == 3 and "isso não é agora" not in com
     sem = html(app.test_client())
-    assert 'class="cartao-agora"' not in sem and "Show lotado" not in sem
+    for pagina in (com, sem):
+        assert "Resenha do PP" in pagina and pagina.count('class="cartao-agora"') == 3
+        assert "isso não é agora" in pagina and "Show lotado parte 2" in pagina
 
 
 def test_plural_de_quem_vai(app):

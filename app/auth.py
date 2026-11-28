@@ -210,10 +210,13 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
            WHERE id = ?""",
         (email, foto, datetime.now(timezone.utc).isoformat(), NOME_PADRAO, nome, (nome or "")[:30], conta))
     db.commit()
+    rascunho = session.get("rascunho_resenha") if not atual_logado or conta == atual else None
     # sessão nova a cada login (evita fixação de sessão)
     session.clear()
     session.permanent = True
     session["uid"] = conta
+    if rascunho:
+        session["rascunho_resenha"] = rascunho
     return conta
 
 

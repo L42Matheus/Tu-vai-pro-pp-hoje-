@@ -39,7 +39,7 @@ def ids_posts(pagina):
     return [int(x) for x in re.findall(r'id="post-(\d+)"', pagina)]
 
 
-def test_sem_passe_ve_cadastro_e_preco(app):
+def test_sem_passe_le_e_escreve_antes_de_postar(app):
     ana = conta(app, "Ana", "ana@e.com")
     for n in range(5):
         postar(ana, texto=f"post numero {n} do PP")
@@ -47,12 +47,13 @@ def test_sem_passe_ve_cadastro_e_preco(app):
     anon = app.test_client()
     for c in (sem, anon):
         pagina = html(c)
-        assert not ids_posts(pagina) and "post numero" not in pagina
-        assert "R$ 14,90" in pagina and 'id="form-post"' not in pagina
-    assert "Criar conta ou entrar" in html(anon)
-    assert "Ativar meu Passe" in html(sem)
-    # não posta, não curte, não comenta, não abre a página do post
-    assert sem.post("/resenha/postar", data={"tipo": "resenha", "texto": "oi oi oi"}).headers["Location"].endswith("/passe")
+        assert len(ids_posts(pagina)) == 5 and "post numero 4" in pagina
+        assert "R$ 14,90" in pagina and 'id="form-post"' in pagina
+        assert "Participa com o Passe do PP" not in pagina
+    envio = {"tipo": "resenha", "texto": "Meu primeiro rascunho"}
+    assert anon.post("/resenha/postar", data=envio).location.startswith("/entrar?")
+    assert sem.post("/resenha/postar", data=envio, follow_redirects=True).request.path == "/passe"
+    assert len(ids_posts(html(ana))) == 5
     pid = ids_posts(html(ana))[0]
     assert sem.post(f"/resenha/post/{pid}/curtir").headers["Location"].endswith("/passe")
     assert sem.post(f"/resenha/post/{pid}/comentar", data={"texto": "x"}).headers["Location"].endswith("/passe")
@@ -178,8 +179,8 @@ def test_look_foto_reacoes_e_ordem(app):
     resposta = bia.get(foto)
     assert resposta.mimetype == "image/jpeg" and Image.open(BytesIO(resposta.data)).size == (50, 80)
     assert resposta.cache_control.no_store
-    assert app.test_client().get(foto).status_code == 302
-    assert conta(app, "Sem", "sem@e.com", passe=False).get(foto).status_code == 302
+    assert app.test_client().get(foto).status_code == 200
+    assert conta(app, "Sem", "sem@e.com", passe=False).get(foto).status_code == 200
     reagir = f"/resenha/post/{antigo}/curtir"
     bia.post(reagir, data={"reacao": "fogo"})
     assert ids_posts(html(bia, url)) == [antigo, recente]
@@ -198,7 +199,9 @@ def test_cadastro_pix_volta_aos_looks(app):
     from html import unescape
     c = app.test_client()
     url = "/resenha?filtro=look"
-    entrada = unescape(re.search(r'href="([^"]+)">Criar conta ou entrar', html(c, url)).group(1))
+    assert 'id="form-post"' in html(c, url)
+    entrada = c.post("/resenha/postar", data={"tipo": "look", "texto": "Meu chapéu de palha"}).location
+    assert entrada.startswith("/entrar?")
     def proximo(pagina):
         return unescape(re.search(r'name="proximo" value="([^"]+)"', pagina).group(1))
     cadastro = c.post("/entrar/demo", data={"nome": "Lu", "email": "lu@pp.com",
@@ -208,9 +211,13 @@ def test_cadastro_pix_volta_aos_looks(app):
                     follow_redirects=True)
     assert 'name="resenha" value="look"' in compra.get_data(as_text=True)
     pix = c.post("/passe/comprar", data={"resenha": "look", "aceite": "sim"}).location
-    assert 'id="form-post"' not in html(c, url)
+    assert not ids_posts(html(c, url))
     galeria = c.post(pix + "/simular", follow_redirects=True)
-    assert galeria.request.full_path == url and 'id="form-post"' in galeria.get_data(as_text=True)
+    assert galeria.request.full_path == url
+    assert "Meu chapéu de palha</textarea>" in galeria.get_data(as_text=True)
+    assert not ids_posts(html(c, url))
+    publicar_look(c, "Meu chapéu de palha")
+    assert "Meu chapéu de palha</textarea>" not in html(c, url)
 
 
 def test_legenda_curta_no_feed_e_inteira_no_post(app):
@@ -226,3 +233,15 @@ def test_legenda_curta_no_feed_e_inteira_no_post(app):
     assert f'class="post-texto legenda-look">{legenda}</p>' in pagina
     detalhe = html(bia, f"/resenha/post/{ids_posts(pagina)[0]}")
     assert f'class="post-texto">{legenda}</p>' in detalhe
+
+def test_post_anterior_ao_feed_publico_continua_com_passe(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    publicar_look(ana, "Foto da época do Passe")
+    pid = ids_posts(html(ana))[0]
+    with sqlite3.connect(app.config["DATABASE"]) as db:
+        db.execute("UPDATE posts SET publico = 0 WHERE id = ?", (pid,))
+    visita = app.test_client()
+    for url in ["/", "/resenha", "/resenha?filtro=look"]:
+        assert "Foto da época do Passe" not in html(visita, url)
+        assert "Foto da época do Passe" in html(ana, url)
+    assert visita.get(f"/resenha/post/{pid}/foto").status_code == 404

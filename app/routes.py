@@ -113,7 +113,7 @@ def _voltar(padrao):
 def inicio():
     hoje = data.ENQUETE_HOJE
     db = get_db()
-    agora = feed.listar("agora")[:6] if feed.feed_liberado() else []
+    resenha_posts = feed.listar(publico=not feed.feed_liberado())[:3]
     vou = hoje["vou"]
     vao_hoje = db.execute(
         f"SELECT COUNT(DISTINCT user_id) FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
@@ -128,7 +128,7 @@ def inicio():
         quem_vai=_quem_vai_hoje(),
         vao_hoje=vao_hoje,
         exemplos=data.QUEM_VAI_EXEMPLO,
-        agora_posts=agora,
+        resenha_posts=resenha_posts,
         turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
         ofertas=data.OFERTAS_EXEMPLO,
@@ -475,10 +475,13 @@ def resenha():
     if filtro not in ("recentes", "curtidos", *feed.TIPOS_POR_ID):
         filtro = "recentes"
     liberado = feed.feed_liberado()
-    return render_template("resenha.html", posts=feed.listar(filtro) if liberado else [], liberado=liberado,
+    rascunho = session.get("rascunho_resenha", {})
+    tipo_padrao = filtro if filtro in feed.TIPOS_POR_ID else "agora"
+    return render_template("resenha.html", posts=feed.listar(filtro, publico=not liberado), liberado=liberado,
+                           texto_inicial=rascunho.get("texto", ""),
                            filtro=filtro, tipos=feed.TIPOS, opcoes_reacao=feed.REACOES,
                            limite_legenda=feed.LIMITE_LEGENDA, limite_texto=feed.LIMITE_TEXTO,
-                           tipo_inicial=request.args.get("tipo", "look" if filtro == "look" else "agora"))
+                           tipo_inicial=rascunho.get("tipo") or request.args.get("tipo", tipo_padrao))
 
 
 @bp.get("/resenha/participar")

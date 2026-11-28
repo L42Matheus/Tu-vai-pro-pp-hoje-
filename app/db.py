@@ -240,6 +240,7 @@ def close_db(_exc=None):
 
 # Colunas adicionadas depois da v0.1 (bancos já existentes ganham via ALTER TABLE)
 COLUNAS_NOVAS = {
+    "posts": [("publico", "INTEGER NOT NULL DEFAULT 0")],
     "post_curtidas": [("reacao", "TEXT NOT NULL DEFAULT 'coracao'")],
     "pagamentos": [("retorno_resenha", "TEXT")],
     "usuarios": [

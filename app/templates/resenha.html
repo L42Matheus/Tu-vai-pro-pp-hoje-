@@ -12,6 +12,30 @@
 {% endblock %}
 
 {% block conteudo %}
+{# ---------------- postar #}
+<section class="cartao compositor aberto" id="postar">
+  <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post" enctype="multipart/form-data">
+    <textarea name="texto" id="texto-post" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="{{ 'Legenda curta (opcional)' if tipo_inicial == 'look' else 'O que tá rolando no PP?' }}">{{ texto_inicial }}</textarea>
+    <div class="chips tipos-post so-aberto">
+      {% for id, emoji, nome in tipos %}
+        <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
+      {% endfor %}
+    </div>
+    <label class="campo" id="campo-foto-look" {{ 'hidden' if tipo_inicial != 'look' }}>Foto do teu look
+      {% if liberado %}<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
+      <small>JPG, PNG ou WebP de até 3 MB.</small>
+      {% else %}<small>Tu escolhe a foto depois de entrar com o Passe.</small>{% endif %}
+    </label>
+    <div class="post-rodape so-aberto">
+      <small class="muted" id="dica-post">Some sozinho em 4 horas.</small>
+      <small class="muted"><span id="conta">0</span>/<span id="limite">{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}</span></small>
+    </div>
+    <small class="muted">O post aparece no Início e na Resenha, inclusive para visitantes.{% if not liberado %} Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.{% endif %}</small>
+    <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
+    <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
+  </form>
+</section>
+
 {# ---------------- filtros #}
 <nav class="filtros filtros-resenha" aria-label="Filtrar posts">
   <a href="{{ url_for('main.resenha') }}" class="{{ 'ativo' if filtro == 'recentes' }}">Recentes</a>
@@ -20,41 +44,6 @@
   <a href="{{ url_for('main.resenha', filtro=id) }}" class="{{ 'ativo' if filtro == id }}">{{ emoji }} {{ nome }}</a>
   {% endfor %}
 </nav>
-
-{% if not liberado %}
-<section class="cartao">
-  <h2>{{ icone('ticket') }} Participa com o Passe do PP</h2>
-  <p class="muted">Quem tem 18 anos ou mais pode ver as fotos da galera, publicar looks e reagir. O Passe custa R$ {{ preco_passe }} pela temporada.</p>
-  {% set participar = url_for('main.participar_resenha', filtro=filtro) %}
-  {% if not logado %}
-    <p>Cria tua conta, confirma tua idade e paga pelo Pix. Assim que o banco confirmar, tu já pode participar.</p>
-    <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=participar) }}">Criar conta ou entrar</a>
-  {% else %}
-    <a class="botao cheio" href="{{ participar }}">{{ 'Conferir meu acesso' if tem_passe else 'Ativar meu Passe por R$ ' ~ preco_passe }}</a>
-  {% endif %}
-</section>
-{% else %}
-{# ---------------- postar #}
-<section class="cartao compositor {{ 'aberto' if tipo_inicial == 'look' }}" id="postar">
-  <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post" enctype="multipart/form-data">
-    <div class="chips tipos-post so-aberto">
-      {% for id, emoji, nome in tipos %}
-        <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
-      {% endfor %}
-    </div>
-    <label class="campo" id="campo-foto-look" {{ 'hidden' if tipo_inicial != 'look' }}>Foto do teu look
-      <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
-      <small>JPG, PNG ou WebP de até 3 MB.</small>
-    </label>
-    <textarea name="texto" id="texto-post" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="{{ 'Legenda curta (opcional)' if tipo_inicial == 'look' else 'O que tá rolando no PP?' }}"></textarea>
-    <div class="post-rodape so-aberto">
-      <small class="muted" id="dica-post">Some sozinho em 4 horas.</small>
-      <small class="muted"><span id="conta">0</span>/<span id="limite">{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}</span></small>
-    </div>
-    <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
-    <p class="nota so-aberto" style="margin:0">Respeito sempre: sem expor ninguém, sem nome ou foto de terceiros, sem ódio. Post denunciado por 3 pessoas sai do ar.</p>
-  </form>
-</section>
 
 {# ---------------- feed #}
 {% set motivos_denuncia = [('dinheiro', 'Pediu dinheiro/Pix ou tentou vender algo'), ('assedio', 'Assédio ou ofensa'), ('perfil_falso', 'Golpe ou mentira'), ('menor', 'Envolve menor de idade'), ('spam', 'Spam ou propaganda'), ('outro', 'Expõe alguém / outro motivo')] %}
@@ -68,8 +57,6 @@
   <p class="muted">{{ 'Publica tua foto pra galera ver e reagir.' if filtro == 'look' else 'Seja a primeira pessoa a contar o que tá rolando no PP!' }}</p>
 </section>
 {% endfor %}
-
-{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -80,7 +67,7 @@
       agora: ['O que tá acontecendo agora no PP?', 'Some sozinho em 4 horas.'],
       confissao: ['Confessa aí… ninguém vai saber que foi tu.', 'Aparece como anônimo(a) pra galera.'],
       resenha: ['Solta a resenha!', 'Meme, história engraçada, causo do PP.'],
-      look: ['Legenda curta (opcional)', 'A galera com Passe pode ver e reagir.'],
+      look: ['Legenda curta (opcional)', 'A legenda é opcional.'],
       achados: ['Perdeu ou achou algo? Diz onde e quando.', 'Não coloca telefone nem documento aqui.'],
     };
     const texto = document.getElementById('texto-post'), dica = document.getElementById('dica-post'), conta = document.getElementById('conta');
@@ -90,8 +77,10 @@
       const tipo = form.tipo.value;
       const look = tipo === 'look';
       campoFoto.hidden = !look;
-      foto.required = look;
-      foto.disabled = !look;
+      if (foto) {
+        foto.required = look;
+        foto.disabled = !look;
+      }
       texto.maxLength = look ? {{ limite_legenda }} : {{ limite_texto }};
       document.getElementById('limite').textContent = texto.maxLength;
       texto.setCustomValidity(texto.value.length > texto.maxLength ? 'Encurta a legenda pra publicar.' : '');
@@ -100,15 +89,14 @@
       texto.placeholder = dicas[tipo][0];
       dica.textContent = dicas[tipo][1];
     };
-    foto.addEventListener('change', () => {
+    foto?.addEventListener('change', () => {
       const arquivo = foto.files[0];
       foto.setCustomValidity(arquivo && arquivo.size > 3 * 1024 * 1024 ? 'Escolhe uma foto de até 3 MB.' : '');
       foto.reportValidity();
     });
+    conta.textContent = texto.value.length;
     atualizar();
     form.addEventListener('change', atualizar);
-    const caixa = document.getElementById('postar');
-    texto.addEventListener('focus', () => { caixa.classList.add('aberto'); atualizar(); });
     texto.addEventListener('input', () => { conta.textContent = texto.value.length; atualizar(); });
   }
 </script>

@@ -7,7 +7,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
+from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, session, url_for
 
 from .auth import IDADE_MINIMA_SOCIAL, idade, esta_logado, requer_login, requer_social
 from .cartas import MOTIVOS, bloqueados, esta_suspenso, suspensos
@@ -77,10 +77,12 @@ def _autor_visivel(row) -> dict:
     return {"nome": row["nome"], "foto": row["foto"], "anonimo": False}
 
 
-def listar(filtro: str = "recentes") -> list:
+def listar(filtro: str = "recentes", *, publico: bool = False) -> list:
     agora = _sql(_agora_utc())
     where = ["p.oculto = 0", "(p.expira_em IS NULL OR p.expira_em > ?)"]
     params = [agora]
+    if publico:
+        where.append("p.publico = 1")
     if filtro in TIPOS_POR_ID:
         where.append("p.tipo = ?")
         params.append(filtro)
@@ -145,9 +147,10 @@ def preparar_foto(arquivo):
 
 
 @bp.get("/resenha/post/<int:pid>/foto")
-@requer_social
 def foto_look(pid):
-    _post_visivel(pid)
+    row = _post_visivel(pid)
+    if not row["publico"] and not feed_liberado():
+        abort(404)
     foto = get_db().execute("SELECT jpeg FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
     if foto is None:
         abort(404)
@@ -157,7 +160,6 @@ def foto_look(pid):
 
 # ------------------------------------------------------------------ postar
 @bp.post("/resenha/postar")
-@requer_social
 def postar():
     tipo = request.form.get("tipo")
     texto = (request.form.get("texto") or "").strip()
@@ -170,6 +172,12 @@ def postar():
     if tipo != "look" and len(texto) < 3:
         flash("Escreve um pouquinho mais.")
         return redirect(url_for("main.resenha"))
+    if not feed_liberado():
+        session["rascunho_resenha"] = {"tipo": tipo, "texto": texto[:LIMITE_TEXTO]}
+        participar = url_for("main.participar_resenha", filtro="look" if tipo == "look" else "recentes")
+        if not esta_logado():
+            return redirect(url_for("auth.entrar", proximo=participar))
+        return redirect(participar)
     db = get_db()
     na_hora = db.execute("SELECT COUNT(*) FROM posts WHERE autor = ? AND criado_em > ?",
                          (g.uid, _sql(_agora_utc() - timedelta(hours=1)))).fetchone()[0]
@@ -183,11 +191,12 @@ def postar():
         if foto is None:
             flash("Escolhe uma foto JPG, PNG ou WebP de até 3 MB e 16 megapixels para publicar teu look.")
             return redirect(url_for("main.resenha", filtro="look"))
-    post = db.execute("INSERT INTO posts (autor, tipo, texto, expira_em) VALUES (?, ?, ?, ?)",
+    post = db.execute("INSERT INTO posts (autor, tipo, texto, expira_em, publico) VALUES (?, ?, ?, ?, 1)",
                (g.uid, tipo, texto[:LIMITE_TEXTO], expira))
     if foto:
         db.execute("INSERT INTO look_fotos (post_id, jpeg) VALUES (?, ?)", (post.lastrowid, foto))
     db.commit()
+    session.pop("rascunho_resenha", None)
     flash("Postado! " + ("Some sozinho em 4 horas." if tipo == "agora"
                          else "Ninguém vê que foi tu." if tipo == "confissao" else "A galera já pode ver."))
     return redirect(url_for("main.resenha", filtro="look" if tipo == "look" else None))
