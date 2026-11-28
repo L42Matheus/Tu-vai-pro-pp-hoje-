@@ -1,4 +1,4 @@
-"""Telas do Tu vai pro PP hoje?"""
+"""Telas do PPzeiros."""
 import uuid
 from datetime import date
 
@@ -107,15 +107,40 @@ def _voltar(padrao):
 @bp.get("/")
 def inicio():
     hoje = data.ENQUETE_HOJE
+    db = get_db()
+    # "No PP agora": posts "Acontecendo agora" da Resenha (sem Passe, só o primeiro)
+    agora = feed.listar("agora")
+    liberado = feed.feed_liberado()
+    agora_restantes = 0 if liberado else max(len(agora) - feed.PREVIA, 0)
+    agora = agora[:6] if liberado else agora[:feed.PREVIA]
+    vou = hoje["vou"]
+    vao_hoje = db.execute(
+        f"SELECT COUNT(DISTINCT user_id) FROM votos WHERE enquete_id = ? AND opcao IN ({','.join('?' * len(vou))})",
+        (_enquete_hoje_id(), *vou)).fetchone()[0]
+    primeiro_dia = data.PROGRAMACAO[0]
     return render_template(
         "inicio.html",
+        saudacao=_saudacao(),
         contador=_resumo_contador(),
         enquete=_resultado(_enquete_hoje_id(), hoje["opcoes"], hoje["base"]),
         pergunta=hoje["pergunta"],
         quem_vai=_quem_vai_hoje(),
+        vao_hoje=vao_hoje,
         exemplos=data.QUEM_VAI_EXEMPLO,
-        oferta=data.OFERTA_EXEMPLO,
+        agora_posts=agora, agora_restantes=agora_restantes, feed_liberado=liberado,
+        turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0],
+        destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
+        ofertas=data.OFERTAS_EXEMPLO,
     )
+
+
+def _saudacao() -> str:
+    """Bom dia / Boa tarde / Boa noite no horário de Campina Grande (UTC-3)."""
+    from datetime import datetime, timedelta, timezone
+    hora = datetime.now(timezone(timedelta(hours=-3))).hour
+    momento = "Bom dia" if 5 <= hora < 12 else "Boa tarde" if 12 <= hora < 18 else "Boa noite"
+    nome = g.usuario["nome"] if esta_logado() and g.usuario["nome"] != "Forrozeiro(a)" else "PPzeiro(a)"
+    return f"{momento}, {nome.split(' ')[0]}!"
 
 
 def _quem_vai_hoje() -> list:

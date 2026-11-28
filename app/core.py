@@ -1,4 +1,4 @@
-"""Regras de negócio puras do Tu vai pro PP hoje? (sem Flask, fáceis de testar)."""
+"""Regras de negócio puras do PPzeiros (sem Flask, fáceis de testar)."""
 from __future__ import annotations
 
 from typing import Iterable, Optional

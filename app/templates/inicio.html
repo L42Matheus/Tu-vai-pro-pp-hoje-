@@ -1,7 +1,15 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
 {% block classe_body %}home{% endblock %}
-{% block topo %}<div class="topo-noite curto"><div class="bandeirinhas faixa" aria-hidden="true"></div></div>{% endblock %}
+{% block topo %}
+<div class="topo-noite curto">
+  <div class="bandeirinhas faixa" aria-hidden="true"></div>
+  <div class="cabecalho saudacao">
+    <p class="kicker">{{ icone('fogo') }} Tu vai pro PP hoje?</p>
+    <h1>{{ saudacao }}</h1>
+  </div>
+</div>
+{% endblock %}
 
 {% block conteudo %}
 {# ---------------- contador #}
@@ -40,29 +48,59 @@
   </div>
 </section>
 
+{# ---------------- no PP agora #}
+{% if agora_posts %}
+<section class="bloco">
+  <div class="titulo-linha">
+    <h2 class="titulo-bloco"><span class="ao-vivo"></span> No PP agora</h2>
+    <a href="{{ url_for('main.resenha', filtro='agora') }}">Ver tudo</a>
+  </div>
+  <div class="carrossel">
+    {% for p in agora_posts %}
+    <a class="cartao-agora" href="{{ url_for('feed.post', pid=p.id) if feed_liberado else url_for('main.resenha', filtro='agora') }}">
+      <small>🔥 {{ p.autor.nome }} • {{ p.quando }}</small>
+      <p>{{ p.texto | truncate(110) }}</p>
+      <span class="muted">{{ icone('coracao') }} {{ p.curtidas }} &nbsp; {{ icone('balao') }} {{ p.comentarios }}</span>
+    </a>
+    {% endfor %}
+    {% if agora_restantes %}
+    <a class="cartao-agora bloqueado" href="{{ url_for('passe.pagina') }}">
+      <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+      <b>+{{ agora_restantes }} acontecendo agora</b>
+      <small>Acompanha tudo com o Passe</small>
+    </a>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
 {# ---------------- quem vai hoje? #}
 <section class="bloco">
   <div class="titulo-linha">
     <h2 class="titulo-bloco">Quem vai hoje?</h2>
     {% if quem_vai %}<a href="{{ url_for('main.correio') }}">Ver no correio</a>{% else %}<small>Perfis de exemplo</small>{% endif %}
   </div>
-  <div class="avatares">
-    {% if quem_vai %}
-      {% for p in quem_vai %}
-      <a class="avatar-item" href="{{ url_for('main.correio', para='u:' ~ p.id) }}#enviar">
-        {% if p.foto %}<img src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="tom-{{ loop.index0 % 5 }}">{{ p.nome[0] | upper }}</span>{% endif %}
-        <small>{{ p.nome.split(' ')[0] }}</small>
-      </a>
-      {% endfor %}
-    {% else %}
-      {% for nome in exemplos %}
-      <div class="avatar-item"><span class="tom-{{ loop.index0 % 5 }}">{{ nome[0] }}</span><small>{{ nome }}</small></div>
-      {% endfor %}
-    {% endif %}
-  </div>
-  {% if not quem_vai and not tem_passe %}
-    <p class="nota">Com o Passe tu vê quem de verdade vai hoje e manda um correio.</p>
-  {% endif %}
+  <a class="quem-vai" href="{{ url_for('main.correio') if quem_vai else url_for('passe.pagina') if not tem_passe else url_for('main.correio') }}">
+    <div class="pilha">
+      {% if quem_vai %}
+        {% for p in quem_vai[:5] %}
+          {% if p.foto %}<img src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="tom-{{ loop.index0 % 5 }}">{{ p.nome[0] | upper }}</span>{% endif %}
+        {% endfor %}
+        {% if quem_vai | length > 5 %}<span class="mais">+{{ quem_vai | length - 5 }}</span>{% endif %}
+      {% else %}
+        {% for nome in exemplos %}<span class="tom-{{ loop.index0 % 5 }}">{{ nome[0] }}</span>{% endfor %}
+      {% endif %}
+    </div>
+    <div class="corpo">
+      {% if vao_hoje %}
+        <b>{{ vao_hoje }} PPzeiro{{ 's' if vao_hoje != 1 }} {{ 'vão' if vao_hoje != 1 else 'vai' }} hoje</b>
+      {% else %}
+        <b>Ninguém confirmou ainda</b>
+      {% endif %}
+      <small>{% if quem_vai %}{{ quem_vai[:3] | map(attribute='nome') | map('truncate', 12, True, '') | join(', ') }}{{ ' e mais' if quem_vai|length > 3 }}{% elif tem_passe %}Responde a enquete e aparece aqui{% else %}Com o Passe tu vê quem vai e manda correio{% endif %}</small>
+    </div>
+    {{ icone('seta') }}
+  </a>
 </section>
 
 <hr class="divisor">
@@ -71,23 +109,43 @@
 <section class="bloco">
   <h2 class="titulo-bloco">Qual é a boa?</h2>
   <div class="grade-boa">
-    <a href="{{ url_for('main.programacao') }}">{{ icone('musica') }}<b>Programação</b></a>
-    <a href="{{ url_for('main.correio') }}">{{ icone('carta') }}<b>Correio elegante</b>{% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}</a>
-    <a href="{{ url_for('turmas.lista') }}">{{ icone('pessoas') }}<b>Bora junto</b></a>
-    <a href="{{ url_for('main.meu_par') }}">{{ icone('coracao') }}<b>Meu par de forró</b></a>
+    <a href="{{ url_for('main.programacao') }}">
+      <span class="chip-icone cor-noite">{{ icone('musica') }}</span><b>Programação</b>
+      <small>{{ destaque_programacao }}</small>
+    </a>
+    <a href="{{ url_for('main.correio') }}">
+      <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
+      <small>{% if correios_pendentes %}{{ correios_pendentes }} novidade{{ 's' if correios_pendentes != 1 }} pra ti{% else %}Manda uma cantada{% endif %}</small>
+      {% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}
+    </a>
+    <a href="{{ url_for('turmas.lista') }}">
+      <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto</b>
+      <small>{{ turmas_abertas }} turma{{ 's' if turmas_abertas != 1 }} pra entrar</small>
+    </a>
+    <a href="{{ url_for('main.meu_par') }}">
+      <span class="chip-icone cor-fogo">{{ icone('coracao') }}</span><b>Meu par de forró</b>
+      <small>Gente com teus interesses</small>
+    </a>
   </div>
 </section>
 
 {# ---------------- benefícios #}
 <section class="bloco">
-  <h2 class="titulo-bloco">Benefícios perto de ti</h2>
-  <a class="oferta" href="{{ url_for('main.passaporte') }}">
-    <small>Oferta patrocinada • Exemplo</small>
-    <div class="oferta-linha">
-      <span class="oferta-icone">{{ icone('talheres') }}</span>
-      <div class="corpo"><b>{{ oferta.titulo }}</b><span>{{ oferta.parceiro }}</span></div>
-      <strong>{{ oferta.desconto }}</strong>
-    </div>
-  </a>
+  <div class="titulo-linha">
+    <h2 class="titulo-bloco">Benefícios perto de ti</h2>
+    <small>Exemplos</small>
+  </div>
+  <div class="carrossel">
+    {% for o in ofertas %}
+    <a class="oferta" href="{{ url_for('main.passaporte') }}">
+      <small>Oferta patrocinada • Exemplo</small>
+      <div class="oferta-linha">
+        <span class="oferta-icone">{{ icone(o.icone) }}</span>
+        <div class="corpo"><b>{{ o.titulo }}</b><span>{{ o.parceiro }}</span></div>
+      </div>
+      <strong>{{ o.desconto }}</strong>
+    </a>
+    {% endfor %}
+  </div>
 </section>
 {% endblock %}

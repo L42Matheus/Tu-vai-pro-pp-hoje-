@@ -1,5 +1,5 @@
 /* =====================================================================
-   Tu vai pro PP hoje? — sistema visual v0.2
+   PPzeiros — sistema visual v0.2
    Noite de São João: céu índigo, fogueira, milho, chita e bandeirinhas.
    ===================================================================== */
 :root {
@@ -865,3 +865,50 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .botoes-foto .botao { width: 100%; padding: .65rem .5rem; font-size: .9rem; }
 .botoes-foto .botao .ic { width: 1.1em; height: 1.1em; }
 .botoes-foto .remover { color: #b4234d; }
+
+/* ------------------------------------------------------------ home: saudação, ao vivo, quem vai, carrosséis */
+.topo-noite.curto { padding-bottom: 3.6rem; }
+.cabecalho.saudacao { padding-top: .2rem; }
+.cabecalho.saudacao h1 { font-size: clamp(1.5rem, 6.4vw, 1.85rem); }
+.cabecalho.saudacao .kicker { margin-bottom: .2rem; }
+body.home .conteudo { margin-top: -2.4rem; }
+
+.ao-vivo { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--fogueira); margin-right: .3rem; vertical-align: .12em;
+  box-shadow: 0 0 0 0 rgba(255,107,26,.6); animation: pulso-fogo 1.6s infinite; }
+@keyframes pulso-fogo { 70% { box-shadow: 0 0 0 9px rgba(255,107,26,0); } 100% { box-shadow: 0 0 0 0 rgba(255,107,26,0); } }
+
+.carrossel { display: flex; gap: .7rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -1rem; padding: .1rem 1rem .4rem; scrollbar-width: none; }
+.carrossel::-webkit-scrollbar { display: none; }
+.carrossel > * { scroll-snap-align: start; flex: 0 0 78%; max-width: 330px; }
+
+.cartao-agora { display: grid; gap: .35rem; align-content: start; padding: .85rem 1rem; background: #fff; border: 1.5px solid var(--linha);
+  border-left: 4px solid var(--fogueira); border-radius: 14px; text-decoration: none; color: var(--tinta); }
+.cartao-agora small { color: var(--tinta-2); font-size: .76rem; font-weight: 600; }
+.cartao-agora p { font-size: .95rem; line-height: 1.4; }
+.cartao-agora span.muted { font-size: .78rem; display: inline-flex; gap: .25rem; align-items: center; }
+.cartao-agora .ic { width: 1em; height: 1em; }
+.cartao-agora.bloqueado { border-left-color: var(--milho); background: #fff8e6; justify-items: start; align-content: center; flex-basis: 56%; }
+.cartao-agora.bloqueado .chip-icone { width: 34px; height: 34px; border-radius: 11px; }
+
+.quem-vai { display: flex; align-items: center; gap: .9rem; padding: .8rem 1rem; background: #fff; border: 1.5px solid var(--linha);
+  border-radius: 14px; text-decoration: none; color: var(--tinta); }
+.quem-vai .corpo { flex: 1; min-width: 0; display: grid; }
+.quem-vai .corpo b { font-size: .98rem; }
+.quem-vai .corpo small { color: var(--tinta-2); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilha { display: flex; flex-shrink: 0; }
+.pilha > * { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; object-fit: cover; font: 800 .95rem var(--f-titulo);
+  color: var(--tinta); border: 2.5px solid #fff; margin-left: -12px; }
+.pilha > :first-child { margin-left: 0; }
+.pilha .mais { background: var(--noite); color: var(--milho); font-size: .78rem; }
+
+.grade-boa a { gap: .35rem; min-height: 0; }
+.grade-boa .chip-icone { width: 36px; height: 36px; border-radius: 11px; margin-bottom: .2rem; }
+.grade-boa .chip-icone .ic { color: #fff; width: 19px; height: 19px; }
+.grade-boa .cor-milho .ic { color: var(--noite); }
+.grade-boa small { color: var(--tinta-2); font-size: .76rem; line-height: 1.3; }
+
+.carrossel .oferta { display: grid; gap: .3rem; position: relative; }
+.carrossel .oferta strong { position: absolute; top: .85rem; right: 1rem; font-size: 1rem; }
+.carrossel .oferta .oferta-linha { margin-top: .2rem; }
+
+.carrossel { scroll-padding-inline: 1rem; }

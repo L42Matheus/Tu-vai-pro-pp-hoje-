@@ -1,7 +1,7 @@
 {
-  "name": "Tu vai pro PP hoje?",
-  "short_name": "Tu vai?",
-  "description": "O app do São João de Campina Grande.",
+  "name": "PPzeiros",
+  "short_name": "PPzeiros",
+  "description": "PPzeiros: o app do São João de Campina Grande. Tu vai pro PP hoje?",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

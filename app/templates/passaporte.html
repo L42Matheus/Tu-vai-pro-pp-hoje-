@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}Passaporte junino • Tu vai pro PP hoje?{% endblock %}
+{% block titulo %}Passaporte junino • PPzeiros{% endblock %}
 {% block appbar %}Passaporte junino{% endblock %}
 
 {% block hero %}
@@ -11,7 +11,7 @@
 
 {% block conteudo %}
 <section class="cartao passaporte-capa">
-  <p class="kicker" style="color:#fff;opacity:.85">Tu vai? • São João 2027</p>
+  <p class="kicker" style="color:#fff;opacity:.85">PPzeiros • São João 2027</p>
   <p class="pontos" aria-label="{{ pontos }} pontos"><strong>{{ pontos }}</strong> <small>pontos</small></p>
   {% if proxima %}
     {% set ant = (recompensas | selectattr('pontos', 'lt', proxima.pontos) | map(attribute='pontos') | list | last) or 0 %}

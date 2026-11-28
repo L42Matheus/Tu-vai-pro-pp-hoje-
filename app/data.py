@@ -83,7 +83,7 @@ MISSOES = [
 RECOMPENSAS_PASSAPORTE = [
     {"pontos": 300, "descricao": "Pamonha grátis em barraca parceira"},
     {"pontos": 500, "descricao": "20% de desconto em restaurante parceiro"},
-    {"pontos": 650, "descricao": "Brinde exclusivo do Tu vai pro PP hoje?"},
+    {"pontos": 650, "descricao": "Brinde exclusivo do PPzeiros"},
 ]
 
 CIRCUITOS = [
@@ -166,6 +166,12 @@ PROGRAMACAO = [
 ]
 
 OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
+# Ofertas de exemplo do carrossel da home (sem parceiros reais ainda)
+OFERTAS_EXEMPLO = [
+    {"icone": "talheres", "titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"},
+    {"icone": "fogo", "titulo": "Pamonha em dobro", "parceiro": "Barraca de milho parceira", "desconto": "2 por 1"},
+    {"icone": "estrela", "titulo": "Look junino", "parceiro": "Loja parceira", "desconto": "15% OFF"},
+]
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
 QUEM_VAI_EXEMPLO = ["Mariana", "Pedro", "Larissa", "Rafael", "Bianca"]

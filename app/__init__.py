@@ -1,4 +1,4 @@
-"""Tu vai pro PP hoje? — app do São João de Campina Grande."""
+"""PPzeiros — app do São João de Campina Grande."""
 import os
 from datetime import timedelta
 

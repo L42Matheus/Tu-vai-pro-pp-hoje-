@@ -18,7 +18,8 @@ def test_home_tem_as_secoes_do_mockup(app):
     pagina = html(c)
     for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Tu vai hoje?", "Vou com certeza!",
                    "Quem vai hoje?", "Perfis de exemplo", "Qual é a boa?", "Programação",
-                   "Benefícios perto de ti", "Oferta patrocinada • Exemplo", "Campina Grande •"]:
+                   "Benefícios perto de ti", "Oferta patrocinada • Exemplo", "Campina Grande •",
+                   "PPzeiros", "PPzeiro(a)!", "Pamonha em dobro"]:
         assert trecho in pagina, trecho
     # abas novas
     for aba in ["Início", "Resenha", "Conexões", "Explorar", "Perfil"]:
@@ -33,11 +34,12 @@ def test_quem_vai_hoje_mostra_reais_so_pra_quem_tem_passe(app):
     eid = f"pp-hoje-{date.today().isoformat()}"
     bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0"})
     secao = lambda c: html(c).split("Quem vai hoje?")[1].split("Qual é a boa?")[0]
-    assert f"u:{bia.uid}" in secao(ana)
-    assert f"u:{bia.uid}" not in secao(sem) and "Perfis de exemplo" in secao(sem)
+    assert "Bia" in secao(ana) and "1 PPzeiro vai hoje" in secao(ana)
+    # sem Passe: vê só a contagem, nunca quem é
+    assert "Bia" not in secao(sem) and "Perfis de exemplo" in secao(sem) and "1 PPzeiro vai hoje" in secao(sem)
     # quem disse que não vai não aparece
     bia.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "2"})
-    assert f"u:{bia.uid}" not in secao(ana)
+    assert "Bia" not in secao(ana) and "Ninguém confirmou ainda" in secao(ana)
 
 
 def test_conexoes_e_programacao(app):
@@ -47,3 +49,23 @@ def test_conexoes_e_programacao(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     ana.post("/bora-junto/criar", data={"nome": "Turma X"})
     assert "Minhas turmas" in html(ana, "/conexoes") and "Turma X" in html(ana, "/conexoes")
+
+
+def test_no_pp_agora_na_home(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    for n in range(3):
+        ana.post("/resenha/postar", data={"tipo": "agora", "texto": f"Show lotado parte {n}"})
+    ana.post("/resenha/postar", data={"tipo": "resenha", "texto": "isso não é agora"})
+    com = html(ana)
+    assert "No PP agora" in com and com.count('class="cartao-agora"') == 3 and "isso não é agora" not in com
+    sem = html(app.test_client())
+    assert sem.count('class="cartao-agora"') == 1 and "+2 acontecendo agora" in sem
+
+
+def test_plural_de_quem_vai(app):
+    from datetime import date
+    eid = f"pp-hoje-{date.today().isoformat()}"
+    for i in range(2):
+        c = pessoa(app, f"P{i}", f"p{i}@e.com")
+        c.post(f"/resenha/enquete/{eid}/votar", data={"opcao": "0"})
+    assert "2 PPzeiros vão hoje" in html(app.test_client())

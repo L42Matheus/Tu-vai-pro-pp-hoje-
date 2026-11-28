@@ -32,7 +32,7 @@
   {% endfor %}
   <g font-family="'Bricolage Grotesque', 'DM Sans', Arial, sans-serif" fill="#fff" text-anchor="middle">
     <text x="540" y="420" font-size="40" font-weight="700" letter-spacing="10" fill="#ffc73a">MEU SÃO JOÃO 2027</text>
-    <text x="540" y="520" font-size="84" font-weight="800">Tu vai pro PP hoje?</text>
+    <text x="540" y="520" font-size="84" font-weight="800">PPzeiros</text>
     <circle cx="540" cy="900" r="270" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="34"/>
     {% set circ = 1696.46 %}
     <circle cx="540" cy="900" r="270" fill="none" stroke="#ffc73a" stroke-width="34" stroke-linecap="round"
