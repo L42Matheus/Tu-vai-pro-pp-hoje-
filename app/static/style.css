@@ -1166,20 +1166,28 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .cartao-auth a:not(.botao-google), .auth-rodape a { color: var(--brasa); font-weight: 700; }
 .auth-divisor { display: flex; align-items: center; gap: .75rem; color: var(--tinta-2); font-size: .85rem; }
 .auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; border-top: 1px solid var(--linha); }
-.auth-senha { display: flex; align-items: center; gap: .5rem; }
-.auth-senha input { flex: 1; min-width: 0; }
+.auth-senha { position: relative; }
+.auth-senha input { width: 100%; padding-right: 3.25rem; }
 .auth-mostrar-senha {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 .35rem;
+  position: absolute;
+  top: 50%;
+  right: .3rem;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
+  border-radius: 10px;
   background: transparent;
-  color: var(--tinta);
-  font: inherit;
-  font-size: .8rem;
-  font-weight: 700;
+  color: var(--tinta-2);
   cursor: pointer;
 }
+.auth-mostrar-senha[hidden], .auth-mostrar-senha svg[hidden] { display: none; }
+.auth-mostrar-senha:hover { color: var(--tinta); }
+.auth-mostrar-senha:focus-visible { outline: 2px solid var(--ceu); outline-offset: -2px; }
+.auth-mostrar-senha svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .enquete-evento { border-color: #f2cfb4; background: #fffdf9; }
 .enquete-evento-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
