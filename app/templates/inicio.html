@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
 {% block classe_body %}home{% endblock %}
+{% block head_extra %}
+{% if not logado %}
+<script>
+  // Primeira vez neste aparelho: mostra a apresentação antes da home.
+  try { if (!localStorage.getItem('ppz_apresentado')) location.replace({{ url_for('main.bem_vindo') | tojson }}); } catch (e) {}
+</script>
+{% endif %}
+{% endblock %}
 {% block topo %}
 <div class="topo-noite curto">
   <div class="bandeirinhas faixa" aria-hidden="true"></div>

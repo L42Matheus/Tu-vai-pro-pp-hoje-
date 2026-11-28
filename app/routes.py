@@ -155,6 +155,12 @@ def _quem_vai_hoje() -> list:
     return [p for p in cartas.pessoas_reais(g.uid) if p["id"] in ids][:12]
 
 
+@bp.get("/bem-vindo")
+def bem_vindo():
+    """Tela de apresentação: aparece na primeira vez que a pessoa abre o app."""
+    return render_template("bem_vindo.html")
+
+
 @bp.get("/conexoes")
 def conexoes():
     logado = esta_logado()

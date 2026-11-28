@@ -20,6 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {% block head_extra %}{% endblock %}
 </head>
 <body class="{% block classe_body %}{% endblock %}">
   {% set ep = request.endpoint or '' %}
@@ -31,6 +32,7 @@
   {% else %}{% set secao = 'explorar' %}{% endif %}
   {% set raiz = ep in ('main.inicio', 'main.resenha', 'main.conexoes', 'main.mais', 'auth.perfil', 'auth.entrar') %}
 
+  {% block barra_topo %}
   <header class="appbar">
     <div class="appbar-in">
       {% if not raiz %}
@@ -53,6 +55,7 @@
       {% endif %}
     </div>
   </header>
+  {% endblock %}
 
   {% block topo %}
   <div class="topo-noite">
@@ -68,6 +71,7 @@
     {% block conteudo %}{% endblock %}
   </main>
 
+  {% block abas %}
   <nav class="menu" aria-label="Navegação principal">
     <div class="menu-in">
       {% for chave, rota, ic, rotulo in [
@@ -83,6 +87,7 @@
       {% endfor %}
     </div>
   </nav>
+  {% endblock %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

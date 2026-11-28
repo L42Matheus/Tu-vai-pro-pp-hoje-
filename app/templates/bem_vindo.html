@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}PPzeiros • Tu vai pro PP hoje?{% endblock %}
+{% block classe_body %}apresentacao{% endblock %}
+{% block barra_topo %}{% endblock %}
+{% block topo %}{% endblock %}
+{% block abas %}{% endblock %}
+
+{% block conteudo %}
+<div class="apres">
+  <div class="bandeirinhas faixa" aria-hidden="true"></div>
+  <svg class="balao-apres" viewBox="0 0 120 260" aria-hidden="true">
+    <line x1="60" y1="0" x2="60" y2="40" stroke="rgba(255,236,210,.6)" stroke-width="2"/>
+    <rect x="46" y="38" width="28" height="14" fill="#5a2a2a"/>
+    <clipPath id="corpo-balao"><path d="M60 52 L112 104 L112 164 L60 216 L8 164 L8 104 Z"/></clipPath>
+    <g clip-path="url(#corpo-balao)">
+      <rect x="8" y="52" width="26" height="170" fill="#ffc73a"/><rect x="34" y="52" width="26" height="170" fill="#1fa67a"/>
+      <rect x="60" y="52" width="26" height="170" fill="#e63970"/><rect x="86" y="52" width="26" height="170" fill="#3b82f6"/>
+    </g>
+    <path d="M60 52 L112 104 L112 164 L60 216 L8 164 L8 104 Z M60 52 V216" fill="none" stroke="rgba(255,236,210,.85)" stroke-width="3"/>
+    <g stroke="#ffc73a" stroke-width="2"><line x1="54" y1="216" x2="48" y2="252"/><line x1="60" y1="216" x2="60" y2="256"/><line x1="66" y1="216" x2="72" y2="252"/></g>
+  </svg>
+  <a class="pular" href="{{ url_for('main.inicio') }}" data-fim>Pular</a>
+
+  <div class="slides" id="slides">
+    <section class="slide capa">
+      <img class="logo-app" src="{{ url_for('static', filename='icones/icone-512.png') }}" alt="">
+      <h1 class="marca-grande">PPzeiros</h1>
+      <p class="slogan">Tu vai pro PP hoje?</p>
+      <p class="texto-slide">O app de quem vive o São João de Campina Grande.</p>
+    </section>
+    <section class="slide">
+      <span class="ilustra cor-fogo">{{ icone('calendario') }}</span>
+      <h2>Conta teus dias no PP</h2>
+      <p class="texto-slide">Marca cada noite no Parque do Povo, ganha títulos e posta teu story e teu RG Junino.</p>
+    </section>
+    <section class="slide">
+      <span class="ilustra cor-chita">{{ icone('carta') }}</span>
+      <h2>Correio elegante e Meu par</h2>
+      <p class="texto-slide">Manda uma cantada, descobre quem te mandou e acha gente com os mesmos interesses.</p>
+    </section>
+    <section class="slide">
+      <span class="ilustra cor-ceu">{{ icone('pessoas') }}</span>
+      <h2>Bora junto?</h2>
+      <p class="texto-slide">Entra numa turma pro show ou cria a tua, com aprovação e conversa da galera.</p>
+    </section>
+    <section class="slide">
+      <span class="ilustra cor-milho">{{ icone('balao') }}</span>
+      <h2>Resenha do PP</h2>
+      <p class="texto-slide">O que tá rolando agora: show lotado, achados e perdidos, confissões e muita resenha.</p>
+    </section>
+  </div>
+
+  <div class="apres-rodape">
+    <div class="pontos" id="pontos">{% for i in range(5) %}<i class="{{ 'ativo' if loop.first }}"></i>{% endfor %}</div>
+    <button class="botao milho cheio" type="button" id="proximo">Próximo {{ icone('seta') }}</button>
+    <a class="botao milho cheio" href="{{ url_for('auth.entrar') }}" id="comecar" data-fim hidden>Criar conta ou entrar</a>
+    <a class="explorar" href="{{ url_for('main.inicio') }}" data-fim>Explorar primeiro</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Marca que a pessoa já viu a apresentação (não aparece de novo neste aparelho).
+  try { localStorage.setItem('ppz_apresentado', '1'); } catch (e) {}
+  const slides = document.getElementById('slides');
+  const pontos = [...document.querySelectorAll('#pontos i')];
+  const proximo = document.getElementById('proximo'), comecar = document.getElementById('comecar');
+  const atual = () => Math.round(slides.scrollLeft / slides.clientWidth);
+  const atualizar = () => {
+    const i = atual();
+    pontos.forEach((p, k) => p.classList.toggle('ativo', k === i));
+    const ultimo = i >= pontos.length - 1;
+    proximo.hidden = ultimo; comecar.hidden = !ultimo;
+  };
+  slides.addEventListener('scroll', () => requestAnimationFrame(atualizar), { passive: true });
+  proximo.addEventListener('click', () => slides.scrollTo({ left: (atual() + 1) * slides.clientWidth, behavior: 'smooth' }));
+  pontos.forEach((p, k) => p.addEventListener('click', () => slides.scrollTo({ left: k * slides.clientWidth, behavior: 'smooth' })));
+</script>
+{% endblock %}
