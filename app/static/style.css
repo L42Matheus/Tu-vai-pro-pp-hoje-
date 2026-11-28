@@ -1305,8 +1305,14 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .turma-chat .msg.turma-mencao { border-inline-start: 3px solid var(--brasa); }
 .turma-chat .msg.minha .turma-mencao-nome { color: #fff; }
 .turma-mencao-nome { font-weight: 700; color: var(--brasa); }
-.turma-resposta, .turma-resposta-ativa { margin: 0; padding: .4rem .55rem; border-inline-start: 2px solid currentColor; background: rgba(0, 0, 0, .065); font-size: .8rem; }
-.turma-resposta b { display: block; }
+.turma-resposta, .turma-resposta-ativa {
+  margin: 0 0 .35rem; padding: .45rem .65rem; border-radius: 10px; border-inline-start: 4px solid var(--ceu);
+  background: #eef4ff; color: var(--tinta); font-size: .8rem;
+}
+.turma-resposta b { display: block; color: #2a5fd6; }
+.turma-resposta span { color: var(--tinta-2); }
+.turma-chat .msg.minha .turma-resposta { background: #fff8ec; border-inline-start-color: var(--milho); }
+.turma-chat .msg.minha .turma-resposta b { color: var(--brasa); }
 .turma-resposta-ativa { display: flex; justify-content: space-between; align-items: center; gap: .4rem; overflow-wrap: anywhere; }
 .turma-chat-form .campo-msg { position: static; }
 .turma-chat-form .nota:empty { display: none; }
