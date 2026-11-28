@@ -240,6 +240,8 @@ COLUNAS_NOVAS = {
         ("meu_par_ativo", "INTEGER NOT NULL DEFAULT 0"), ("objetivos", "TEXT NOT NULL DEFAULT '[]'"),
         ("regras_aceitas_em", "TEXT"),
         ("banido_em", "TEXT"), ("banido_motivo", "TEXT"),
+        # preferências do Meu par (definidas no perfil)
+        ("pref_idade_min", "INTEGER"), ("pref_idade_max", "INTEGER"), ("pref_cidade", "TEXT"),
     ],
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
     "conteudo_denuncias": [("resolvida_em", "TEXT")],

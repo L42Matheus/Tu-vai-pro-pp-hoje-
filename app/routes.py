@@ -282,11 +282,13 @@ def meu_par():
     logado = esta_logado()
     ativo = logado and cartas.par_ativo(g.uid)
     meus_obj = [o["id"] for o in cartas.objetivos_de(g.usuario["objetivos"])]
+    u = g.usuario
     filtros = {
         "objetivo": request.args.get("objetivo", "") if request.args.get("objetivo") in cartas.OBJETIVOS_POR_ID else "",
-        "idade_min": request.args.get("idade_min", type=int),
-        "idade_max": request.args.get("idade_max", type=int),
-        "cidade": (request.args.get("cidade") or "").strip()[:40],
+        # idade e cidade vêm das preferências salvas no perfil
+        "idade_min": u["pref_idade_min"] if logado else None,
+        "idade_max": u["pref_idade_max"] if logado else None,
+        "cidade": (u["pref_cidade"] or "") if logado else "",
     }
     db = get_db()
     reais = cartas.pessoas_reais(g.uid)

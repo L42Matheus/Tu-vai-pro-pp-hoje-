@@ -97,21 +97,15 @@
 <nav class="filtros" aria-label="Filtrar por objetivo">
   <a href="{{ url_for('main.meu_par') }}" class="{{ 'ativo' if not filtros.objetivo }}">Todos</a>
   {% for id, emoji, nome in objetivos %}
-  <a href="{{ url_for('main.meu_par', objetivo=id, idade_min=filtros.idade_min, idade_max=filtros.idade_max, cidade=filtros.cidade or None) }}" class="{{ 'ativo' if filtros.objetivo == id }}">{{ emoji }} {{ nome }}</a>
+  <a href="{{ url_for('main.meu_par', objetivo=id) }}" class="{{ 'ativo' if filtros.objetivo == id }}">{{ emoji }} {{ nome }}</a>
   {% endfor %}
 </nav>
-<details class="cartao mais-filtros" {{ 'open' if filtros.idade_min or filtros.idade_max or filtros.cidade }}>
-  <summary>{{ icone('info') }} Idade e cidade</summary>
-  <form method="get" class="formulario" style="margin-top:.8rem">
-    <input type="hidden" name="objetivo" value="{{ filtros.objetivo }}">
-    <div class="linha-2">
-      <label class="campo">Idade de <input type="number" name="idade_min" min="18" max="99" value="{{ filtros.idade_min or '' }}" placeholder="18"></label>
-      <label class="campo">até <input type="number" name="idade_max" min="18" max="99" value="{{ filtros.idade_max or '' }}" placeholder="99"></label>
-    </div>
-    <label class="campo">Cidade <input name="cidade" maxlength="40" value="{{ filtros.cidade }}" placeholder="Campina Grande"></label>
-    <div class="acoes"><button class="botao secundario" type="submit">Filtrar</button>{% if filtrando %}<a class="botao fantasma" href="{{ url_for('main.meu_par') }}">Limpar</a>{% endif %}</div>
-  </form>
-</details>
+<p class="pref-linha">
+  {% if filtros.idade_min or filtros.idade_max or filtros.cidade %}
+    Mostrando {{ filtros.idade_min or 18 }} a {{ filtros.idade_max or 99 }} anos{% if filtros.cidade %} • {{ filtros.cidade }}{% endif %}
+  {% else %}Mostrando todas as idades e cidades{% endif %}
+  — <a href="{{ url_for('auth.editar_perfil') }}#preferencias">Mudar no perfil</a>
+</p>
 {% endif %}
 
 {# ---------------- pessoas #}
@@ -154,7 +148,7 @@
   <section class="cartao vazio-feed">
     <p class="emoji-grande">💃</p>
     <b>{{ 'Ninguém com esses filtros.' if filtrando else 'Ainda ninguém por aqui além de ti.' }}</b>
-    <p class="muted">{{ 'Tenta tirar algum filtro.' if filtrando else 'Quanto mais gente ativar o Meu par, mais par aparece!' }}</p>
+    <p class="muted">{% if filtrando %}Tenta outro objetivo ou <a href="{{ url_for('auth.editar_perfil') }}#preferencias">muda a idade e a cidade no perfil</a>.{% else %}Quanto mais gente ativar o Meu par, mais par aparece!{% endif %}</p>
   </section>
   {% endfor %}
   <p class="nota" style="text-align:center">{{ icone('info') }} "Tenho interesse" é segredo: a pessoa só fica sabendo se também tiver interesse em ti.</p>
