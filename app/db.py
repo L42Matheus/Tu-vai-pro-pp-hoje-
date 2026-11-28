@@ -64,6 +64,18 @@ CREATE TABLE IF NOT EXISTS identidades (
     PRIMARY KEY (provedor, sub)
 );
 CREATE INDEX IF NOT EXISTS idx_identidades_user ON identidades(user_id);
+CREATE TABLE IF NOT EXISTS contas_email (
+    email TEXT PRIMARY KEY,
+    nome TEXT NOT NULL,
+    telefone TEXT,
+    senha_hash TEXT NOT NULL,
+    verificado INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS tentativas_auth (
+    chave TEXT PRIMARY KEY,
+    inicio INTEGER NOT NULL,
+    total INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,

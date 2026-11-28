@@ -155,7 +155,8 @@ def requer_social(view):
 @bp.app_context_processor
 def contexto_auth():
     logado = esta_logado() if "uid" in g else False
-    return {"logado": logado, "login_demo": google() is None}
+    return {"logado": logado, "google_disponivel": google() is not None,
+            "login_demo": demo_disponivel()}
 
 
 # ------------------------------------------------------------------ juntar visitante -> conta
@@ -276,16 +277,33 @@ def google_retorno():
     return redirect(pendente["proximo"])
 
 
+def demo_disponivel():
+    if google() is not None:
+        return False
+    return current_app.testing or (
+        current_app.config["LOGIN_DEMO_LOCAL"]
+        and not current_app.config["MP_ACCESS_TOKEN"]
+        and request.remote_addr in {"127.0.0.1", "::1"}
+        and request.host.rsplit(":", 1)[0] in {"localhost", "127.0.0.1", "[::1]"}
+    )
+
+
+@bp.get("/entrar/demo")
+def tela_demo():
+    if not demo_disponivel():
+        abort(404)
+    return render_template("conta_email.html", modo="demo", proximo=request.args.get("proximo", ""))
+
+
 @bp.post("/entrar/demo")
 def entrar_demo():
-    """Só existe enquanto o Google não está configurado."""
-    if google() is not None:
+    if not demo_disponivel():
         abort(404)
     nome = (request.form.get("nome") or "").strip()[:30]
     email = (request.form.get("email") or "").strip().lower()[:120]
     if not nome or not EMAIL_RE.match(email):
         flash("Coloca teu nome e um e-mail válido.")
-        return redirect(url_for("auth.entrar", proximo=request.form.get("proximo")))
+        return redirect(url_for("auth.tela_demo", proximo=request.form.get("proximo")))
     if logar("demo", email, email, nome, None) is None:
         flash("Essa conta foi banida por violar as regras da comunidade.")
         return redirect(url_for("main.inicio"))
@@ -455,6 +473,8 @@ def apagar_conta():
         return redirect(url_for("auth.perfil"))
     db = get_db()
     uid = g.uid
+    db.execute("""DELETE FROM contas_email WHERE email IN
+                   (SELECT sub FROM identidades WHERE user_id = ? AND provedor = 'email')""", (uid,))
     for tabela in ["identidades", "presencas", "votos", "curtidas", "interesses", "missoes_feitas",
                    "grupo_membros", "correios"]:
         db.execute(f"DELETE FROM {tabela} WHERE user_id = ?", (uid,))

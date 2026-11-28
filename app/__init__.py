@@ -18,7 +18,14 @@ def create_app(config: dict = None) -> Flask:
         PERMANENT_SESSION_LIFETIME=timedelta(days=400),
         # Sem token, o Passe roda em modo demonstração (nada é cobrado)
         MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),
-        # Sem as credenciais do Google, o login roda em modo demonstração
+        LOGIN_DEMO_LOCAL=False,
+        AUTH_PUBLIC_URL=os.environ.get("AUTH_PUBLIC_URL", ""),
+        SMTP_HOST=os.environ.get("SMTP_HOST", ""),
+        SMTP_PORT=os.environ.get("SMTP_PORT", "465"),
+        SMTP_USER=os.environ.get("SMTP_USER", ""),
+        SMTP_PASSWORD=os.environ.get("SMTP_PASSWORD", ""),
+        SMTP_FROM=os.environ.get("SMTP_FROM", ""),
+        # Google é uma alternativa ao login por e-mail.
         GOOGLE_CLIENT_ID=os.environ.get("GOOGLE_CLIENT_ID"),
         GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
         # Moderação: e-mails Google separados por vírgula e/ou uma chave de acesso
@@ -54,6 +61,7 @@ def create_app(config: dict = None) -> Flask:
     from .routes import bp
     app.register_blueprint(bp)
     app.register_blueprint(passe_bp)
+    from . import contas_email
     app.register_blueprint(auth.bp)
     app.register_blueprint(cartas_bp)
     app.register_blueprint(turmas_bp)

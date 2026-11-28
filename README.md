@@ -31,6 +31,9 @@ python3 -m venv .venv
 - Start: `gunicorn run:app` (ver `Procfile`)
 - Variáveis: `SECRET_KEY` (obrigatória em produção) e `DATABASE_PATH` (ex.: `/data/tuvai.sqlite3`, com um volume montado em `/data` para os dados não sumirem a cada deploy).
 
+- Cadastro e recuperação por e-mail precisam de `AUTH_PUBLIC_URL` com a origem HTTPS do app, `SMTP_HOST` e `SMTP_FROM`. O envio usa SMTP com TLS implícito em `SMTP_PORT` (465 por padrão). Configure `SMTP_USER` e `SMTP_PASSWORD` se o servidor exigir autenticação.
+- O botão do Google aparece quando `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` estão configurados. Cadastre a URL HTTPS do app com o caminho `/entrar/google/retorno` como URI de redirecionamento.
+
 ## Próximas versões
 - **0.2** Identidade: logotipo, RG Junino, cartões com foto, perfil.
 - **0.3** Rede social: login, perfis reais, chat, grupos com mensagens.

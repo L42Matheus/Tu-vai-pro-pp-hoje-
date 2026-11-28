@@ -10,7 +10,7 @@ from markupsafe import escape
 from . import core, data
 from .db import get_db
 from . import cartas, feed, pedidos_correio
-from .auth import IDADE_MINIMA_SOCIAL, esta_logado, idade, requer_login, requer_social
+from .auth import IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
 from .passe import iniciar_pix_correio, provedor, tem_passe
 
 bp = Blueprint("main", __name__)
@@ -28,9 +28,20 @@ def carregar_usuario():
     db = get_db()
     uid = session.get("uid")
     usuario = db.execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone() if uid else None
-    if usuario is not None and usuario["banido_em"]:
-        session.clear()  # conta banida: a sessão vira um visitante novo
-        usuario = None
+    if usuario is not None:
+        from .contas_email import assinatura_senha
+        identidade = db.execute(
+            """SELECT i.provedor, c.senha_hash FROM identidades i LEFT JOIN contas_email c
+               ON i.provedor = 'email' AND i.sub = c.email WHERE i.user_id = ?""", (uid,)).fetchone()
+        sessao_invalida = identidade and (
+            (identidade["provedor"] == "demo" and not demo_disponivel())
+            or (identidade["provedor"] == "email" and (
+                not identidade["senha_hash"] or session.get("versao_senha") != assinatura_senha(identidade["senha_hash"])
+            ))
+        )
+        if usuario["banido_em"] or sessao_invalida:
+            session.clear()
+            usuario = None
     if usuario is None:
         uid = uuid.uuid4().hex
         db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (uid, data.TOTAL_DIAS_PADRAO))

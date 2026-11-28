@@ -203,3 +203,58 @@ def test_perfil_vitrine_e_edicao(client):
     # salvar sem o bloco de interesses (ex.: outro formulário) não apaga os interesses
     client.post("/perfil", data={"nome": "Lu"})
     assert "Curtir os shows" in client.get("/perfil").get_data(as_text=True)
+
+
+def test_cadastro_com_confirmacao_e_recuperacao(app, client, monkeypatch):
+    import re
+    from app import contas_email
+
+    links = []
+
+    class SMTPFalso:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def send_message(self, mensagem):
+            caminho = urlparse(mensagem.get_content().splitlines()[2]).path
+            links.append(caminho)
+
+    def enviar_formulario(url, **campos):
+        pagina = client.get(url).get_data(as_text=True)
+        csrf = re.search(r'name="csrf" value="([^"]+)"', pagina).group(1)
+        return client.post(url, data={"csrf": csrf, **campos})
+
+    app.config.update(AUTH_PUBLIC_URL="https://pp.example.com", SMTP_HOST="smtp.example.com",
+                      SMTP_FROM="contato@example.com", SMTP_USER="")
+    monkeypatch.setattr(contas_email.smtplib, "SMTP_SSL", SMTPFalso)
+    destino = "/resenha?filtro=look"
+    senha = "uma senha original"
+    assert enviar_formulario("/cadastro", nome="Lu", email="lu@example.com", telefone="83999999999",
+                            senha=senha, proximo=destino).status_code == 302
+    assert enviar_formulario("/entrar", email="lu@example.com", senha=senha).location.startswith("/entrar")
+    confirmacao = links[-1]
+    assert app.test_client().get(confirmacao).status_code == 404
+    assert enviar_formulario(confirmacao).location == destino
+    assert client.get("/perfil").status_code == 200
+    enviar_formulario("/senha", email="lu@example.com")
+    redefinir = links[-1]
+    nova = "uma senha diferente"
+    assert enviar_formulario(redefinir, senha=nova).location.startswith("/entrar")
+    assert client.get(redefinir).status_code == 404
+    assert client.get("/perfil").location.startswith("/entrar")
+    assert enviar_formulario("/entrar", email="lu@example.com", senha=senha).location.startswith("/entrar")
+    assert enviar_formulario("/entrar", email="lu@example.com", senha=nova, proximo=destino).location == destino
+
+
+def test_login_demo_desabilitado_fora_dos_testes(app, client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@example.com"})
+    app.config["TESTING"] = False
+    assert client.get("/entrar/demo").status_code == 404
+    assert client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@example.com"}).status_code == 404
+    assert client.get("/perfil").location.startswith("/entrar")

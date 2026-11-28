@@ -1079,7 +1079,22 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
   line-height: 1.35;
   font-size: .9rem;
 }
-.filtros-resenha { flex-wrap: nowrap; overscroll-behavior-x: contain; }
+.filtros-resenha {
+  flex-wrap: nowrap;
+  margin-inline: 0;
+  padding-inline: 0;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--linha-2) transparent;
+}
 .filtros-resenha a { white-space: nowrap; }
 .filtros-resenha.arrastando, .filtros-resenha.arrastando a { cursor: grabbing; }
 @media (pointer: fine) { .filtros-resenha { user-select: none; } }
+
+.cartao-auth { display: grid; gap: 1rem; }
+.cartao-auth .botao-google { margin: 0; }
+.auth-recuperar { justify-self: end; font-size: .88rem; }
+.auth-rodape { text-align: center; color: var(--tinta-2); font-size: .9rem; }
+.cartao-auth a:not(.botao-google), .auth-rodape a { color: var(--brasa); font-weight: 700; }
+.auth-divisor { display: flex; align-items: center; gap: .75rem; color: var(--tinta-2); font-size: .85rem; }
+.auth-divisor::before, .auth-divisor::after { content: ""; flex: 1; border-top: 1px solid var(--linha); }
