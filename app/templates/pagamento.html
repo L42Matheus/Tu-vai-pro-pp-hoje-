@@ -1,17 +1,37 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}Pagar Passe do PP • PPzeiros{% endblock %}
+{% block titulo %}{{ 'Correio elegante' if bilhete else 'Pagar Passe do PP' }} • PPzeiros{% endblock %}
 {% block appbar %}Pagamento{% endblock %}
 
 {% block hero %}
   <p class="kicker">{{ icone('ticket') }} Pagamento via Pix</p>
+  {% if bilhete %}
+  <h1>Teu <em>correio elegante</em></h1>
+  {% if pedido.nome %}<p class="lead">Bilhete pra {{ pedido.nome }}</p>{% endif %}
+  {% else %}
   <h1>Falta <em>só o Pix</em></h1>
   <p class="lead">Abre o app do teu banco, escolhe Pix copia e cola ou lê o QR Code.</p>
+  {% endif %}
 {% endblock %}
 
 {% block conteudo %}
 <section class="cartao pix" data-status-url="{{ url_for('passe.status_pagamento', pag_id=pag.id) }}" data-ok-url="{{ url_for('passe.pagamento', pag_id=pag.id) }}" data-status="{{ status }}">
-  {% if status == 'pendente' %}
+  {% if status == 'aprovado' and bilhete %}
+    {% if pedido.estado == 'entregue' %}
+      <h2>💌 Correio enviado!</h2>
+      <p>Se o interesse for mútuo, a conversa aparece em Conexões.</p>
+      <a class="botao" href="{{ url_for('main.conexoes') }}">Ver conexões</a>
+      <a class="botao secundario" href="{{ url_for('main.meu_par') }}">Voltar pra fila</a>
+    {% else %}
+      <h2>Tu tem um bilhete de crédito</h2>
+      <p>O envio ficou indisponível. Usa o valor já pago pra mandar outro correio.</p>
+      <a class="botao" href="{{ url_for('main.correio') }}#enviar">Escolher outro bilhete</a>
+    {% endif %}
+  {% elif status == 'pendente' and bilhete and not pag.externo_id %}
+    <p>Teu bilhete tá guardado. Tenta gerar o Pix de R$ {{ preco_correio }} de novo.</p>
+    <form method="post" action="{{ url_for('passe.iniciar_pix_correio', pag_id=pag.id) }}"><button class="botao">Gerar Pix</button></form>
+  {% elif status == 'pendente' %}
+    {% if bilhete %}<blockquote>{{ pedido.mensagem }}</blockquote>{% endif %}
     <div class="pix-valor"><small>Valor</small><b>R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }}</b></div>
 
     {% if pag.qr_base64 %}
@@ -28,7 +48,7 @@
     </label>
 
     <p class="pix-espera"><span class="pulso"></span> Esperando a confirmação do pagamento…</p>
-    <p class="nota">O código vale por 30 minutos. Assim que o banco confirmar, essa tela libera teu Passe sozinha.</p>
+    <p class="nota">O código vale por 30 minutos. Assim que o banco confirmar, {{ 'teu bilhete segue pra entrega.' if bilhete else 'essa tela libera teu Passe sozinha.' }}</p>
 
     {% if pagamento_demo and pag.provedor == 'simulado' %}
     <form method="post" action="{{ url_for('passe.simular', pag_id=pag.id) }}" style="margin-top:1rem">
@@ -39,7 +59,7 @@
   {% else %}
     <h2>{{ icone('info') }} Esse Pix {{ 'expirou' if status == 'expirado' else 'foi cancelado' }}</h2>
     <p class="muted">Sem problema: gera um novo, leva um segundo.</p>
-    <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">Gerar novo Pix</a></div>
+    <div class="acoes"><a class="botao" href="{{ url_for('main.correio') if bilhete else url_for('passe.pagina') }}">Gerar novo Pix</a></div>
   {% endif %}
 </section>
 {% endblock %}

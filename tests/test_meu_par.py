@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from app import create_app
-from tests.test_cartas import pessoa
+from tests.test_cartas import mandar, pessoa
 
 
 @pytest.fixture
@@ -64,7 +64,7 @@ def test_tenho_interesse_mutuo_vira_match(app):
 def test_interesse_com_correio_pendente_vira_match_na_mesma_conversa(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
-    ana.post("/correio/enviar", data={"destino": f"u:{bia.uid}", "mensagem": "Bora dançar?"})
+    mandar(ana, bia, "Bora dançar?")
     ana.post(f"/meu-par/{bia.uid}/interesse")
     bia.post(f"/meu-par/{ana.uid}/interesse")
     cid = conversa_id(ana)
@@ -95,7 +95,7 @@ def test_correio_e_anavantu_viram_um_par_so(app):
     bia = pessoa(app, "Bia", "bia@e.com")
     bia.post(f"/meu-par/{ana.uid}/interesse")  # Bia dá anavantu
     r = ana.post("/correio/enviar", data={"destino": f"u:{bia.uid}", "mensagem": "Contigo eu danço!", "voltar": "/meu-par"})
-    assert r.headers["Location"].endswith("/conexoes#conversas")  # formou par na hora
+    ana.post(r.headers["Location"] + "/simular")  # o Pix aprovado forma o par
     cid = conversa_id(bia)
     assert "Contigo eu danço!" in html(bia, f"/conversa/{cid}")
     assert html(bia, "/conexoes").count("/conversa/") == 1
@@ -109,7 +109,8 @@ def test_correio_rapido_do_cartao_volta_pra_fila(app):
     assert "ou manda um correio elegante" in pagina and "Passa a vez" in pagina and "Puxar pro forró" in pagina
     assert "Fila do arrasta-pé (1)" in pagina and "1 de 1 na fila" in pagina
     r = ana.post("/correio/enviar", data={"destino": f"u:{bia.uid}", "mensagem": "Oi!", "voltar": "/meu-par"})
-    assert r.headers["Location"].endswith("/meu-par")
+    recibo = ana.post(r.headers["Location"] + "/simular", follow_redirects=True)
+    assert 'href="/meu-par">Voltar pra fila' in recibo.get_data(as_text=True)
     assert fila(ana) == []  # quem recebeu correio sai da lista
 
 
@@ -146,7 +147,7 @@ def test_denuncia_de_dinheiro_suspende_na_hora(app):
     golpista = pessoa(app, "Golpista", "g@e.com")
     vitima = pessoa(app, "Vitima", "v@e.com")
     obs = pessoa(app, "Obs", "o@e.com")
-    golpista.post("/correio/enviar", data={"destino": f"u:{vitima.uid}", "mensagem": "Oi!"})
+    mandar(golpista, vitima, "Oi!")
     cid = int(re.search(r"/carta/(\d+)/responder", html(vitima, "/correio")).group(1))
     vitima.post(f"/carta/{cid}/denunciar", data={"motivo": "dinheiro"})
     assert "Golpista" not in html(obs)  # some das listas na hora

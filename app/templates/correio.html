@@ -11,7 +11,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('carta') }} Correio elegante digital</p>
   <h1>O amor tá no ar <em>(e no PP)</em></h1>
-  <p class="lead">Manda um correio pra quem também vai. Se o interesse for mútuo, a conversa é liberada.</p>
+  <p class="lead">Manda um bilhete por R$ {{ preco_correio }}. Receber, retribuir e conversar depois do match já tá no Passe.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -63,11 +63,17 @@
 </section>
 {% endif %}
 
+{% for pix in pix_pendentes %}
+<a class="cartao chamada" href="{{ url_for('passe.pagamento', pag_id=pix.id) }}">
+  {{ icone('relogio') }} Ver Pix do bilhete{% if pix.nome %} pra {{ pix.nome }}{% endif %}
+</a>
+{% endfor %}
+
 {# ---------------- mandar #}
 {% if not tem_passe %}
 <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>Manda teu correio com o Passe do PP</b><p>Por R$ {{ preco_passe }} na temporada: manda, responde e descobre quem te mandou.</p></div>
+  <div class="corpo"><b>Manda teu correio com o Passe do PP</b><p>O Passe custa R$ {{ preco_passe }} pela temporada. Cada bilhete que tu manda custa mais R$ {{ preco_correio }}.</p></div>
   {{ icone('seta') }}
 </a>
 {% elif not meu_par_ativo %}
@@ -100,7 +106,7 @@
     <label class="campo">…ou escreve a tua
       <textarea name="mensagem_livre" maxlength="280" rows="2" placeholder="Deixa em branco pra usar a cantada escolhida"></textarea>
     </label>
-    <button class="botao cheio" type="submit">{{ icone('enviar') }} Enviar correio</button>
+    {% include '_comprar_correio.html' %}
     <p class="nota" style="margin:0">Respeito sempre: assédio dá bloqueio e denúncia. Quem recebe só descobre que foi tu se retribuir.</p>
   </form>
 </section>

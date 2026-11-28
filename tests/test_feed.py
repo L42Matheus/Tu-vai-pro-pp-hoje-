@@ -4,7 +4,7 @@ import sqlite3
 import pytest
 
 from app import create_app
-from tests.test_cartas import pessoa
+from tests.test_cartas import mandar, pessoa
 
 
 @pytest.fixture
@@ -140,7 +140,7 @@ def test_bloqueio_esconde_posts(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
     postar(bia, texto="post da Bia aqui")
-    ana.post("/correio/enviar", data={"destino": f"u:{bia.uid}", "mensagem": "Oi!"})
+    mandar(ana, bia, "Oi!")
     cid = int(re.search(r"/carta/(\d+)/responder", html(bia, "/correio")).group(1))
     bia.post(f"/carta/{cid}/bloquear")
     assert "post da Bia aqui" not in html(ana)

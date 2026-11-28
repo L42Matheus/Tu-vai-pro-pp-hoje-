@@ -1,0 +1,6 @@
+{% if credito_correio %}
+  <input type="hidden" name="usar_credito" value="sim">
+  <button class="botao cheio" type="submit">Usar meu crédito e enviar</button>
+{% else %}
+  <button class="botao cheio" type="submit">Pagar R$ {{ preco_correio }} e enviar</button>
+{% endif %}

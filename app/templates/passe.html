@@ -14,7 +14,7 @@
 <section class="cartao passe-cartao">
   <p class="kicker">{{ icone('check') }} Passe ativo</p>
   <h2 style="color:#fff">Tu já tem o Passe do PP!</h2>
-  <p class="passe-sub">Vale para {{ passe.validade }}. Aproveita: correio, Meu par e Bora junto tão liberados.</p>
+  <p class="passe-sub">Vale para {{ passe.validade }}. Puxar pro forró e conversar já tá incluído. Mandar um correio elegante custa R$ {{ preco_correio }} por bilhete.</p>
   <div class="acoes">
     <a class="botao milho" href="{{ url_for('main.correio') }}">{{ icone('carta') }} Mandar um correio</a>
   </div>
@@ -28,7 +28,7 @@
   </div>
   <ul class="beneficios">
     {% for ic, titulo, texto in passe.beneficios %}
-    <li><span class="chip-icone cor-milho">{{ icone(ic) }}</span><div><b>{{ titulo }}</b><small>{{ texto }}</small></div></li>
+    <li><span class="chip-icone cor-milho">{{ icone(ic) }}</span><div><b>{{ titulo }}</b><small>{{ texto }}{% if ic == 'carta' %} R$ {{ preco_correio }} por bilhete.{% endif %}</small></div></li>
     {% endfor %}
   </ul>
 </section>

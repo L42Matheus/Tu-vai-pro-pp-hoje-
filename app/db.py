@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS pagamentos (
 );
 CREATE INDEX IF NOT EXISTS idx_pagamentos_user ON pagamentos(user_id, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pagamentos_externo ON pagamentos(provedor, externo_id);
+CREATE TABLE IF NOT EXISTS pedidos_correio (
+    pagamento_id INTEGER PRIMARY KEY REFERENCES pagamentos(id) ON DELETE CASCADE,
+    destino TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+    mensagem TEXT,
+    estado TEXT NOT NULL DEFAULT 'reservado' CHECK (estado IN ('reservado', 'entregue', 'credito'))
+);
 -- Correio elegante entre contas reais
 CREATE TABLE IF NOT EXISTS cartas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

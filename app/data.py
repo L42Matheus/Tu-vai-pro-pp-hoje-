@@ -4,13 +4,16 @@ EDICAO = "São João 2027"
 TOTAL_DIAS_PADRAO = 30  # duração oficial de 2027 ainda a confirmar
 
 # ---------------------------------------------------------------- Passe do PP
+CORREIO_PRODUTO = "correio-elegante"
+CORREIO_CENTAVOS = 199
+
 PASSE = {
     "produto": "passe-2027",
     "nome": "Passe do PP",
     "preco_centavos": 1490,
     "validade": "toda a temporada do São João 2027",
     "beneficios": [
-        ("carta", "Correio elegante liberado", "Manda e responde correios, e descobre quem te mandou."),
+        ("carta", "Correio elegante", "Recebe e retribui pelo Passe. O envio de cada bilhete é pago à parte."),
         ("coracao", "Meu par de forró", "Vê quem combina contigo e chama pra conversar."),
         ("pessoas", "Bora junto?", "Entra nas turmas e cria a tua pros shows."),
         ("estrela", "Selo de forrozeiro do Passe", "Aparece no teu perfil e na arte do story."),

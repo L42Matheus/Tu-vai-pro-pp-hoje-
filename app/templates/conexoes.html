@@ -20,7 +20,7 @@
 {% elif not tem_passe %}
 <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>Libera as conexões com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada: Meu par, correio e turmas.</p></div>
+  <div class="corpo"><b>Libera as conexões com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada de Meu par e turmas. Cada correio enviado custa mais R$ {{ preco_correio }}.</p></div>
   {{ icone('seta') }}
 </a>
 {% elif not meu_par_ativo %}

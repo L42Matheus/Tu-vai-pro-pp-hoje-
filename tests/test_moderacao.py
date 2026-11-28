@@ -3,7 +3,7 @@ import re
 import pytest
 
 from app import create_app
-from tests.test_cartas import pessoa
+from tests.test_cartas import mandar, pessoa
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def golpe(app):
     """Golpista manda correio e é denunciado por pedir dinheiro."""
     gol = pessoa(app, "Golpista", "golpe@e.com")
     vit = pessoa(app, "Vitima", "vit@e.com")
-    gol.post("/correio/enviar", data={"destino": f"u:{vit.uid}", "mensagem": "Oi!"})
+    mandar(gol, vit, "Oi!")
     cid = int(re.search(r"/carta/(\d+)/responder", html(vit, "/correio")).group(1))
     vit.post(f"/carta/{cid}/responder", data={"acao": "retribuir"})
     gol.post(f"/conversa/{cid}", data={"texto": "me empresta 50 no pix?"})

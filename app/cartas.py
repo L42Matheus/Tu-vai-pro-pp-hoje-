@@ -183,12 +183,8 @@ def contagem_avisos(uid: str) -> int:
 
 
 # ------------------------------------------------------------------ ações
-def enviar(de: str, para: str, mensagem: str) -> tuple:
-    """Manda uma carta (que também conta como curtida). Devolve (resultado, carta_id):
-    'match' se a outra pessoa já tinha curtido ou mandado correio; senão 'enviada'.
-    Nunca abre um segundo chat entre as mesmas duas pessoas."""
+def validar_envio(de: str, para: str, mensagem: str):
     db = get_db()
-    mensagem = mensagem.strip()[:280]
     if not mensagem:
         raise ErroCarta("Escreve ou escolhe uma mensagem.")
     if not par_ativo(de):
@@ -211,6 +207,11 @@ def enviar(de: str, para: str, mensagem: str) -> tuple:
     if hoje >= limite:
         raise ErroCarta(f"Calma, forrozeiro(a)! O limite é {limite} correios por dia"
                         + (" nas primeiras 24 horas." if limite == LIMITE_CARTAS_DIA_CONTA_NOVA else "."))
+
+
+def entregar(de: str, para: str, mensagem: str):
+    """Entrega na mesma transação que consome o pagamento."""
+    db = get_db()
     # mandar correio também é curtir
     db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
     reciproca = db.execute("SELECT id FROM cartas WHERE de_user = ? AND para_user = ? AND status = 'pendente'",
@@ -218,14 +219,11 @@ def enviar(de: str, para: str, mensagem: str) -> tuple:
     if reciproca:
         db.execute("UPDATE cartas SET status = 'match', respondido_em = ? WHERE id = ?", (_agora(), reciproca["id"]))
         db.execute("INSERT INTO mensagens (carta_id, autor, texto) VALUES (?, ?, ?)", (reciproca["id"], de, mensagem))
-        db.commit()
-        return "match", reciproca["id"]
+        return
     curtiu_antes = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
     status = "match" if curtiu_antes else "pendente"
-    cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, ?, ?)",
-                     (de, para, mensagem, status, _agora() if curtiu_antes else None)).lastrowid
-    db.commit()
-    return ("match" if curtiu_antes else "enviada"), cid
+    db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, ?, ?)",
+               (de, para, mensagem, status, _agora() if curtiu_antes else None))
 
 
 def demonstrar_interesse(de: str, para: str) -> tuple:

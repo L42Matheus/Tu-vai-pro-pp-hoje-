@@ -9,9 +9,9 @@ from markupsafe import escape
 
 from . import core, data
 from .db import get_db
-from . import cartas, feed
+from . import cartas, feed, pedidos_correio
 from .auth import esta_logado, requer_social
-from .passe import tem_passe
+from .passe import iniciar_pix_correio, provedor, tem_passe
 
 bp = Blueprint("main", __name__)
 
@@ -249,6 +249,7 @@ def correio():
         recebidos=[i for i in itens if i["direcao"] == "recebido"],
         enviados=[i for i in itens if i["direcao"] == "enviado"],
         pessoas=cartas.pessoas_reais(g.uid) if logado else [],
+        pix_pendentes=pedidos_correio.pendentes(g.uid) if logado else [],
         reais=reais, para=request.args.get("para", ""),
     )
 
@@ -262,15 +263,12 @@ def enviar_correio():
     voltar = voltar if voltar.startswith("/") and not voltar.startswith("//") else url_for("main.correio")
     if destino.startswith("u:"):
         try:
-            resultado, _cid = cartas.enviar(g.uid, destino[2:], mensagem)
+            pag_id = pedidos_correio.reservar(g.uid, destino[2:], mensagem[:280], provedor().nome,
+                                               g.usuario["email"], request.form.get("usar_credito") == "sim")
         except cartas.ErroCarta as e:
             flash(str(e))
             return redirect(voltar)
-        if resultado == "match":
-            flash("💛 Deu match! A conversa tá em Conexões.")
-            return redirect(url_for("main.conexoes") + "#conversas")
-        flash("💌 Correio enviado! Se a pessoa retribuir ou te puxar pro forró, dá match.")
-        return redirect(voltar)
+        return iniciar_pix_correio(pag_id)
     # Perfis de demonstração não recebem correio: ninguém paga pra conversar com perfil fictício.
     flash("Perfis de demonstração não recebem correio. Escolhe alguém de verdade na lista!")
     return redirect(url_for("main.correio"))

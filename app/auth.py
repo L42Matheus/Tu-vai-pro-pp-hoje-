@@ -127,16 +127,15 @@ def requer_login(view):
 
 def requer_social(view):
     """Parte social: precisa de login, do Passe e de ter 18 anos ou mais."""
-    from .passe import tem_passe  # evita import circular
-
     @wraps(view)
     def envolvida(*args, **kwargs):
+        from .passe import tem_passe
         if not esta_logado():
             flash("Entra na tua conta pra usar a parte de conhecer gente.")
             return redirect(url_for("auth.entrar", proximo=url_for("passe.pagina")))
         if not tem_passe():
             from .passe import preco_formatado
-            flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu libera tudo na temporada!")
+            flash(f"Essa é do Passe do PP. Por R$ {preco_formatado()} tu ativa as conexões da temporada!")
             return redirect(url_for("passe.pagina"))
         from .cartas import esta_suspenso
         if esta_suspenso(g.uid):
@@ -465,6 +464,8 @@ def apagar_conta():
     for tabela, coluna in [("posts", "autor"), ("post_comentarios", "autor"), ("post_curtidas", "user_id")]:
         db.execute(f"DELETE FROM {tabela} WHERE {coluna} = ?", (uid,))
     db.execute("DELETE FROM bloqueios WHERE user_id = ? OR bloqueado_id = ?", (uid, uid))
+    db.execute("DELETE FROM pedidos_correio WHERE pagamento_id IN (SELECT id FROM pagamentos WHERE user_id = ?)", (uid,))
+    db.execute("UPDATE pedidos_correio SET destino = NULL, mensagem = NULL WHERE destino = ?", (uid,))
     # pagamentos ficam guardados (obrigação fiscal), mas sem dados pessoais
     db.execute("UPDATE pagamentos SET email = '' WHERE user_id = ?", (uid,))
     _apagar_arquivo_foto(g.usuario["foto"])

@@ -100,7 +100,7 @@
     {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}
     <p class="nota">Comprado em {{ d[2] }}/{{ d[1] }}/{{ d[0] }} • R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix • Pagamento único, sem renovação.</p>
   {% else %}
-    <p class="muted">O Passe libera correio, Meu par, Bora junto e o feed da Resenha por R$ {{ preco_passe }} na temporada inteira.</p>
+    <p class="muted">O Passe libera as conexões e o feed da Resenha por R$ {{ preco_passe }} na temporada. Cada correio enviado custa mais R$ {{ preco_correio }}.</p>
     <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Pegar o Passe</a></div>
   {% endif %}
 </section>

@@ -1,12 +1,12 @@
 """Passe do PP: compra por Pix e liberação das funções sociais."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect,
                    render_template, request, url_for)
 
-from . import data
+from . import data, pedidos_correio
 from .db import get_db
 from .pagamentos import APROVADO, CANCELADO, EXPIRADO, PENDENTE, ErroPagamento
 
@@ -38,7 +38,9 @@ def passe_ativo(uid: str = None):
 def contexto_passe():
     return {"tem_passe": tem_passe() if "uid" in g else False,
             "pagamento_demo": provedor().demonstracao,
+            "credito_correio": pedidos_correio.credito_disponivel(g.uid) if "uid" in g else None,
             "preco_passe": preco_formatado(),
+            "preco_correio": preco_formatado(data.CORREIO_CENTAVOS),
             "preco_reais": data.PASSE["preco_centavos"] // 100,
             "preco_centavos_str": f"{data.PASSE['preco_centavos'] % 100:02d}"}
 
@@ -61,16 +63,17 @@ def _pagamento_do_usuario(pag_id: int):
     return row
 
 
-def _definir_status(pag_id: int, novo: str):
+def _definir_status(pag_id: int, novo: str, anterior: str = PENDENTE):
     db = get_db()
-    if novo == APROVADO:
-        db.execute("UPDATE pagamentos SET status = ?, aprovado_em = COALESCE(aprovado_em, ?) WHERE id = ?",
-                   (novo, _agora(), pag_id))
-    else:
-        # Estorno/contestação vindo do provedor revoga o passe. (A expiração só
-        # é aplicada a pendentes, em _sincronizar, então não afeta aprovados.)
-        db.execute("UPDATE pagamentos SET status = ? WHERE id = ?", (novo, pag_id))
+    # Uma consulta atrasada não deve sobrescrever a confirmação de outro pedido.
+    alterado = db.execute(
+        """UPDATE pagamentos SET status = ?,
+           aprovado_em = CASE WHEN ? = 'aprovado' THEN COALESCE(aprovado_em, ?) ELSE aprovado_em END
+           WHERE id = ? AND status = ?""", (novo, novo, _agora(), pag_id, anterior))
+    if alterado.rowcount and novo == APROVADO:
+        pedidos_correio.entregar_se_aprovado(pag_id)
     db.commit()
+    return db.execute("SELECT status FROM pagamentos WHERE id = ?", (pag_id,)).fetchone()["status"]
 
 
 def _sincronizar(row) -> str:
@@ -86,7 +89,7 @@ def _sincronizar(row) -> str:
     if novo == PENDENTE and row["expira_em"] and row["expira_em"] < _agora():
         novo = EXPIRADO
     if novo != row["status"]:
-        _definir_status(row["id"], novo)
+        return _definir_status(row["id"], novo)
     return novo
 
 
@@ -94,8 +97,8 @@ def _sincronizar(row) -> str:
 @bp.get("/passe")
 def pagina():
     pendente = get_db().execute(
-        "SELECT * FROM pagamentos WHERE user_id = ? AND status = ? ORDER BY id DESC LIMIT 1",
-        (g.uid, PENDENTE)).fetchone()
+        "SELECT * FROM pagamentos WHERE user_id = ? AND produto = ? AND status = ? ORDER BY id DESC LIMIT 1",
+        (g.uid, data.PASSE["produto"], PENDENTE)).fetchone()
     if pendente is not None and _sincronizar(pendente) != PENDENTE:
         pendente = None
     return render_template("passe.html", passe=data.PASSE, pendente=pendente)
@@ -122,14 +125,8 @@ def comprar():
     pag_id = cur.lastrowid
     db.commit()
 
-    notificacao = None
-    if p.nome == "mercadopago":
-        notificacao = url_for("passe.webhook_mp", _external=True)
-        if "localhost" in notificacao or "127.0.0.1" in notificacao:
-            notificacao = None  # o Mercado Pago não alcança a máquina local; a tela consulta o status
     try:
-        cobranca = p.criar_pix(passe["preco_centavos"], f"{passe['nome']} - São João 2027",
-                               email, f"tuvai-{pag_id}", notificacao)
+        gerar_pix(pag_id, passe["preco_centavos"], f"{passe['nome']} - São João 2027", email)
     except ErroPagamento as e:
         current_app.logger.error("Falha ao criar Pix: %s", e)
         db.execute("DELETE FROM pagamentos WHERE id = ?", (pag_id,))
@@ -137,10 +134,43 @@ def comprar():
         flash("Não deu pra gerar o Pix agora. Tenta de novo em instantes.")
         return redirect(url_for("passe.pagina"))
 
-    db.execute(
-        "UPDATE pagamentos SET externo_id = ?, status = ?, pix_copia_cola = ?, qr_base64 = ?, expira_em = ? WHERE id = ?",
-        (cobranca.externo_id, cobranca.status, cobranca.pix_copia_cola, cobranca.qr_base64, cobranca.expira_em, pag_id))
-    db.commit()
+    return redirect(url_for("passe.pagamento", pag_id=pag_id))
+
+
+def gerar_pix(pag_id, centavos, descricao, email):
+    db = get_db()
+    p = provedor()
+    notificacao = None
+    if p.nome == "mercadopago":
+        notificacao = url_for("passe.webhook_mp", _external=True)
+        if "localhost" in notificacao or "127.0.0.1" in notificacao:
+            notificacao = None  # o Mercado Pago não alcança a máquina local; a tela consulta o status
+    cobranca = p.criar_pix(centavos, descricao, email, f"tuvai-{pag_id}", notificacao)
+    # A mesma referência pode ser retomada após falha de rede.
+    gravado = db.execute(
+        """UPDATE pagamentos SET externo_id = ?, pix_copia_cola = ?, qr_base64 = ?, expira_em = ?
+           WHERE id = ? AND externo_id IS NULL""",
+        (cobranca.externo_id, cobranca.pix_copia_cola, cobranca.qr_base64, cobranca.expira_em, pag_id))
+    if gravado.rowcount and cobranca.status != PENDENTE:
+        _definir_status(pag_id, cobranca.status)
+    else:
+        db.commit()
+
+
+@bp.post("/correio/pagamento/<int:pag_id>/pix")
+def iniciar_pix_correio(pag_id):
+    row = _pagamento_do_usuario(pag_id)
+    if row["produto"] != data.CORREIO_PRODUTO:
+        abort(404)
+    if row["status"] == PENDENTE and not row["externo_id"]:
+        if row["provedor"] != provedor().nome:
+            _definir_status(pag_id, CANCELADO)
+        else:
+            try:
+                gerar_pix(pag_id, row["valor_centavos"], "Correio elegante do PP", row["email"])
+            except ErroPagamento as e:
+                current_app.logger.warning("Falha ao gerar Pix do correio %s: %s", pag_id, e)
+                flash("Não deu pra gerar o Pix agora. Teu bilhete ficou salvo.")
     return redirect(url_for("passe.pagamento", pag_id=pag_id))
 
 
@@ -148,6 +178,11 @@ def comprar():
 def pagamento(pag_id):
     row = _pagamento_do_usuario(pag_id)
     status = _sincronizar(row)
+    if row["produto"] == data.CORREIO_PRODUTO:
+        pedido = get_db().execute(
+            """SELECT pc.*, u.nome FROM pedidos_correio pc LEFT JOIN usuarios u ON u.id = pc.destino
+               WHERE pagamento_id = ?""", (pag_id,)).fetchone()
+        return render_template("pagamento.html", pag=row, status=status, bilhete=True, pedido=pedido)
     if status == APROVADO:
         return render_template("passe_ok.html", passe=data.PASSE)
     return render_template("pagamento.html", pag=row, status=status, passe=data.PASSE)
@@ -188,5 +223,5 @@ def webhook_mp():
         current_app.logger.warning("Webhook: falha ao consultar %s: %s", externo, e)
         return "", 500  # o Mercado Pago tenta de novo
     if novo != row["status"]:
-        _definir_status(row["id"], novo)
+        _definir_status(row["id"], novo, row["status"])
     return "", 200

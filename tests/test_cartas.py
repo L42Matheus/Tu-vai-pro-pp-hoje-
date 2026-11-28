@@ -25,7 +25,11 @@ def pessoa(app, nome, email, nascimento="1996-06-24", passe=True, ativar_par=Tru
 
 
 def mandar(de, para, texto="Bora dançar?"):
-    return de.post("/correio/enviar", data={"destino": f"u:{para.uid}", "mensagem": texto}, follow_redirects=True)
+    r = de.post("/correio/enviar", data={"destino": f"u:{para.uid}", "mensagem": texto})
+    destino = r.headers["Location"]
+    if destino.startswith("/passe/pagamento/"):
+        return de.post(destino + "/simular", follow_redirects=True)
+    return de.get(destino, follow_redirects=True)
 
 
 def html(c, url="/correio"):
@@ -103,7 +107,7 @@ def test_reciproco_vira_match(app):
     bia = pessoa(app, "Bia", "bia@e.com")
     mandar(ana, bia)
     r = mandar(bia, ana, "Também!")
-    assert "Deu match" in r.get_data(as_text=True)
+    assert "Correio enviado" in r.get_data(as_text=True)
     assert "Conversas" in html(ana) and "Conversas" in html(bia)
 
 

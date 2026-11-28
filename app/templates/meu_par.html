@@ -154,15 +154,16 @@
       </form>
     </div>
     <details class="correio-rapido">
-      <summary>💌 ou manda um correio elegante</summary>
+      <summary>💌 ou manda um correio elegante · {{ '1 crédito disponível' if credito_correio else 'R$ ' ~ preco_correio }}</summary>
       <form method="post" action="{{ url_for('main.enviar_correio') }}" class="formulario" style="margin-top:.6rem">
         <input type="hidden" name="destino" value="u:{{ p.id }}">
         <input type="hidden" name="voltar" value="{{ url_for('main.meu_par', objetivo=filtros.objetivo or None, modo=modo if modo == 'lista' else None) }}">
+        <p class="nota">Puxar pro forró já tá no Passe. O “oi, sumido” em papel de carta sai por R$ {{ preco_correio }}. 💌</p>
         <div class="escolhas">
           {% for m in mensagens[:4] %}<label class="escolha"><input type="radio" name="mensagem" value="{{ m }}" {{ 'checked' if loop.first }}><span>{{ m }}</span></label>{% endfor %}
         </div>
-        <textarea name="mensagem_livre" maxlength="280" rows="2" placeholder="…ou escreve a tua cantada"></textarea>
-        <button class="botao cheio" type="submit">💌 Mandar correio</button>
+        <textarea name="mensagem_livre" maxlength="280" rows="2" aria-label="Teu bilhete" placeholder="Que tal um bilhete pra quebrar o gelo?"></textarea>
+        {% include '_comprar_correio.html' %}
       </form>
     </details>
   {% endif %}
