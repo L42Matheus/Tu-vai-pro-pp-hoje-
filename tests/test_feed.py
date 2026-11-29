@@ -295,3 +295,15 @@ def test_achados_aceita_foto_opcional(app):
                                          "foto": (BytesIO(b"nao e foto"), "casaco.png")}, follow_redirects=True)
     assert "Escolhe uma foto" in r.get_data(as_text=True)
     assert "Perdi meu casaco" not in html(visita, url)
+
+
+def test_contador_de_comentarios_e_pagina_sem_cache(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    bia = conta(app, "Bia", "bia@e.com")
+    postar(ana, "resenha", "Minha sandália ficou no PP")
+    pid = ids_posts(html(ana))[0]
+    bia.post(f"/resenha/post/{pid}/comentar", data={"texto": "kkkk"})
+    r = bia.get("/resenha")
+    assert r.headers["Cache-Control"] == "private, no-store"
+    import re
+    assert re.search(r'#comentarios[^>]*>.*?</svg>\s*1\b', r.get_data(as_text=True), re.S)

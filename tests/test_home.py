@@ -66,7 +66,9 @@ def test_feed_da_resenha_na_home(app):
     com = html(ana)
     sem = html(app.test_client())
     for pagina in (com, sem):
-        assert "Resenha do PP" in pagina and pagina.count('class="cartao-agora"') == 3
+        # 4 posts só de texto: empilhados de dois em dois
+        assert "Resenha do PP" in pagina and pagina.count('class="cartao-agora"') == 4
+        assert pagina.count('class="resenha-espaco resenha-dupla"') == 2
         assert "isso não é agora" in pagina and "Show lotado parte 2" in pagina
 
 

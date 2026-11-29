@@ -1239,6 +1239,9 @@ body.conta-junina {
 .inicio-painel > *, .bloco > *, .grade-boa > * { min-width: 0; }
 body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
 #resenha .carrossel { align-items: flex-start; }
+/* Posts pequenos (só texto) se empilham em dupla no espaço de um post com foto */
+.resenha-espaco { display: grid; gap: .6rem; min-width: 0; }
+.resenha-espaco > .cartao-agora { min-width: 0; }
 .cartao-agora .foto-look { aspect-ratio: 16 / 10; max-height: 10rem; }
 .cartao-agora { overflow-wrap: anywhere; }
 #resenha > .botao { justify-self: start; }

@@ -117,12 +117,23 @@ def _voltar(padrao):
 
 
 # ------------------------------------------------------------------ início
+def _empilhar_pequenos(posts, limite=3) -> list:
+    """Carrossel da Resenha: post com foto ocupa um espaço; dois posts só de texto dividem um espaço."""
+    espacos = []
+    for p in posts:
+        if not p["tem_foto"] and espacos and espacos[-1]["pilha"] and len(espacos[-1]["posts"]) < 2:
+            espacos[-1]["posts"].append(p)
+        else:
+            espacos.append({"pilha": not p["tem_foto"], "posts": [p]})
+    return espacos[:limite]
+
+
 @bp.get("/")
 def inicio():
     ativa = enquetes.ativa()
     comparecem = enquetes.participantes(ativa)
     db = get_db()
-    resenha_posts = feed.listar(publico=not feed.feed_liberado())[:3]
+    resenha_posts = _empilhar_pequenos(feed.listar(publico=not feed.feed_liberado())[:6])
     primeiro_dia = data.PROGRAMACAO[0]
     return render_template(
         "inicio.html",

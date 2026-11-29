@@ -51,6 +51,14 @@ def create_app(config: dict = None) -> Flask:
     app.extensions["google"] = auth.criar_google(app.config)
 
     app.teardown_appcontext(db.close_db)
+
+    @app.after_request
+    def paginas_sempre_frescas(resp):
+        # Ao voltar no navegador, a página é buscada de novo: contadores de curtida e
+        # comentário, mensagens novas etc. não ficam com o número antigo.
+        if resp.mimetype == "text/html" and "Cache-Control" not in resp.headers:
+            resp.headers["Cache-Control"] = "private, no-store"
+        return resp
     with app.app_context():
         db.init_db()
 

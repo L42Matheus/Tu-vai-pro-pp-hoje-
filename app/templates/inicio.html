@@ -82,13 +82,17 @@
   </div>
   {% if resenha_posts %}
   <div class="carrossel">
-    {% for p in resenha_posts %}
+    {% for espaco in resenha_posts %}
+    <div class="resenha-espaco {{ 'resenha-dupla' if espaco.pilha }}">
+    {% for p in espaco.posts %}
     <a class="cartao-agora" href="{{ url_for('main.resenha') }}#post-{{ p.id }}">
       <small>{{ p.tipo.emoji }} {{ p.autor.nome }} • {{ p.quando }}</small>
       {% if p.tem_foto %}<img class="foto-look" src="{{ url_for('feed.foto_post', pid=p.id) }}" alt="{{ 'Look de ' ~ p.autor.nome if p.tipo.id == 'look' else 'Foto do objeto em achados e perdidos' }}" loading="lazy">{% endif %}
       {% if p.texto %}<p class="{{ 'legenda-look' if p.tipo.id == 'look' }}">{{ p.texto | truncate(110) }}</p>{% endif %}
       <span class="muted">{{ icone('coracao') }} {{ p.curtidas }} &nbsp; {{ icone('balao') }} {{ p.comentarios }}</span>
     </a>
+    {% endfor %}
+    </div>
     {% endfor %}
   </div>
   {% else %}<p class="muted">Ainda não tem publicação por aqui.</p>{% endif %}

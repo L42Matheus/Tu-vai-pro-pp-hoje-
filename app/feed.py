@@ -18,15 +18,15 @@ bp = Blueprint("feed", __name__)
 TIPOS = [
     ("agora", "🔥", "Acontecendo agora"),
     ("confissao", "🤫", "Confissão"),
-    ("resenha", "😂", "Resenha / meme"),
     ("look", "📸", "Look da noite"),
+    ("resenha", "😂", "Resenha e meme"),
     ("achados", "🔎", "Achados e perdidos"),
 ]
 TIPOS_POR_ID = {t[0]: {"id": t[0], "emoji": t[1], "nome": t[2]} for t in TIPOS}
 HORAS_AGORA = 4
-LIMITE_TEXTO = 400
+LIMITE_TEXTO = 280  # igual ao X: post curto pra não pesar o feed
 LIMITE_LEGENDA = 80
-LIMITE_COMENTARIO = 300
+LIMITE_COMENTARIO = 280
 POSTS_POR_HORA = 5
 COMENTARIOS_POR_HORA = 30
 DENUNCIAS_PARA_OCULTAR = 3

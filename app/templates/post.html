@@ -40,7 +40,7 @@
 
   {% if logado %}
   <form method="post" action="{{ url_for('feed.comentar', pid=p.id) }}" class="campo-msg" style="position:static;margin-top:1rem">
-    <input name="texto" maxlength="300" placeholder="Comenta aí…" autocomplete="off" required>
+    <input name="texto" maxlength="280" placeholder="Comenta aí…" autocomplete="off" required>
     <button class="botao icone" type="submit" aria-label="Comentar">{{ icone('enviar') }}</button>
   </form>
   {% else %}
