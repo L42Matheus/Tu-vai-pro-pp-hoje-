@@ -66,6 +66,7 @@ def create_app(config: dict = None) -> Flask:
     from .cartas import bp as cartas_bp
     from .feed import bp as feed_bp
     from .moderacao import bp as moderacao_bp
+    from .market import bp as market_bp
     from .passe import bp as passe_bp
     from .turmas import bp as turmas_bp
     from .routes import bp
@@ -78,4 +79,5 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(artes_bp)
     app.register_blueprint(feed_bp)
     app.register_blueprint(moderacao_bp)
+    app.register_blueprint(market_bp)
     return app

@@ -287,7 +287,7 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--fogu
 
 /* chips */
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
-.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .chip span {
   display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .9rem; border-radius: 999px;
   border: 1.5px solid var(--linha); background: #fff; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--tinta-2);
@@ -1417,3 +1417,37 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .arquivo-foto input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .arquivo-foto:focus-within { outline: 3px solid var(--ceu); outline-offset: 2px; }
 .arquivo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta-2); font-size: .85rem; font-weight: 500; }
+
+/* PP Market */
+.market-categorias { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--margem-app)); padding-inline: var(--margem-app); }
+.market-categorias::-webkit-scrollbar { display: none; }
+.market-categorias a { white-space: nowrap; }
+.market-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr)); gap: .75rem; }
+.market-card { display: flex; flex-direction: column; padding: 0; overflow: hidden; text-decoration: none; color: var(--tinta); }
+.market-card img, .market-sem-foto { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--papel); }
+.market-sem-foto { display: grid; place-items: center; font-size: 2.4rem; }
+.market-card-corpo { display: grid; gap: .2rem; padding: .7rem .8rem .85rem; min-width: 0; }
+.market-card-corpo small { color: var(--tinta-2); font-size: .74rem; font-weight: 600; }
+.market-card-corpo b { overflow-wrap: anywhere; line-height: 1.2; }
+.market-desc { color: var(--tinta-2); font-size: .82rem; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.market-preco { color: #2f7a3b; font-weight: 800; font-size: .88rem; }
+.market-chamada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
+.market-chamada > div { flex: 1 1 14rem; min-width: 0; }
+.market-chamada .muted { margin: .2rem 0 0; font-size: .85rem; }
+.market-status { display: inline-block; padding: .1rem .55rem; border-radius: 99px; font-size: .8rem; font-weight: 700; background: var(--linha-2); }
+.market-status.aprovada { background: #e3f4e6; color: #1e6b2c; }
+.market-status.pendente { background: #fff3d6; color: #8a5a00; }
+.market-status.recusada { background: #fde6ea; color: #a1213f; }
+.market-loja { display: grid; gap: .8rem; }
+.market-loja-desc { margin: 0; font-size: 1.02rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.market-contatos { display: grid; gap: .5rem; }
+.market-situacao p { margin: 0 0 .35rem; }
+.market-vazio p.muted { max-width: 34ch; margin-inline: auto; }
+.mod-loja-foto { max-width: 12rem; border-radius: 10px; }
+.market-logo { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--papel); }
+.market-logo img { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px var(--linha); }
+.market-selo { display: inline-block; margin-left: .3rem; padding: .05rem .45rem; border-radius: 99px; background: #eef4ff; color: #2a5fd6; font-size: .68rem; font-weight: 700; }
+.market-acao { display: inline-flex; align-items: center; gap: .3rem; margin-top: .2rem; color: var(--brasa); font-size: .82rem; font-weight: 700; }
+.market-acao .ic { width: 1em; height: 1em; }
+.market-logo-grande { border-radius: 12px; aspect-ratio: 16 / 9; }
+.market-logo-grande img { width: 8rem; height: 8rem; }

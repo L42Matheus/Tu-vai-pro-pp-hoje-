@@ -65,6 +65,36 @@
 <section class="cartao vazio-feed"><p class="emoji-grande">✅</p><b>Nenhuma denúncia aberta.</b></section>
 {% endfor %}
 
+{# ---------------- PP Market #}
+<div class="secao-titulo" id="market"><h2>PP Market: lojas esperando aprovação</h2></div>
+<section class="cartao">
+  {% for l in lojas %}
+  <div class="mod-item mod-loja">
+    <small class="muted">{{ l.categoria_info.emoji }} {{ l.categoria_info.nome }} • de {{ l.dono_nome }}{% if l.atualizado_em %} • editada{% endif %}</small>
+    <p><b>{{ l.nome }}</b></p>
+    {% if l.tem_foto %}<img class="mod-loja-foto" src="{{ url_for('market.foto', lid=l.id) }}" alt="Foto da loja {{ l.nome }}">{% endif %}
+    <p>{{ l.descricao }}</p>
+    <small class="muted">
+      {% if l.preco_desde %}A partir de {{ l.preco_desde }} • {% endif %}{% if l.onde %}{{ l.onde }} • {% endif %}
+      {% if l.whatsapp %}WhatsApp +{{ l.whatsapp }} {% endif %}{% if l.instagram %}• @{{ l.instagram }}{% endif %}
+    </small>
+    <div class="acoes">
+      <form method="post" action="{{ url_for('moderacao.loja', lid=l.id, acao='aprovar') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <button class="botao mini">Aprovar</button>
+      </form>
+      <form method="post" action="{{ url_for('moderacao.loja', lid=l.id, acao='recusar') }}" class="mod-banir">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <input name="motivo" maxlength="200" placeholder="Motivo (o vendedor vê)">
+        <button class="botao fantasma mini">Recusar</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Nenhuma loja esperando.</p>
+  {% endfor %}
+</section>
+
 {# ---------------- resenha #}
 <div class="secao-titulo" id="resenha"><h2>Resenha oculta por denúncia</h2></div>
 <section class="cartao">

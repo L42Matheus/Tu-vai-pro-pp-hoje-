@@ -276,6 +276,27 @@ CREATE TABLE IF NOT EXISTS par_dispensados (
     alvo TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, alvo)
 );
+-- PP Market: lojas cadastradas pelos próprios vendedores (aparecem depois da moderação)
+CREATE TABLE IF NOT EXISTS lojas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    dono TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    descricao TEXT NOT NULL,
+    preco_desde TEXT,
+    onde TEXT,
+    whatsapp TEXT,
+    instagram TEXT,
+    foto BLOB,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovada', 'recusada')),
+    motivo TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TEXT,
+    decidido_em TEXT,
+    decidido_por TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lojas_dono ON lojas(dono);
+CREATE INDEX IF NOT EXISTS idx_lojas_status ON lojas(status, categoria);
 -- Moderação
 CREATE TABLE IF NOT EXISTS banidos (
     email TEXT PRIMARY KEY,

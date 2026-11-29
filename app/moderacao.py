@@ -139,8 +139,9 @@ def painel():
         """SELECT l.*, u.nome AS moderador_nome FROM moderacao_log l LEFT JOIN usuarios u ON u.id = l.moderador
            ORDER BY l.id DESC LIMIT 30""").fetchall()
     contas = _contas_em_revisao()
+    from .market import lojas_pendentes
     return render_template("moderacao/painel.html", contas=contas, posts=posts, comentarios=comentarios,
-                           banidos=banidos, log=log,
+                           banidos=banidos, log=log, lojas=lojas_pendentes(),
                            resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
                                    "abertas": sum(len(c["denuncias"]) for c in contas),
                                    "ocultos": len(posts) + len(comentarios), "banidos": len(banidos)})
@@ -321,3 +322,25 @@ def conteudo(alvo, aid, acao):
     db.commit()
     flash("Restaurado." if acao == "restaurar" else "Apagado.")
     return redirect(url_for("moderacao.painel") + "#resenha")
+
+
+# ------------------------------------------------------------------ PP Market
+@bp.post("/loja/<int:lid>/<acao>")
+@requer_moderador
+def loja(lid, acao):
+    from .contas_email import validar_formulario
+    validar_formulario()
+    if acao not in ("aprovar", "recusar"):
+        abort(404)
+    db = get_db()
+    item = db.execute("SELECT nome FROM lojas WHERE id = ?", (lid,)).fetchone()
+    if item is None:
+        abort(404)
+    motivo = (request.form.get("motivo") or "").strip()[:200] or None
+    db.execute("UPDATE lojas SET status = ?, motivo = ?, decidido_em = ?, decidido_por = ? WHERE id = ?",
+               ("aprovada" if acao == "aprovar" else "recusada", motivo if acao == "recusar" else None,
+                _agora(), g.uid, lid))
+    registrar(f"{acao} loja", str(lid), item["nome"])
+    db.commit()
+    flash("Loja aprovada e no ar." if acao == "aprovar" else "Loja recusada.")
+    return redirect(url_for("moderacao.painel") + "#market")

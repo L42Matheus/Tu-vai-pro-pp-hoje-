@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Minha loja • PP Market{% endblock %}
+{% block appbar %}PP Market{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('presente') }} PP Market</p>
+  <h1>{{ 'Tua loja' if loja else 'Abre tua loja' }} no <em>PP Market</em></h1>
+  <p class="lead">Grátis. A galera vê tua loja e chama direto no teu WhatsApp ou Instagram.</p>
+{% endblock %}
+
+{% block conteudo %}
+{% if loja %}
+<section class="cartao market-situacao">
+  <p>Situação: <span class="market-status {{ loja.status }}">{{ loja.status_nome }}</span></p>
+  {% if loja.status == 'pendente' %}<p class="muted">A moderação vai olhar tua loja. Quando aprovar, ela aparece no PP Market.</p>
+  {% elif loja.status == 'recusada' %}<p class="muted">{{ 'Motivo: ' ~ loja.motivo if loja.motivo else 'A moderação não aprovou.' }} Ajusta e envia de novo.</p>
+  {% else %}<p class="muted">Tua loja tá no ar. Se mudar alguma coisa, ela passa de novo pela moderação.</p>{% endif %}
+  <a href="{{ url_for('market.loja', lid=loja.id) }}">Ver como a galera vê</a>
+</section>
+{% endif %}
+
+{% if not maior %}
+<section class="cartao">
+  <p>Pra abrir uma loja, precisa ter 18 anos ou mais. Confere tua data de nascimento no perfil.</p>
+  <a class="botao secundario" href="{{ url_for('auth.perfil') }}">Ir pro perfil</a>
+</section>
+{% else %}
+<section class="cartao">
+  <form method="post" class="formulario" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="campo">Nome da loja
+      <input name="nome" maxlength="{{ limites.nome }}" required value="{{ form.nome or '' }}" placeholder="Ex.: Pamonha da Dona Maria">
+    </label>
+    <fieldset class="tipos-post-escolha">
+      <legend>Categoria</legend>
+      <div class="chips tipos-post">
+        {% for id, emoji, nome in categorias %}
+        <label class="chip"><input type="radio" name="categoria" value="{{ id }}" required {{ 'checked' if form.categoria == id }}><span>{{ emoji }} {{ nome }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="campo">O que tu vende?
+      <textarea name="descricao" maxlength="{{ limites.descricao }}" rows="3" required placeholder="Ex.: Pamonha, canjica e milho cozido. Faço encomenda pra turma.">{{ form.descricao or '' }}</textarea>
+    </label>
+    <label class="campo">Preço a partir de <small class="muted">(opcional)</small>
+      <input name="preco_desde" maxlength="{{ limites.preco_desde }}" value="{{ form.preco_desde or '' }}" placeholder="Ex.: R$ 5">
+    </label>
+    <label class="campo">Onde fica ou como entrega <small class="muted">(opcional)</small>
+      <input name="onde" maxlength="{{ limites.onde }}" value="{{ form.onde or '' }}" placeholder="Ex.: Perto da Pirâmide / Entrego no PP">
+    </label>
+    <label class="campo">WhatsApp
+      <input name="whatsapp" inputmode="tel" maxlength="20" value="{{ form.whatsapp or '' }}" placeholder="(83) 99999-9999">
+    </label>
+    <label class="campo">Instagram
+      <input name="instagram" maxlength="60" value="{{ form.instagram or '' }}" placeholder="@minhaloja">
+    </label>
+    <p class="nota">Coloca pelo menos um contato. Ele aparece pra todo mundo no PP Market.</p>
+    <label class="campo">Foto da loja ou do produto <small class="muted">(opcional)</small>
+      <span class="arquivo-foto">
+        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+        <span class="botao secundario mini" aria-hidden="true">📷 Escolher foto</span>
+        <span class="arquivo-nome" aria-hidden="true">{{ 'Manter a foto atual' if loja and loja.tem_foto else 'Nenhuma foto escolhida' }}</span>
+      </span>
+    </label>
+    {% if loja and loja.tem_foto %}<label class="aceite"><input type="checkbox" name="remover_foto" value="sim"> Tirar a foto atual</label>{% endif %}
+    <button class="botao cheio" type="submit">{{ 'Salvar e enviar pra revisão' if loja else 'Enviar minha loja' }}</button>
+  </form>
+</section>
+{% if loja %}
+<form method="post" action="{{ url_for('market.apagar_loja') }}" onsubmit="return confirm('Apagar tua loja do PP Market?')">
+  <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+  <button class="botao fantasma cheio" type="submit">Apagar minha loja</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const foto = document.querySelector('.arquivo-foto input[type=file]');
+  foto?.addEventListener('change', () => {
+    const arquivo = foto.files[0];
+    foto.closest('.arquivo-foto').querySelector('.arquivo-nome').textContent = arquivo ? arquivo.name : 'Nenhuma foto escolhida';
+    foto.setCustomValidity(arquivo && arquivo.size > 3 * 1024 * 1024 ? 'Escolhe uma foto de até 3 MB.' : '');
+    foto.reportValidity();
+  });
+</script>
+{% endblock %}
