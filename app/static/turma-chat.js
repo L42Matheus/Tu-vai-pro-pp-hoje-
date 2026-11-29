@@ -4,6 +4,8 @@ const formulario = chat.querySelector('.turma-chat-form');
 const vazio = chat.querySelector('.vazio');
 const novasMensagens = chat.querySelector('.turma-chat-novas');
 const csrf = chat.querySelector('input[name=csrf]')?.value;
+const tema = chat.dataset.tema || '0';
+chat.classList.add('com-js');
 let buscando = false;
 let ultimoReconhecido = 0;
 let reconhecendo = false;
@@ -22,7 +24,7 @@ async function marcarLidas() {
   reconhecendo = true;
   try {
     const r = await fetch(chat.dataset.lidas, {
-      method: 'POST', body: new URLSearchParams({ csrf, ate })
+      method: 'POST', body: new URLSearchParams({ csrf, ate, tema })
     });
     if (r.ok) ultimoReconhecido = ate;
   } catch {
@@ -52,7 +54,10 @@ async function buscar(irAteFim = false) {
   const jaEstavaNoFim = noFim();
   const antes = ultimoId();
   try {
-    const r = await fetch(`${chat.dataset.novas}?depois=${antes}&html=sim`, { headers: { Accept: 'application/json' } });
+    const url = new URL(chat.dataset.novas, location.href);
+    url.searchParams.set('depois', antes);
+    url.searchParams.set('html', 'sim');
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!r.ok || r.redirected) return;
     inserir((await r.json()).html);
     if (ultimoId() > antes) {
@@ -82,13 +87,55 @@ lista.addEventListener('submit', async (ev) => {
     template.innerHTML = (await r.json()).html;
     const item = template.content.firstElementChild;
     if (!item) return;
+    const antigo = form.closest('li');
     const tinhaFoco = form.contains(document.activeElement);
-    const controles = item.querySelector('.turma-reacoes');
-    form.replaceWith(controles);
-    if (tinhaFoco) [...controles.querySelectorAll('button')].find(b => b.value === dados.get('reacao'))?.focus();
+    item.classList.toggle('mostrar-acoes', antigo.classList.contains('mostrar-acoes'));
+    antigo.replaceWith(item);
+    atualizarControles();
+    if (tinhaFoco) [...item.querySelectorAll('.turma-reacoes button')].find(b => b.value === dados.get('reacao'))?.focus();
   } catch {
     // A reação pode ser tentada novamente.
   } finally { ev.submitter.disabled = false; }
+});
+
+// Tocar e segurar (ou clique com o botão direito / Enter) abre as ações da mensagem, como no WhatsApp.
+function abrirAcoes(item) {
+  const abrir = !item.classList.contains('mostrar-acoes');
+  for (const aberto of lista.querySelectorAll('.mostrar-acoes')) aberto.classList.remove('mostrar-acoes');
+  if (abrir) {
+    item.classList.add('mostrar-acoes');
+    navigator.vibrate?.(15);
+  }
+}
+let segurando = null;
+let inicio = null;
+const cancelarToque = () => { clearTimeout(segurando); segurando = null; };
+lista.addEventListener('pointerdown', (ev) => {
+  const item = ev.target.closest('.msg');
+  if (!item || ev.target.closest('.turma-msg-acoes') || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  inicio = { x: ev.clientX, y: ev.clientY };
+  cancelarToque();
+  segurando = setTimeout(() => { segurando = null; item.dataset.segurou = '1'; abrirAcoes(item); }, 450);
+});
+lista.addEventListener('pointermove', (ev) => {
+  if (segurando && inicio && Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y) > 10) cancelarToque();
+});
+for (const tipo of ['pointerup', 'pointercancel', 'pointerleave']) lista.addEventListener(tipo, cancelarToque);
+lista.addEventListener('contextmenu', (ev) => {
+  const item = ev.target.closest('.msg');
+  if (!item || ev.target.closest('.turma-msg-acoes')) return;
+  ev.preventDefault();
+  if (item.dataset.segurou) { delete item.dataset.segurou; return; }
+  abrirAcoes(item);
+});
+lista.addEventListener('keydown', (ev) => {
+  if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('.msg')) { ev.preventDefault(); abrirAcoes(ev.target); }
+  if (ev.key === 'Escape') for (const aberto of lista.querySelectorAll('.mostrar-acoes')) aberto.classList.remove('mostrar-acoes');
+});
+document.addEventListener('click', (ev) => {
+  const item = ev.target.closest('.msg');
+  if (item?.dataset.segurou) { delete item.dataset.segurou; return; }
+  if (!ev.target.closest('.mostrar-acoes')) for (const aberto of lista.querySelectorAll('.mostrar-acoes')) aberto.classList.remove('mostrar-acoes');
 });
 
 if (formulario) {
@@ -108,6 +155,7 @@ if (formulario) {
     formulario.elements.resposta.value = item.dataset.id;
     resposta.querySelector('span').textContent = `Respondendo a ${item.dataset.autor}: ${item.querySelector('.turma-msg-texto').textContent.slice(0, 100)}`;
     resposta.hidden = false;
+    item.classList.remove('mostrar-acoes');
     texto.focus();
   });
   formulario.addEventListener('submit', async (ev) => {

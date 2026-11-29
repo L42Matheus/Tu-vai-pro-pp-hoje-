@@ -168,6 +168,22 @@ CREATE TABLE IF NOT EXISTS grupo_mensagens (
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_grupo_mensagens ON grupo_mensagens(grupo_id, id);
+-- Temas do chat da turma: cada assunto num bloco (tema 0 = Geral)
+CREATE TABLE IF NOT EXISTS grupo_temas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    titulo TEXT NOT NULL,
+    criador TEXT REFERENCES usuarios(id) ON DELETE SET NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX IF NOT EXISTS idx_grupo_temas ON grupo_temas(grupo_id, id);
+CREATE TABLE IF NOT EXISTS grupo_leituras (
+    grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    tema INTEGER NOT NULL DEFAULT 0,
+    leu_ate INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (grupo_id, user_id, tema)
+);
 CREATE TABLE IF NOT EXISTS grupo_pedidos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     grupo_id INTEGER NOT NULL REFERENCES grupos(id) ON DELETE CASCADE,
@@ -460,7 +476,8 @@ COLUNAS_NOVAS = {
     "conteudo_denuncias": [("resolvida_em", "TEXT")],
     "mensagens": [("alerta", "TEXT")],
     "grupo_mensagens": [("alerta", "TEXT"), ("resposta_id", "INTEGER REFERENCES grupo_mensagens(id) ON DELETE SET NULL"),
-                         ("mencao", "TEXT REFERENCES usuarios(id) ON DELETE SET NULL")],
+                         ("mencao", "TEXT REFERENCES usuarios(id) ON DELETE SET NULL"),
+                         ("tema_id", "INTEGER REFERENCES grupo_temas(id) ON DELETE CASCADE")],
     "grupos": [("quando", "TEXT"), ("onde", "TEXT"), ("criado_em", "TEXT"),
                ("aprovacao", "INTEGER NOT NULL DEFAULT 0"), ("perguntas", "TEXT NOT NULL DEFAULT '[]'"),
                ("privado", "INTEGER NOT NULL DEFAULT 0"), ("convite", "TEXT"), ("recado", "TEXT")],

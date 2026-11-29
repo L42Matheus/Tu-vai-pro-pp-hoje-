@@ -27,6 +27,8 @@ from .passe import tem_passe
 
 bp = Blueprint("turmas", __name__)
 LIMITE_MENSAGEM = 500
+LIMITE_TITULO_TEMA = 50
+MAX_TEMAS = 30
 MAX_PERGUNTAS = 3
 LIMITE_RESPOSTA = 300
 HORAS_PARA_PEDIR_DE_NOVO = 24
@@ -76,12 +78,65 @@ def pedidos_para_mim(uid: str) -> int:
         (uid, uid)).fetchone()[0]
 
 
+# Até onde a pessoa leu num tema (0 = Geral). Sem registro, vale a leitura antiga da turma.
+LEU_ATE_SQL = """COALESCE((SELECT l.leu_ate FROM grupo_leituras l WHERE l.grupo_id = m.grupo_id
+                     AND l.user_id = m.user_id AND l.tema = COALESCE(gm.tema_id, 0)), m.leu_ate)"""
+
+
+def _leu_ate(gid: int, tema: int, associado) -> int:
+    row = get_db().execute("SELECT leu_ate FROM grupo_leituras WHERE grupo_id = ? AND user_id = ? AND tema = ?",
+                           (gid, g.uid, tema)).fetchone()
+    return row["leu_ate"] if row else associado["leu_ate"]
+
+
+def _tema_ou_404(gid: int, tema) -> int:
+    """Valida o tema da turma; 0 (ou vazio) é o Geral."""
+    if not tema:
+        return 0
+    row = get_db().execute("SELECT id FROM grupo_temas WHERE id = ? AND grupo_id = ?", (tema, gid)).fetchone()
+    if row is None:
+        abort(404)
+    return row["id"]
+
+
+def _temas(gid: int) -> list:
+    """Blocos do chat: Geral + temas, com a última mensagem e quantas não lidas."""
+    db = get_db()
+    fora = _escondidos()
+    filtro = f" AND gm.autor NOT IN ({','.join('?' * len(fora))})" if fora else ""
+    temas = [{"id": 0, "titulo": "Geral", "criador": None, "criado_em": ""}] + [
+        dict(r) for r in db.execute("SELECT id, titulo, criador, criado_em FROM grupo_temas WHERE grupo_id = ? ORDER BY id",
+                                    (gid,))]
+    ultimas = {r["tema"]: r for r in db.execute(
+        f"""SELECT COALESCE(gm.tema_id, 0) AS tema, gm.id, gm.texto, gm.criado_em, gm.autor, u.nome
+            FROM grupo_mensagens gm JOIN usuarios u ON u.id = gm.autor
+            WHERE gm.id IN (SELECT MAX(gm.id) FROM grupo_mensagens gm WHERE gm.grupo_id = ?{filtro}
+                            GROUP BY COALESCE(gm.tema_id, 0))""", (gid, *fora))}
+    contagens = {r["tema"]: r for r in db.execute(
+        f"""SELECT COALESCE(gm.tema_id, 0) AS tema, COUNT(*) AS total,
+                   SUM(CASE WHEN gm.mencao = ? THEN 1 ELSE 0 END) AS mencoes
+            FROM grupo_membros m JOIN grupo_mensagens gm ON gm.grupo_id = m.grupo_id AND gm.id > {LEU_ATE_SQL}
+            WHERE m.grupo_id = ? AND m.user_id = ? AND gm.autor != ?{filtro}
+            GROUP BY COALESCE(gm.tema_id, 0)""", (g.uid, gid, g.uid, g.uid, *fora))}
+    for t in temas:
+        u = ultimas.get(t["id"])
+        t["ultima"] = {"nome": "Tu" if u["autor"] == g.uid else u["nome"], "texto": u["texto"][:90],
+                       "hora": hora_local(u["criado_em"])} if u else None
+        c = contagens.get(t["id"])
+        t["nao_lidas"] = c["total"] if c else 0
+        t["mencoes"] = c["mencoes"] if c else 0
+        t["ordem"] = u["id"] if u else 0
+    geral, outros = temas[0], temas[1:]
+    outros.sort(key=lambda t: t["ordem"] or t["id"], reverse=True)  # tema com conversa recente sobe
+    return [geral] + outros
+
+
 def mencoes_para_mim():
     if "mencoes_turma" not in g:
         g.mencoes_turma = {}
         rows = get_db().execute(
-            """SELECT gm.grupo_id, gm.autor FROM grupo_membros m
-               JOIN grupo_mensagens gm ON gm.grupo_id = m.grupo_id AND gm.id > m.leu_ate
+            f"""SELECT gm.grupo_id, gm.autor FROM grupo_membros m
+               JOIN grupo_mensagens gm ON gm.grupo_id = m.grupo_id AND gm.id > {LEU_ATE_SQL}
                WHERE m.user_id = ? AND gm.mencao = ? AND gm.autor != ?""", (g.uid, g.uid, g.uid)).fetchall()
         if rows:
             fora = _escondidos()
@@ -124,11 +179,14 @@ def _membros(gid: int) -> list:
     return [{**dict(r), "idade": idade(r["nascimento"])} for r in rows if r["id"] not in fora]
 
 
-def _mensagens(gid: int, depois: int = 0, *, recentes=False, antes=None, mensagem_id=None):
+def _mensagens(gid: int, depois: int = 0, *, recentes=False, antes=None, mensagem_id=None, tema=None):
     db = get_db()
     fora = _escondidos()
     filtros = ["gm.grupo_id = ?", "gm.id > ?"]
     params = [gid, depois]
+    if tema is not None:
+        filtros.append("COALESCE(gm.tema_id, 0) = ?")
+        params.append(tema)
     if antes is not None:
         filtros.append("gm.id < ?")
         params.append(antes)
@@ -171,6 +229,7 @@ def _mensagens(gid: int, depois: int = 0, *, recentes=False, antes=None, mensage
             "mencao": r["mencao_nome"] if r["mencao"] not in fora else None,
             "me_mencionou": r["mencao"] == g.uid,
             "reacoes": reacoes[r["id"]], "minha_reacao": minhas.get(r["id"]),
+            "tema": r["tema_id"] or 0,
         })
     return resultado
 
@@ -216,15 +275,25 @@ def turma(gid):
     mensagens = []
     nao_lidas = None
     anteriores = False
+    temas = []
+    tema = None
     if membro and aba == "chat":
-        antes = request.args.get("antes", type=int)
-        mensagens = _mensagens(gid, recentes=True, antes=antes)
-        nao_lidas = next((m["id"] for m in mensagens if not m["minha"] and m["id"] > associado["leu_ate"]), None)
-        anteriores = bool(mensagens and _mensagens(gid, antes=mensagens[0]["id"]))
+        if "tema" in request.args:
+            tid = _tema_ou_404(gid, request.args.get("tema", type=int))
+            tema = {"id": 0, "titulo": "Geral"} if tid == 0 else dict(db.execute(
+                "SELECT id, titulo, criador FROM grupo_temas WHERE id = ?", (tid,)).fetchone())
+            antes = request.args.get("antes", type=int)
+            mensagens = _mensagens(gid, recentes=True, antes=antes, tema=tid)
+            leu = _leu_ate(gid, tid, associado)
+            nao_lidas = next((m["id"] for m in mensagens if not m["minha"] and m["id"] > leu), None)
+            anteriores = bool(mensagens and _mensagens(gid, antes=mensagens[0]["id"], tema=tid))
+        else:
+            temas = _temas(gid)
     return render_template(
         "turma.html", gr=gr, aba=aba, membro=membro, total=total, associado=associado,
         sou_criador=gr["criador"] == g.uid, sou_admin=admin, membros=membros, mensagens=mensagens,
-        primeira_nao_lida=nao_lidas, anteriores=anteriores, opcoes_reacao=REACOES,
+        primeira_nao_lida=nao_lidas, anteriores=anteriores, opcoes_reacao=REACOES, temas=temas, tema=tema,
+        max_temas=MAX_TEMAS,
         publicacoes=_publicacoes(gid, memorias=aba == "memorias") if membro and aba in ("mural", "memorias") else [],
         edicao=data.EDICAO, pedidos=_pedidos_pendentes(gr) if admin and aba == "hoje" else [],
         meu_pedido=meu, pode_pedir=_pode_pedir(meu), removido=_removido(gid),
@@ -385,9 +454,10 @@ def mensagem(gid):
     texto = (request.form.get("texto") or "").strip()[:LIMITE_MENSAGEM]
     resposta = request.form.get("resposta", type=int)
     mencao = request.form.get("mencao") or None
-    if resposta or mencao:
+    tema = _tema_ou_404(gid, request.form.get("tema", type=int))
+    if resposta or mencao or tema:
         validar_formulario()
-    if resposta and not _mensagens(gid, mensagem_id=resposta):
+    if resposta and not _mensagens(gid, mensagem_id=resposta, tema=tema):
         abort(404)
     if mencao and not any(p["id"] == mencao for p in _membros(gid)):
         abort(404)
@@ -395,19 +465,67 @@ def mensagem(gid):
         db = get_db()
         db.execute("BEGIN IMMEDIATE")
         _membro_ou_404(gid)
-        db.execute("""INSERT INTO grupo_mensagens (grupo_id, autor, texto, alerta, resposta_id, mencao)
-                      VALUES (?, ?, ?, ?, ?, ?)""", (gid, g.uid, texto, seguranca.alerta_de(texto), resposta, mencao))
+        db.execute("""INSERT INTO grupo_mensagens (grupo_id, autor, texto, alerta, resposta_id, mencao, tema_id)
+                      VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                   (gid, g.uid, texto, seguranca.alerta_de(texto), resposta, mencao, tema or None))
         db.commit()
     if request.accept_mimetypes.best == "application/json":
         return jsonify(ok=True)
-    return redirect(url_for("turmas.turma", gid=gid, aba="chat") + "#fim")
+    return redirect(url_for("turmas.turma", gid=gid, aba="chat", tema=tema) + "#fim")
+
+
+@bp.post("/bora-junto/<int:gid>/tema")
+@requer_social
+def criar_tema(gid):
+    validar_formulario()
+    titulo = " ".join((request.form.get("titulo") or "").split())[:LIMITE_TITULO_TEMA]
+    if not titulo:
+        flash("Dá um nome pro tema.")
+        return redirect(url_for("turmas.turma", gid=gid, aba="chat"))
+    db = get_db()
+    db.execute("BEGIN IMMEDIATE")
+    _membro_ou_404(gid)
+    if db.execute("SELECT COUNT(*) FROM grupo_temas WHERE grupo_id = ?", (gid,)).fetchone()[0] >= MAX_TEMAS:
+        db.commit()
+        flash(f"A turma já tem {MAX_TEMAS} temas. Apaga um antigo pra abrir outro.")
+        return redirect(url_for("turmas.turma", gid=gid, aba="chat"))
+    existente = db.execute("SELECT id FROM grupo_temas WHERE grupo_id = ? AND LOWER(titulo) = LOWER(?)",
+                           (gid, titulo)).fetchone()
+    if existente:
+        db.commit()
+        return redirect(url_for("turmas.turma", gid=gid, aba="chat", tema=existente["id"]))
+    tid = db.execute("INSERT INTO grupo_temas (grupo_id, titulo, criador) VALUES (?, ?, ?)",
+                     (gid, titulo, g.uid)).lastrowid
+    db.commit()
+    return redirect(url_for("turmas.turma", gid=gid, aba="chat", tema=tid))
+
+
+@bp.post("/bora-junto/<int:gid>/tema/<int:tid>/apagar")
+@requer_social
+def apagar_tema(gid, tid):
+    validar_formulario()
+    db = get_db()
+    db.execute("BEGIN IMMEDIATE")
+    gr = _membro_ou_404(gid)
+    tema = db.execute("SELECT * FROM grupo_temas WHERE id = ? AND grupo_id = ?", (tid, gid)).fetchone()
+    if tema is None:
+        abort(404)
+    if not (_eh_admin(gr, g.uid) or tema["criador"] == g.uid):
+        abort(403)
+    db.execute("DELETE FROM grupo_mensagens WHERE tema_id = ?", (tid,))
+    db.execute("DELETE FROM grupo_leituras WHERE grupo_id = ? AND tema = ?", (gid, tid))
+    db.execute("DELETE FROM grupo_temas WHERE id = ?", (tid,))
+    db.commit()
+    flash(f"Tema “{tema['titulo']}” apagado.")
+    return redirect(url_for("turmas.turma", gid=gid, aba="chat"))
 
 
 @bp.get("/bora-junto/<int:gid>/novas")
 @requer_social
 def novas(gid):
     gr = _membro_ou_404(gid)
-    mensagens = _mensagens(gid, request.args.get("depois", default=0, type=int))
+    tema = _tema_ou_404(gid, request.args.get("tema", type=int))
+    mensagens = _mensagens(gid, request.args.get("depois", default=0, type=int), tema=tema)
     if request.args.get("html") == "sim":
         cards = render_template("_turma_mensagens.html", mensagens=mensagens, gr=gr,
                                 motivos=MOTIVOS_DENUNCIA, opcoes_reacao=REACOES)
@@ -421,10 +539,16 @@ def lidas(gid):
     _membro_ou_404(gid)
     validar_formulario()
     ate = request.form.get("ate", type=int)
+    tema = _tema_ou_404(gid, request.form.get("tema", type=int))
     db = get_db()
-    if ate and db.execute("SELECT 1 FROM grupo_mensagens WHERE grupo_id = ? AND id = ?", (gid, ate)).fetchone():
-        db.execute("UPDATE grupo_membros SET leu_ate = CASE WHEN leu_ate > ? THEN leu_ate ELSE ? END WHERE grupo_id = ? AND user_id = ?",
-                   (ate, ate, gid, g.uid))
+    if ate and db.execute("SELECT 1 FROM grupo_mensagens WHERE grupo_id = ? AND id = ? AND COALESCE(tema_id, 0) = ?",
+                          (gid, ate, tema)).fetchone():
+        base = db.execute("SELECT leu_ate FROM grupo_membros WHERE grupo_id = ? AND user_id = ?",
+                          (gid, g.uid)).fetchone()["leu_ate"]
+        db.execute("""INSERT INTO grupo_leituras (grupo_id, user_id, tema, leu_ate) VALUES (?, ?, ?, ?)
+                      ON CONFLICT(grupo_id, user_id, tema) DO UPDATE SET leu_ate = CASE
+                          WHEN grupo_leituras.leu_ate > excluded.leu_ate THEN grupo_leituras.leu_ate
+                          ELSE excluded.leu_ate END""", (gid, g.uid, tema, max(ate, base)))
         db.commit()
     return "", 204
 
@@ -450,7 +574,8 @@ def reagir(gid, mid):
     if request.accept_mimetypes.best == "application/json":
         return jsonify(html=render_template("_turma_mensagens.html", mensagens=_mensagens(gid, mensagem_id=mid),
                                              gr=gr, motivos=MOTIVOS_DENUNCIA, opcoes_reacao=REACOES))
-    return redirect(url_for("turmas.turma", gid=gid, aba="chat") + f"#msg-{mid}")
+    tema = _mensagens(gid, mensagem_id=mid)[0]["tema"]
+    return redirect(url_for("turmas.turma", gid=gid, aba="chat", tema=tema) + f"#msg-{mid}")
 
 
 # ------------------------------------------------------------------ espaço da turma

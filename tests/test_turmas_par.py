@@ -62,11 +62,11 @@ def test_turma_publica_mas_membros_e_chat_so_pra_quem_entra(app):
     bia.post(f"/bora-junto/{gid}/entrar")
     dentro = html(bia, f"/bora-junto/{gid}")
     assert "Ana" in dentro and "criou a turma" in dentro
-    assert "Encontro na pirâmide" in html(bia, f"/bora-junto/{gid}?aba=chat")
+    assert "Encontro na pirâmide" in html(bia, f"/bora-junto/{gid}?aba=chat&tema=0")
     bia.post(f"/bora-junto/{gid}/mensagem", data={"texto": "<script>oi</script>"})
     novas = ana.get(f"/bora-junto/{gid}/novas?depois=1").get_json()["mensagens"]
     assert novas[0]["nome"] == "Bia" and novas[0]["texto"] == "<script>oi</script>"
-    assert "&lt;script&gt;oi" in html(ana, f"/bora-junto/{gid}?aba=chat")
+    assert "&lt;script&gt;oi" in html(ana, f"/bora-junto/{gid}?aba=chat&tema=0")
 
 
 def test_criador_remove_e_removido_nao_volta(app):
@@ -134,7 +134,7 @@ def test_turma_com_aprovacao_e_questionario(app):
     pid = int(__import__("re").search(r"/pedido/(\d+)/aprovar", pagina).group(1))
     assert cris.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar").status_code == 403
     ana.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar")
-    assert "Conversa da turma" in html(bia, f"/bora-junto/{gid}?aba=chat")
+    assert "Conversas da turma" in html(bia, f"/bora-junto/{gid}?aba=chat")
     assert '<b class="badge">' not in html(ana, "/")
 
 

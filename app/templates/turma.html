@@ -60,6 +60,8 @@
 {% if aba == 'hoje' %}
   {% include '_turma_hoje.html' %}
   {% include '_turma_membros.html' %}
+{% elif aba == 'chat' and tema is none %}
+  {% include '_turma_temas.html' %}
 {% elif aba == 'chat' %}
   {% include '_turma_chat.html' %}
 {% else %}
@@ -69,7 +71,7 @@
 {% endblock %}
 
 {% block scripts %}
-{% if membro and aba == 'chat' %}
+{% if membro and aba == 'chat' and tema is not none %}
 <script src="{{ url_for('static', filename='turma-chat.js') }}" defer></script>
 {% elif membro and aba == 'mural' %}
 <script src="{{ url_for('static', filename='turma-mural.js') }}" defer></script>

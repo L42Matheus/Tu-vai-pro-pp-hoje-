@@ -52,7 +52,7 @@ def test_convite_restrito_rotacao_e_saida(app):
     assert "Roda de forró reservada" in html(bia, "/bora-junto")
     ana.post(base + "/privacidade", data={"acao": "novo", "csrf": csrf(ana, base)})
     assert app.test_client().get(link).status_code == 404
-    assert bia.get(base + "?aba=chat").status_code == 200
+    assert bia.get(base + "?aba=chat&tema=0").status_code == 200
     bia.post(base + "/entrar")
     assert bia.get(base).status_code == 404
 
@@ -65,15 +65,15 @@ def test_chat_resposta_mencao_reacao_e_leitura(app):
     outro = f"/bora-junto/{criar_turma(ana, 'Outra turma')}"
     ana.post(outro + "/mensagem", data={"texto": "Mensagem reservada"})
     ana.post(base + "/mensagem", data={"texto": "Bora ver a quadrilha?"})
-    token = csrf(bia, base + "?aba=chat")
+    token = csrf(bia, base + "?aba=chat&tema=0")
     assert bia.post(base + "/mensagem", data={"csrf": token, "texto": "Não vaza", "resposta": "1"}).status_code == 404
     bia.post(base + "/mensagem", data={"csrf": token, "texto": "Bora! <oi>", "resposta": "2", "mencao": ana.uid})
     assert "1 menção nova" in html(ana, "/conexoes")
-    pagina = html(ana, base + "?aba=chat")
+    pagina = html(ana, base + "?aba=chat&tema=0")
     assert "Primeira não lida" in pagina and "@Ana" in pagina and "Bora! &lt;oi&gt;" in pagina
     mensagens = ana.get(base + "/novas?depois=2").json["mensagens"]
     assert mensagens[0]["resposta_texto"] == "Bora ver a quadrilha?" and mensagens[0]["me_mencionou"]
-    token_ana = csrf(ana, base + "?aba=chat")
+    token_ana = csrf(ana, base + "?aba=chat&tema=0")
     reagir = base + "/mensagem/3/reagir"
     dados = {"csrf": token_ana, "reacao": "fogo"}
     ana.post(reagir, data=dados)
@@ -82,7 +82,7 @@ def test_chat_resposta_mencao_reacao_e_leitura(app):
     assert ana.get(base + "/novas?depois=2").json["mensagens"][0]["reacoes"]["fogo"] == 0
     ana.post(base + "/lidas", data={"csrf": token_ana, "ate": "3"})
     assert "1 menção nova" not in html(ana, "/conexoes")
-    assert "Primeira não lida" not in html(ana, base + "?aba=chat")
+    assert "Primeira não lida" not in html(ana, base + "?aba=chat&tema=0")
 
 
 def test_mural_foto_enquete_e_memoria_com_consentimento(app):
@@ -118,3 +118,41 @@ def test_mural_foto_enquete_e_memoria_com_consentimento(app):
         bia.post(base + "/mural/2/votar", data={"csrf": token_bia, "opcao": str(opcao)})
     with app.app_context():
         assert tuple(get_db().execute("SELECT COUNT(*), MAX(opcao) FROM grupo_votos").fetchone()) == (1, 1)
+
+
+def test_chat_por_temas_com_leitura_separada(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    cris = pessoa(app, "Cris", "cris@e.com")
+    gid = criar_turma(ana)
+    base = f"/bora-junto/{gid}"
+    bia.post(base + "/entrar")
+    lista = base + "?aba=chat"
+    token_ana, token_bia = csrf(ana, lista), csrf(bia, lista)
+    carona = ana.post(base + "/tema", data={"csrf": token_ana, "titulo": "  Carona   pro sábado "}).location
+    assert "tema=" in carona
+    tid = int(carona.split("tema=")[1].split("#")[0].split("&")[0])
+    # mesmo nome não duplica
+    assert bia.post(base + "/tema", data={"csrf": token_bia, "titulo": "carona pro sábado"}).location == carona
+    ana.post(base + "/mensagem", data={"csrf": token_ana, "texto": "Quem tem carro?", "tema": str(tid)})
+    ana.post(base + "/mensagem", data={"csrf": token_ana, "texto": "Oi geral"})
+    pagina = html(bia, lista)
+    assert "Carona pro sábado" in pagina and "Quem tem carro?" in pagina and "Geral" in pagina
+    # cada tema mostra só as suas mensagens
+    no_tema = html(bia, f"{base}?aba=chat&tema={tid}")
+    assert "Quem tem carro?" in no_tema and "Oi geral" not in no_tema
+    assert "Quem tem carro?" not in html(bia, f"{base}?aba=chat&tema=0")
+    # ler o tema não marca o Geral como lido
+    bia.post(base + "/lidas", data={"csrf": token_bia, "ate": "1", "tema": str(tid)})
+    assert "Primeira não lida" not in html(bia, f"{base}?aba=chat&tema={tid}")
+    assert "Primeira não lida" in html(bia, f"{base}?aba=chat&tema=0")
+    # resposta precisa ser do mesmo tema; tema de outra turma não vale
+    assert bia.post(base + "/mensagem", data={"csrf": token_bia, "texto": "x", "resposta": "2",
+                                             "tema": str(tid)}).status_code == 404
+    outra = f"/bora-junto/{criar_turma(cris, 'Outra')}"
+    assert cris.get(f"{outra}?aba=chat&tema={tid}").status_code == 404
+    # só admin ou quem criou apaga o tema
+    assert bia.post(f"{base}/tema/{tid}/apagar", data={"csrf": token_bia}).status_code == 403
+    ana.post(f"{base}/tema/{tid}/apagar", data={"csrf": token_ana})
+    assert f"tema={tid}" not in html(bia, lista)
+    assert bia.get(f"{base}?aba=chat&tema={tid}").status_code == 404

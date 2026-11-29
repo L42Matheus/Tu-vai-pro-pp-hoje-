@@ -1339,3 +1339,51 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
   margin-inline-end: .45rem; padding: .3rem .55rem; border: 0; border-radius: 7px;
   font: 700 .82rem var(--f-texto); color: var(--tinta); background: var(--linha-2); cursor: pointer;
 }
+
+/* Chat da turma por temas: cada assunto num bloco */
+.turma-temas h2 { display: flex; align-items: center; gap: .45rem; }
+.turma-temas > .nota { margin: .25rem 0 .9rem; }
+.temas-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.tema-bloco {
+  display: flex; align-items: center; gap: .75rem; padding: .75rem .85rem; min-height: 64px;
+  border: 1.5px solid var(--linha); border-radius: 16px; background: #fff; color: var(--tinta); text-decoration: none;
+}
+.tema-bloco:hover { border-color: #c9d9fb; }
+.tema-bloco.tem-novas { border-color: #b9cdf7; background: #f6f9ff; }
+.tema-icone {
+  flex: 0 0 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+  background: linear-gradient(150deg, #5c9bff, #2a5fd6); color: #fff; font: 800 1.25rem var(--f-titulo);
+}
+.tema-icone.geral { background: linear-gradient(150deg, var(--fogueira), var(--brasa)); font-size: 1.1rem; }
+.tema-corpo { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.tema-corpo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema-corpo small { color: var(--tinta-2); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tema-corpo small strong { color: var(--tinta); font-weight: 600; }
+.tema-lado { display: grid; justify-items: end; gap: .25rem; flex-shrink: 0; }
+.tema-lado time { font-size: .72rem; color: var(--tinta-2); }
+.tema-lado { grid-auto-flow: row; }
+.tema-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #2a5fd6; color: #fff; font: 800 .75rem var(--f-titulo); display: grid; place-items: center; }
+.tema-badge.mencao { background: var(--chita); }
+.tema-novo { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--linha); }
+.tema-novo .campo-msg { display: flex; gap: .5rem; margin-top: .25rem; }
+.tema-novo .campo-msg input { flex: 1; min-width: 0; }
+.tema-novo .botao { flex-shrink: 0; padding-inline: 1rem; }
+.tema-topo { display: flex; align-items: center; gap: .5rem; }
+.tema-topo h2 { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 1.15rem; }
+.tema-voltar { flex: 0 0 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--tinta); background: var(--linha-2); }
+.tema-voltar .ic { transform: scaleX(-1); }
+.tema-menu { position: relative; }
+.tema-menu summary { list-style: none; cursor: pointer; padding: .4rem .6rem; border-radius: 10px; color: var(--tinta-2); font-weight: 800; }
+.tema-menu summary::-webkit-details-marker { display: none; }
+.tema-menu form { position: absolute; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid var(--linha); border-radius: 12px; padding: .4rem; box-shadow: var(--sombra); white-space: nowrap; }
+.tema-dica { margin: .35rem 0 .2rem; font-size: .78rem; }
+.turma-chat:not(.com-js) .tema-dica { display: none; }
+
+/* Ações da mensagem só ao tocar e segurar */
+.turma-chat.com-js .msg { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; cursor: pointer; }
+.turma-chat.com-js .msg .turma-msg-acoes { display: none; }
+.turma-chat.com-js .msg.mostrar-acoes .turma-msg-acoes { display: flex; margin-top: .3rem; }
+.turma-chat.com-js .msg.mostrar-acoes { box-shadow: 0 0 0 3px rgba(59, 130, 246, .35); }
+.turma-chat .msg:focus-visible { outline: 3px solid var(--ceu); outline-offset: 2px; }
+.turma-reacoes-resumo { justify-self: start; margin-top: .15rem; padding: .1rem .45rem; border-radius: 99px; background: rgba(255, 255, 255, .85); color: var(--tinta); font-size: .78rem; box-shadow: 0 1px 2px rgba(31, 22, 51, .12); }
+.turma-chat:not(.com-js) .turma-reacoes-resumo { display: none; }

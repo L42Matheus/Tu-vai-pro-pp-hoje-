@@ -1,0 +1,35 @@
+{% from "_icones.html" import icone %}
+<section class="cartao turma-temas">
+  <h2>{{ icone('balao') }} Conversas da turma</h2>
+  <p class="nota">Cada assunto num bloco, pra nada se perder. Toca num tema pra conversar.</p>
+  <ul class="temas-lista">
+    {% for t in temas %}
+    <li>
+      <a class="tema-bloco {{ 'tem-novas' if t.nao_lidas }}" href="{{ url_for('turmas.turma', gid=gr.id, aba='chat', tema=t.id) }}">
+        <span class="tema-icone {{ 'geral' if t.id == 0 }}" aria-hidden="true">{{ '💬' if t.id == 0 else '#' }}</span>
+        <span class="tema-corpo">
+          <b>{{ t.titulo }}</b>
+          {% if t.ultima %}<small><strong>{{ t.ultima.nome }}:</strong> {{ t.ultima.texto }}</small>
+          {% else %}<small>{{ 'Conversa livre da turma' if t.id == 0 else 'Ninguém falou nada ainda' }}</small>{% endif %}
+        </span>
+        <span class="tema-lado">
+          {% if t.ultima %}<time>{{ t.ultima.hora }}</time>{% endif %}
+          {% if t.mencoes %}<span class="tema-badge mencao" aria-label="{{ t.mencoes }} menção nova">@</span>{% endif %}
+          {% if t.nao_lidas %}<span class="tema-badge" aria-label="{{ t.nao_lidas }} mensagem{{ 's' if t.nao_lidas != 1 }} nova{{ 's' if t.nao_lidas != 1 }}">{{ t.nao_lidas if t.nao_lidas < 100 else '99+' }}</span>{% endif %}
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if temas | length - 1 < max_temas %}
+  <form method="post" action="{{ url_for('turmas.criar_tema', gid=gr.id) }}" class="tema-novo">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="campo">Novo tema
+      <span class="campo-msg">
+        <input name="titulo" maxlength="50" required placeholder="Ex.: Carona pro sábado, Show do Flávio José" autocomplete="off">
+        <button class="botao ceu" type="submit">{{ icone('mais') }} Criar</button>
+      </span>
+    </label>
+  </form>
+  {% endif %}
+</section>

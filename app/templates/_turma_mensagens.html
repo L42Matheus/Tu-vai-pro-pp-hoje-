@@ -1,10 +1,12 @@
 {% for m in mensagens %}
-<li class="msg {{ 'minha' if m.minha }} {{ 'turma-mencao' if m.me_mencionou }}" data-id="{{ m.id }}" id="msg-{{ m.id }}" data-autor="{{ 'tu' if m.minha else m.nome }}">
+<li class="msg {{ 'minha' if m.minha }} {{ 'turma-mencao' if m.me_mencionou }}" tabindex="0" data-id="{{ m.id }}" id="msg-{{ m.id }}" data-autor="{{ 'tu' if m.minha else m.nome }}">
   {% if not m.minha %}<b class="autor">{{ m.nome }}</b>{% endif %}
   {% if m.resposta_id %}<blockquote class="turma-resposta"><b>{{ m.resposta_nome }}</b><span>{{ m.resposta_texto }}</span></blockquote>{% endif %}
   {% if m.mencao %}<small class="turma-mencao-nome">@{{ m.mencao }}</small>{% endif %}
   <span class="turma-msg-texto">{{ m.texto }}</span>
   <time>{{ m.hora }}</time>
+  {% set total_reacoes = m.reacoes.values() | sum %}
+  {% if total_reacoes %}<span class="turma-reacoes-resumo" aria-hidden="true">{% for chave, (emoji, rotulo) in opcoes_reacao.items() if m.reacoes[chave] %}{{ emoji }}{% if m.reacoes[chave] > 1 %} {{ m.reacoes[chave] }}{% endif %} {% endfor %}</span>{% endif %}
   {% if m.alerta %}<small class="alerta-msg" role="note">⚠️ Cuidado: nunca mande dinheiro, Pix ou compre ingresso de quem conheceu aqui.</small>{% endif %}
   <div class="turma-msg-acoes">
     {% if not request.args.get('antes') %}<button type="button" class="acao-post responder-msg" hidden>Responder</button>{% endif %}
