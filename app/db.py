@@ -297,6 +297,17 @@ CREATE TABLE IF NOT EXISTS lojas (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_lojas_dono ON lojas(dono);
 CREATE INDEX IF NOT EXISTS idx_lojas_status ON lojas(status, categoria);
+-- PP City: pontos fixos do mapa (palcos, banheiros, entradas...), marcados pela moderação
+CREATE TABLE IF NOT EXISTS city_pontos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nome TEXT NOT NULL,
+    tipo TEXT NOT NULL,
+    descricao TEXT,
+    lat REAL NOT NULL,
+    lon REAL NOT NULL,
+    criado_por TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 -- Moderação
 CREATE TABLE IF NOT EXISTS banidos (
     email TEXT PRIMARY KEY,
@@ -359,6 +370,7 @@ def traduzir(sql: str) -> tuple:
         t = re.sub(r"\bCURRENT_TIMESTAMP\b", AGORA_PG, t)
         t = t.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
         t = re.sub(r"\bINTEGER\b", "BIGINT", t)
+        t = re.sub(r"\bREAL\b", "DOUBLE PRECISION", t)  # coordenadas do mapa precisam de precisão
         t = re.sub(r"\bBLOB\b", "BYTEA", t)
         partes[i] = t
     sql = "".join(partes)

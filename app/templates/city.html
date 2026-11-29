@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}PP City • PPzeiros{% endblock %}
+{% block appbar %}PP City{% endblock %}
+{% block head_extra %}<link rel="stylesheet" href="{{ url_for('static', filename='vendor/maplibre-gl-4.7.1/maplibre-gl.css') }}">{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('pin') }} PP City</p>
+  <h1>O mapa do <em>PP</em></h1>
+  <p class="lead">Palcos, banheiros, entradas e o que mais tiver. Arrasta, gira com dois dedos e dá zoom.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="pp-city" data-pontos="{{ url_for('city.pontos') }}" data-criar="{{ url_for('city.criar_ponto') }}"
+         data-centro-lat="{{ centro.lat }}" data-centro-lon="{{ centro.lon }}" data-admin="{{ 'sim' if admin else 'nao' }}"
+         data-csrf="{{ csrf_conta() if admin else '' }}">
+  <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Mapa do PP City"></div>
+  <p class="pp-city-aviso" hidden>Não deu pra carregar o mapa agora. Confere a internet e tenta de novo.</p>
+  <nav class="filtros pp-city-legenda" aria-label="Tipos de ponto">
+    {% for id, emoji, nome in tipos %}<button type="button" class="pp-city-filtro" data-tipo="{{ id }}" aria-pressed="true">{{ emoji }} {{ nome }}</button>{% endfor %}
+  </nav>
+  {% if admin %}
+  <div class="cartao pp-city-admin">
+    <b>{{ icone('info') }} Modo moderação</b>
+    <p class="muted">Liga o botão e toca no mapa pra marcar um ponto. Toca num ponto pra apagar.</p>
+    <button type="button" class="botao ceu cheio pp-city-marcar" aria-pressed="false">{{ icone('mais') }} Marcar ponto no mapa</button>
+    <form class="pp-city-form formulario" hidden>
+      <label class="campo">Nome <input name="nome" maxlength="60" required placeholder="Ex.: Palco principal"></label>
+      <label class="campo">Tipo
+        <select name="tipo">{% for id, emoji, nome in tipos %}<option value="{{ id }}">{{ emoji }} {{ nome }}</option>{% endfor %}</select>
+      </label>
+      <label class="campo">Detalhe <small class="muted">(opcional)</small><input name="descricao" maxlength="200" placeholder="Ex.: Shows a partir das 21h"></label>
+      <div class="acoes"><button class="botao" type="submit">Salvar ponto</button><button class="botao fantasma pp-city-cancelar" type="button">Cancelar</button></div>
+    </form>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/maplibre-gl-4.7.1/maplibre-gl.js') }}" defer></script>
+<script src="{{ url_for('static', filename='pp-city.js') }}" defer></script>
+{% endblock %}
