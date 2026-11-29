@@ -1405,3 +1405,15 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .temas-arquivados summary { cursor: pointer; color: var(--tinta-2); font-size: .85rem; font-weight: 700; padding: .35rem 0; }
 .temas-arquivados summary small { font-weight: 500; }
 .temas-arquivados .temas-lista { margin-top: .5rem; opacity: .85; }
+
+/* Compositor da Resenha: escolhe o tipo primeiro, com a explicação de cada um */
+.tipos-post-escolha { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .5rem; }
+.tipos-post-escolha legend { padding: 0; margin-bottom: .45rem; font-size: .85rem; font-weight: 700; color: var(--tinta); }
+.tipos-post-escolha .tipos-post { display: flex; flex-wrap: wrap; gap: .4rem; }
+.tipos-post-escolha .chip span { padding: .45rem .75rem; font-size: .85rem; }
+.dica-tipo { margin: 0; padding: .55rem .75rem; border-radius: 12px; background: var(--papel); color: var(--tinta-2); font-size: .82rem; line-height: 1.4; }
+.contador-post { white-space: nowrap; }
+.arquivo-foto { position: relative; display: flex; align-items: center; gap: .6rem; min-width: 0; padding: .45rem; border: 1.5px dashed var(--linha); border-radius: 12px; }
+.arquivo-foto input[type=file] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.arquivo-foto:focus-within { outline: 3px solid var(--ceu); outline-offset: 2px; }
+.arquivo-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tinta-2); font-size: .85rem; font-weight: 500; }

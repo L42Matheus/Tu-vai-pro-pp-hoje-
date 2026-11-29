@@ -224,7 +224,7 @@ def test_legenda_curta_no_feed_e_inteira_no_post(app):
     ana = conta(app, "Ana", "ana@e.com")
     bia = conta(app, "Bia", "bia@e.com")
     url = "/resenha?filtro=look"
-    assert 'id="texto-post" aria-describedby="regras-resenha" maxlength="80"' in html(ana, url)
+    assert 'id="texto-post" aria-describedby="dica-post regras-resenha" maxlength="80"' in html(ana, url)
     publicar_look(ana, "x" * 81)
     assert not ids_posts(html(bia, url))
     legenda = "x" * 80

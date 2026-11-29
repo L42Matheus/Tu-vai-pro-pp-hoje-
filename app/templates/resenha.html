@@ -12,23 +12,40 @@
 {# ---------------- postar #}
 <section class="cartao compositor{{ ' aberto' if texto_inicial }}" id="postar">
   <form method="post" action="{{ url_for('feed.postar') }}" class="formulario" id="form-post" enctype="multipart/form-data">
-    <textarea name="texto" id="texto-post" aria-describedby="regras-resenha" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="O que tá rolando no PP?">{{ texto_inicial }}</textarea>
-    <div class="chips tipos-post so-aberto">
-      {% for id, emoji, nome in tipos %}
-        <label class="chip"><input type="radio" name="tipo" value="{{ id }}" {{ 'checked' if id == tipo_inicial or (loop.first and tipo_inicial not in tipos|map(attribute=0)|list) }} required><span>{{ emoji }} {{ nome }}</span></label>
-      {% endfor %}
-    </div>
+    {% set curtos = {'agora': 'Agora', 'confissao': 'Confissão', 'look': 'Look', 'resenha': 'Resenha', 'achados': 'Achados'} %}
+    {% set dicas_tipo = {
+      'agora': '⏱ Pra fila, chuva, show começando. Some do feed em 4 horas, pra Resenha não ficar com coisa velha.',
+      'confissao': '🕶 Sai como anônimo(a): ninguém vê que foi tu.',
+      'look': '📸 Foto do teu look (obrigatória) com legenda curta, se quiser.',
+      'resenha': '😂 Meme, causo ou história engraçada do PP. Fica no feed.',
+      'achados': '🔎 Diz o que, onde e quando. Nada de telefone ou documento: combina pelos comentários.'} %}
+    {% set tipo_ativo = tipo_inicial if tipo_inicial in tipos | map(attribute=0) | list else tipos[0][0] %}
+    <fieldset class="tipos-post-escolha">
+      <legend>Que tipo de post?</legend>
+      <div class="chips tipos-post">
+        {% for id, emoji, nome in tipos %}
+          <label class="chip" title="{{ nome }}"><input type="radio" name="tipo" value="{{ id }}" data-dica="{{ dicas_tipo[id] }}" {{ 'checked' if id == tipo_ativo }} required><span>{{ emoji }} {{ curtos[id] }}</span></label>
+        {% endfor %}
+      </div>
+      <p class="dica-tipo" id="dica-post" aria-live="polite">{{ dicas_tipo[tipo_ativo] }}</p>
+    </fieldset>
+    <textarea name="texto" id="texto-post" aria-describedby="dica-post regras-resenha" maxlength="{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}" rows="2" {{ 'required minlength=3' if tipo_inicial != 'look' }} placeholder="O que tá rolando no PP?">{{ texto_inicial }}</textarea>
     <label class="campo so-aberto" id="campo-foto-post" {{ 'hidden' if tipo_inicial not in ('look', 'achados') }}>
       <span id="rotulo-foto">{{ 'Foto do teu look' if tipo_inicial == 'look' else 'Foto do objeto (opcional)' }}</span>
-      {% if liberado %}<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
+      {% if liberado %}
+      <span class="arquivo-foto">
+        <input type="file" name="foto" accept="image/jpeg,image/png,image/webp" {{ 'required' if tipo_inicial == 'look' }}>
+        <span class="botao secundario mini" aria-hidden="true">📷 Escolher foto</span>
+        <span class="arquivo-nome" aria-hidden="true">Nenhuma foto escolhida</span>
+      </span>
       <small>JPG, PNG ou WebP de até 3 MB.</small>
       {% else %}<small>Tu escolhe a foto depois de entrar com o Passe.</small>{% endif %}
     </label>
     <div class="post-rodape so-aberto">
-      <small class="muted" id="dica-post">Some sozinho em 4 horas.</small>
-      <small class="muted"><span id="conta">0</span>/<span id="limite">{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}</span></small>
+      <small class="muted">Aparece no Início e na Resenha pra todo mundo.</small>
+      <small class="muted contador-post"><span id="conta">0</span>/<span id="limite">{{ limite_legenda if tipo_inicial == 'look' else limite_texto }}</span></small>
     </div>
-    <small class="muted so-aberto">O post aparece no Início e na Resenha, inclusive para visitantes.{% if not liberado %} Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.{% endif %}</small>
+    {% if not liberado %}<small class="muted so-aberto">Pra publicar, precisa ter 18 anos e o Passe de R$ {{ preco_passe }} pela temporada.</small>{% endif %}
     <button class="botao cheio so-aberto" type="submit">{{ icone('enviar') }} Postar</button>
   </form>
 </section>
@@ -90,11 +107,11 @@
   const form = document.getElementById('form-post');
   if (form) {
     const dicas = {
-      agora: ['O que tá acontecendo agora no PP?', 'Some sozinho em 4 horas.'],
-      confissao: ['Confessa aí… ninguém vai saber que foi tu.', 'Aparece como anônimo(a) pra galera.'],
-      resenha: ['Solta a resenha!', 'Meme, história engraçada, causo do PP.'],
-      look: ['Legenda curta (opcional)', 'A legenda é opcional.'],
-      achados: ['Perdeu ou achou algo? Diz onde e quando.', 'Não coloca telefone nem documento aqui.'],
+      agora: 'O que tá acontecendo agora no PP?',
+      confissao: 'Confessa aí… ninguém vai saber que foi tu.',
+      resenha: 'Solta a resenha!',
+      look: 'Legenda curta (opcional)',
+      achados: 'Perdeu ou achou algo? Diz o que, onde e quando.',
     };
     const texto = document.getElementById('texto-post'), dica = document.getElementById('dica-post'), conta = document.getElementById('conta');
     const compositor = document.getElementById('postar');
@@ -115,11 +132,12 @@
       texto.setCustomValidity(texto.value.length > texto.maxLength ? 'Encurta a legenda pra publicar.' : '');
       texto.required = !look;
       texto.minLength = look ? 0 : 3;
-      if (compositor.classList.contains('aberto')) texto.placeholder = dicas[tipo][0];
-      dica.textContent = dicas[tipo][1];
+      texto.placeholder = dicas[tipo];
+      dica.textContent = form.querySelector('input[name=tipo]:checked').dataset.dica;
     };
     foto?.addEventListener('change', () => {
       const arquivo = foto.files[0];
+      form.querySelector('.arquivo-nome').textContent = arquivo ? arquivo.name : 'Nenhuma foto escolhida';
       foto.setCustomValidity(arquivo && arquivo.size > 3 * 1024 * 1024 ? 'Escolhe uma foto de até 3 MB.' : '');
       foto.reportValidity();
     });
@@ -129,7 +147,10 @@
       compositor.classList.add('aberto');
       atualizar();
     });
-    form.addEventListener('change', atualizar);
+    form.addEventListener('change', (ev) => {
+      if (ev.target.name === 'tipo') compositor.classList.add('aberto');
+      atualizar();
+    });
     texto.addEventListener('input', () => { conta.textContent = texto.value.length; atualizar(); });
   }
 </script>
