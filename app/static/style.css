@@ -1451,3 +1451,7 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .market-acao .ic { width: 1em; height: 1em; }
 .market-logo-grande { border-radius: 12px; aspect-ratio: 16 / 9; }
 .market-logo-grande img { width: 8rem; height: 8rem; }
+/* PP Market na home: carrossel no fim da página */
+#market-home .carrossel { align-items: stretch; }
+#market-home .carrossel > .market-card-home { flex-basis: 62%; max-width: 15rem; }
+.market-abrir-card .market-sem-foto { background: #eef4ff; }

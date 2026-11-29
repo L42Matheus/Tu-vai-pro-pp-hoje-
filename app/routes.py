@@ -8,7 +8,7 @@ from markupsafe import escape
 
 from . import core, data, enquetes
 from .db import get_db
-from . import cartas, feed, pedidos_correio
+from . import cartas, feed, market, pedidos_correio
 from .auth import IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
 from .passe import iniciar_pix_correio, provedor, tem_passe
 
@@ -149,6 +149,7 @@ def inicio():
         quem_vai=_quem_vai(comparecem),
         vao_ao_show=len(comparecem),
         resenha_posts=resenha_posts,
+        market_lojas=market.destaques_home(),
         turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos WHERE privado = 0").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
     )

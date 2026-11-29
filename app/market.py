@@ -224,3 +224,16 @@ def lojas_pendentes() -> list:
                   l.status, l.motivo, l.criado_em, l.atualizado_em,
                   CASE WHEN l.foto IS NULL THEN 0 ELSE 1 END AS tem_foto, u.nome AS dono_nome
            FROM lojas l JOIN usuarios u ON u.id = l.dono WHERE l.status = 'pendente' ORDER BY l.id""")]
+
+
+def destaques_home(limite: int = 6) -> list:
+    """Lojas pro carrossel da home: as fixas primeiro, depois as aprovadas mais recentes."""
+    fixas = [_fixa(e) for e in EXEMPLOS]
+    for loja in fixas:
+        loja["url"] = url_for("market.loja_fixa", slug=loja["slug"])
+    aprovadas = [_montar(r) for r in get_db().execute(
+        f"SELECT {COLUNAS} FROM lojas WHERE status = 'aprovada' ORDER BY decidido_em DESC, id DESC LIMIT ?",
+        (limite,))]
+    for loja in aprovadas:
+        loja["url"] = url_for("market.loja", lid=loja["id"])
+    return (fixas + aprovadas)[:limite]
