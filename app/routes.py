@@ -120,11 +120,16 @@ def _voltar(padrao):
 def _empilhar_pequenos(posts, limite=3) -> list:
     """Carrossel da Resenha: post com foto ocupa um espaço; dois posts só de texto dividem um espaço."""
     espacos = []
+    aberta = None  # dupla de texto esperando o segundo post (mesmo que venha uma foto no meio)
     for p in posts:
-        if not p["tem_foto"] and espacos and espacos[-1]["pilha"] and len(espacos[-1]["posts"]) < 2:
-            espacos[-1]["posts"].append(p)
+        if p["tem_foto"]:
+            espacos.append({"pilha": False, "posts": [p]})
+        elif aberta is not None:
+            aberta["posts"].append(p)
+            aberta = None
         else:
-            espacos.append({"pilha": not p["tem_foto"], "posts": [p]})
+            aberta = {"pilha": True, "posts": [p]}
+            espacos.append(aberta)
     return espacos[:limite]
 
 

@@ -1238,10 +1238,18 @@ body.conta-junina {
 .inicio-painel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 .inicio-painel > *, .bloco > *, .grade-boa > * { min-width: 0; }
 body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
-#resenha .carrossel { align-items: flex-start; }
-/* Posts pequenos (só texto) se empilham em dupla no espaço de um post com foto */
-.resenha-espaco { display: grid; gap: .6rem; min-width: 0; }
-.resenha-espaco > .cartao-agora { min-width: 0; }
+/* Faixa reta: cada espaço tem a mesma altura. Um post com foto ou dois posts curtos,
+   cada um com metade do espaço e o texto cortado em 3 linhas. */
+#resenha .carrossel { align-items: stretch; }
+.resenha-espaco { display: grid; grid-auto-rows: 1fr; gap: .6rem; min-width: 0; }
+.resenha-espaco > .cartao-agora { min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
+.resenha-espaco > .cartao-agora > span.muted { margin-top: auto; }
+.resenha-espaco .cartao-agora p {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden;
+}
+.resenha-espaco.resenha-dupla .cartao-agora p { -webkit-line-clamp: 3; line-clamp: 3; }
+.resenha-espaco .cartao-agora .legenda-look { -webkit-line-clamp: 2; line-clamp: 2; }
+.resenha-espaco .cartao-agora .foto-look { flex-shrink: 0; }
 .cartao-agora .foto-look { aspect-ratio: 16 / 10; max-height: 10rem; }
 .cartao-agora { overflow-wrap: anywhere; }
 #resenha > .botao { justify-self: start; }

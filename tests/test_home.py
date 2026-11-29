@@ -90,3 +90,11 @@ def test_conexoes_mostra_objetivos_sem_turma_pra_resenha(app):
     assert "Nenhuma conversa ainda" in pagina and "Encontrar uma turma" in pagina
     sem_par = pessoa(app, "Sem", "sem@e.com", ativar_par=False)
     assert "Aparece pra galera" in html(sem_par, "/conexoes")
+
+
+def test_post_curto_sozinho_faz_dupla_com_o_proximo_curto():
+    from app.routes import _empilhar_pequenos
+    texto = lambda i: {"id": i, "tem_foto": False}
+    foto = lambda i: {"id": i, "tem_foto": True}
+    espacos = _empilhar_pequenos([texto(1), texto(2), texto(3), foto(4), texto(5)])
+    assert [[p["id"] for p in e["posts"]] for e in espacos] == [[1, 2], [3, 5], [4]]

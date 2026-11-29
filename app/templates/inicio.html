@@ -83,7 +83,7 @@
   {% if resenha_posts %}
   <div class="carrossel">
     {% for espaco in resenha_posts %}
-    <div class="resenha-espaco {{ 'resenha-dupla' if espaco.pilha }}">
+    <div class="resenha-espaco {{ 'resenha-dupla' if espaco.posts | length == 2 }}">
     {% for p in espaco.posts %}
     <a class="cartao-agora" href="{{ url_for('main.resenha') }}#post-{{ p.id }}">
       <small>{{ p.tipo.emoji }} {{ p.autor.nome }} • {{ p.quando }}</small>
