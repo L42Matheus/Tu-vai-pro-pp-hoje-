@@ -23,7 +23,7 @@ def test_home_tem_as_secoes_do_mockup(app):
                    "PPzeiros", "PPzeiro(a)!"]:
         assert trecho in pagina, trecho
     assert 'id="enquete-inicio"' not in pagina
-    assert "Benefícios perto de ti" not in pagina and "Perto de ti" in pagina and "/market/afeto" in pagina
+    assert "Benefícios perto de ti" not in pagina and "Chega mais" in pagina and "/market/afeto" in pagina
     # abas novas
     for aba in ["Início", "Resenha", "Conexões", "Explorar", "Perfil"]:
         assert f"</span>{aba}" in pagina, aba
