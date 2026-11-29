@@ -1452,16 +1452,14 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .market-logo-grande { border-radius: 12px; aspect-ratio: 16 / 9; }
 .market-logo-grande img { width: 8rem; height: 8rem; }
 /* PP Market na home: carrossel no fim da página */
-/* Cartões compactos: imagem pequena do lado e texto ao lado */
+/* Cartões verticais pequenos: dois por tela */
 #market-home .carrossel { align-items: stretch; }
-#market-home .carrossel > .market-card-home { flex-basis: 80%; max-width: 20rem; }
-.market-card-home { flex-direction: row; align-items: center; gap: .75rem; padding: .75rem .85rem; }
-.market-card-home > img, .market-card-home > .market-sem-foto, .market-card-home > .market-logo {
-  flex: 0 0 56px; width: 56px; height: 56px; aspect-ratio: auto; border-radius: 50%; overflow: hidden; font-size: 1.6rem;
-}
-.market-card-home > img { object-fit: cover; }
-.market-card-home .market-logo img { width: 56px; height: 56px; box-shadow: none; }
-.market-card-home .market-card-corpo { padding: 0; flex: 1; }
-.market-card-home .market-desc { -webkit-line-clamp: 1; line-clamp: 1; }
-.market-card-home .market-acao { margin-top: .1rem; }
+#market-home .carrossel > .market-card-home { flex-basis: 44%; max-width: 11rem; }
+.market-card-home > img, .market-card-home > .market-sem-foto, .market-card-home > .market-logo { aspect-ratio: auto; height: 84px; font-size: 1.8rem; }
+.market-card-home .market-logo img { width: 58px; height: 58px; }
+.market-card-home .market-card-corpo { padding: .5rem .65rem .65rem; gap: .1rem; }
+.market-card-home .market-card-corpo small { font-size: .68rem; }
+.market-card-home .market-card-corpo b { font-size: .9rem; }
+.market-card-home .market-desc { font-size: .76rem; -webkit-line-clamp: 2; line-clamp: 2; }
+.market-card-home .market-preco, .market-card-home .market-acao { font-size: .76rem; }
 .market-abrir-card .market-sem-foto { background: #eef4ff; }
