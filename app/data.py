@@ -163,12 +163,5 @@ PROGRAMACAO = [
 ]
 
 OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
-# Patrocinadores do carrossel da home. "desconto" fica vazio até a oferta ser combinada com o parceiro.
-OFERTAS_EXEMPLO = [
-    {"logo": "parceiros/afeto.jpg", "titulo": "Aféto Confeitaria", "parceiro": "Doceria em Campina Grande desde 2012",
-     "desconto": "", "link": "https://api.whatsapp.com/send?phone=5583994092092", "acao": "Pedir no WhatsApp"},
-    {"logo": "parceiros/asa.jpg", "titulo": "ASA", "parceiro": "Toda casa tem", "desconto": "",
-     "link": "https://asanet.com.br/asa/", "acao": "Conhecer a ASA"},
-]
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real

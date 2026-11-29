@@ -19,10 +19,11 @@ def test_home_tem_as_secoes_do_mockup(app):
     pagina = html(c)
     for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Resenha do PP",
                    "Qual é a boa?", "Programação",
-                   "Benefícios perto de ti", "Aféto Confeitaria", "parceiros/asa.jpg", "Campina Grande •",
-                   "PPzeiros", "PPzeiro(a)!", "Toda casa tem", "api.whatsapp.com/send?phone=5583994092092", "https://asanet.com.br/asa/"]:
+                   "Campina Grande •",
+                   "PPzeiros", "PPzeiro(a)!"]:
         assert trecho in pagina, trecho
     assert 'id="enquete-inicio"' not in pagina
+    assert "Aféto" not in pagina and "Benefícios perto de ti" not in pagina
     # abas novas
     for aba in ["Início", "Resenha", "Conexões", "Explorar", "Perfil"]:
         assert f"</span>{aba}" in pagina, aba

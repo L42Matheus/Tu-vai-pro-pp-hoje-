@@ -151,7 +151,6 @@ def inicio():
         resenha_posts=resenha_posts,
         turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos WHERE privado = 0").fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
-        ofertas=data.OFERTAS_EXEMPLO,
     )
 
 
