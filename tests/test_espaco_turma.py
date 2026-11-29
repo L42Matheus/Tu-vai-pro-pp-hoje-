@@ -156,3 +156,19 @@ def test_chat_por_temas_com_leitura_separada(app):
     ana.post(f"{base}/tema/{tid}/apagar", data={"csrf": token_ana})
     assert f"tema={tid}" not in html(bia, lista)
     assert bia.get(f"{base}?aba=chat&tema={tid}").status_code == 404
+
+
+def test_chat_sem_temas_abre_no_geral_e_tema_parado_arquiva(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    gid = criar_turma(ana)
+    base = f"/bora-junto/{gid}"
+    pagina = html(ana, base + "?aba=chat")
+    assert "Conversa da turma" in pagina and "Novo tema" in pagina and "Voltar pros temas" not in pagina
+    token = csrf(ana, base + "?aba=chat")
+    ana.post(base + "/tema", data={"csrf": token, "titulo": "Carona"})
+    ana.post(base + "/tema", data={"csrf": token, "titulo": "Quadrilha antiga"})
+    from tests.banco import executar
+    executar(app, "UPDATE grupo_temas SET criado_em = '2000-01-01 00:00:00' WHERE titulo = 'Quadrilha antiga'")
+    lista = html(ana, base + "?aba=chat")
+    assert "Conversas da turma" in lista and "Arquivados (1)" in lista
+    assert lista.index("Carona") < lista.index("Arquivados (1)") < lista.index("Quadrilha antiga")

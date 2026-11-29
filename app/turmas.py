@@ -29,6 +29,7 @@ bp = Blueprint("turmas", __name__)
 LIMITE_MENSAGEM = 500
 LIMITE_TITULO_TEMA = 50
 MAX_TEMAS = 30
+DIAS_PARA_ARQUIVAR_TEMA = 7
 MAX_PERGUNTAS = 3
 LIMITE_RESPOSTA = 300
 HORAS_PARA_PEDIR_DE_NOVO = 24
@@ -126,8 +127,13 @@ def _temas(gid: int) -> list:
         t["nao_lidas"] = c["total"] if c else 0
         t["mencoes"] = c["mencoes"] if c else 0
         t["ordem"] = u["id"] if u else 0
+        t["ativo_em"] = (u["criado_em"] if u else t["criado_em"]) or ""
+    limite = (datetime.now(timezone.utc) - timedelta(days=DIAS_PARA_ARQUIVAR_TEMA)).strftime("%Y-%m-%d %H:%M:%S")
     geral, outros = temas[0], temas[1:]
     outros.sort(key=lambda t: t["ordem"] or t["id"], reverse=True)  # tema com conversa recente sobe
+    for t in outros:
+        # parado há 7 dias desce pros arquivados; mensagem nova (ou não lida) traz de volta
+        t["arquivado"] = t["ativo_em"][:19] < limite and not t["nao_lidas"]
     return [geral] + outros
 
 
@@ -277,8 +283,10 @@ def turma(gid):
     anteriores = False
     temas = []
     tema = None
+    tem_temas = False
     if membro and aba == "chat":
-        if "tema" in request.args:
+        tem_temas = db.execute("SELECT 1 FROM grupo_temas WHERE grupo_id = ? LIMIT 1", (gid,)).fetchone() is not None
+        if "tema" in request.args or not tem_temas:  # sem temas, o Chat abre direto no Geral
             tid = _tema_ou_404(gid, request.args.get("tema", type=int))
             tema = {"id": 0, "titulo": "Geral"} if tid == 0 else dict(db.execute(
                 "SELECT id, titulo, criador FROM grupo_temas WHERE id = ?", (tid,)).fetchone())
@@ -293,7 +301,7 @@ def turma(gid):
         "turma.html", gr=gr, aba=aba, membro=membro, total=total, associado=associado,
         sou_criador=gr["criador"] == g.uid, sou_admin=admin, membros=membros, mensagens=mensagens,
         primeira_nao_lida=nao_lidas, anteriores=anteriores, opcoes_reacao=REACOES, temas=temas, tema=tema,
-        max_temas=MAX_TEMAS,
+        max_temas=MAX_TEMAS, tem_temas=tem_temas,
         publicacoes=_publicacoes(gid, memorias=aba == "memorias") if membro and aba in ("mural", "memorias") else [],
         edicao=data.EDICAO, pedidos=_pedidos_pendentes(gr) if admin and aba == "hoje" else [],
         meu_pedido=meu, pode_pedir=_pode_pedir(meu), removido=_removido(gid),

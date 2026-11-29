@@ -2,8 +2,20 @@
 <section class="cartao chat turma-chat" data-novas="{{ url_for('turmas.novas', gid=gr.id, tema=tema.id) }}"
          data-lidas="{{ url_for('turmas.lidas', gid=gr.id) }}" data-tema="{{ tema.id }}" data-historico="{{ 'sim' if request.args.get('antes') else 'nao' }}">
   <div class="tema-topo">
-    <a class="tema-voltar" href="{{ url_for('turmas.turma', gid=gr.id, aba='chat') }}" aria-label="Voltar pros temas">{{ icone('seta') }}</a>
-    <h2>{{ '💬' if tema.id == 0 else '#' }} {{ tema.titulo }}</h2>
+    {% if tem_temas %}<a class="tema-voltar" href="{{ url_for('turmas.turma', gid=gr.id, aba='chat') }}" aria-label="Voltar pros temas">{{ icone('seta') }}</a>{% endif %}
+    <h2>{% if tem_temas %}{{ '💬' if tema.id == 0 else '#' }} {{ tema.titulo }}{% else %}{{ icone('balao') }} Conversa da turma{% endif %}</h2>
+    {% if not tem_temas %}
+    <details class="tema-menu tema-criar">
+      <summary>{{ icone('mais') }} Novo tema</summary>
+      <form method="post" action="{{ url_for('turmas.criar_tema', gid=gr.id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <label class="campo">Separa um assunto num bloco
+          <input name="titulo" maxlength="50" required placeholder="Ex.: Carona pro sábado" autocomplete="off">
+        </label>
+        <button class="botao ceu mini" type="submit">Criar tema</button>
+      </form>
+    </details>
+    {% endif %}
     {% if tema.id and (sou_admin or tema.criador == g.uid) %}
     <details class="tema-menu">
       <summary aria-label="Opções do tema">•••</summary>

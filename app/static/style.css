@@ -1387,3 +1387,10 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .turma-chat .msg:focus-visible { outline: 3px solid var(--ceu); outline-offset: 2px; }
 .turma-reacoes-resumo { justify-self: start; margin-top: .15rem; padding: .1rem .45rem; border-radius: 99px; background: rgba(255, 255, 255, .85); color: var(--tinta); font-size: .78rem; box-shadow: 0 1px 2px rgba(31, 22, 51, .12); }
 .turma-chat:not(.com-js) .turma-reacoes-resumo { display: none; }
+.tema-criar summary { display: inline-flex; align-items: center; gap: .3rem; padding: .45rem .8rem; border-radius: 99px; background: #eef4ff; color: #2a5fd6; font-size: .82rem; font-weight: 700; }
+.tema-criar summary .ic { width: 1em; height: 1em; }
+.tema-criar form { display: grid; gap: .5rem; width: min(17rem, 80vw); padding: .75rem; white-space: normal; }
+.temas-arquivados { margin-top: .8rem; }
+.temas-arquivados summary { cursor: pointer; color: var(--tinta-2); font-size: .85rem; font-weight: 700; padding: .35rem 0; }
+.temas-arquivados summary small { font-weight: 500; }
+.temas-arquivados .temas-lista { margin-top: .5rem; opacity: .85; }

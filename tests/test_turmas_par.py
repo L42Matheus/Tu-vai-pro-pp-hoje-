@@ -134,7 +134,7 @@ def test_turma_com_aprovacao_e_questionario(app):
     pid = int(__import__("re").search(r"/pedido/(\d+)/aprovar", pagina).group(1))
     assert cris.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar").status_code == 403
     ana.post(f"/bora-junto/{gid}/pedido/{pid}/aprovar")
-    assert "Conversas da turma" in html(bia, f"/bora-junto/{gid}?aba=chat")
+    assert "Conversa da turma" in html(bia, f"/bora-junto/{gid}?aba=chat")
     assert '<b class="badge">' not in html(ana, "/")
 
 
