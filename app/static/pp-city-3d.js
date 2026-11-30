@@ -215,7 +215,30 @@ function montar(dados) {
   cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))));
   if (passagens.length) {
     const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
-    cena3d.add(V.viaduto(mx, mz, passagens[0].ang));
+    const VIA = { vao: 24, rampa: 14, alto: 3.2, larg: 15 };
+    cena3d.add(V.viaduto(mx, mz, passagens[0].ang, VIA));
+    // ruas que encontram a avenida no trecho do viaduto chegam por cima, não passam por baixo
+    const ang = THREE.MathUtils.degToRad(passagens[0].ang), ux = Math.cos(ang), uz = Math.sin(ang);
+    const feitos = new Set();
+    for (const rua of dados.ruas) {
+      if (rua.c === 'path' || rua.c === 'track') continue;
+      rua.p.forEach(([x, z], i) => {
+        const along = (x - mx) * ux + (z - mz) * uz, across = -(x - mx) * uz + (z - mz) * ux;
+        if (Math.abs(across) > 3 || Math.abs(along) > VIA.vao / 2 + VIA.rampa) return;
+        const h = Math.abs(along) <= VIA.vao / 2 ? VIA.alto : VIA.alto * (1 - (Math.abs(along) - VIA.vao / 2) / VIA.rampa);
+        if (h < 0.4) return;
+        for (const j of [i - 1, i + 1]) {
+          const viz = rua.p[j];
+          if (!viz) continue;
+          const dx = viz[0] - x, dz = viz[1] - z, n = Math.hypot(dx, dz);
+          if (Math.abs((dx * ux + dz * uz) / n) > 0.8) continue;  // é a própria avenida
+          const chave = `${Math.round(x)},${Math.round(z)},${Math.round(dx / n * 10)},${Math.round(dz / n * 10)}`;
+          if (feitos.has(chave)) continue;
+          feitos.add(chave);
+          cena3d.add(V.acessoViaduto(x, z, dx / n, dz / n, h, rua.l, VIA.larg, VIA.rampa / VIA.alto));
+        }
+      });
+    }
     cena3d.add(rotulo('Viaduto', mx, mz, false, 12));
   }
   // casas baixas: paredes claras, telhado de barro, janelas pequenas

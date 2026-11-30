@@ -446,7 +446,7 @@ export function palco(x, z) {
 
 // ---------- viaduto: a avenida sobe por cima e, embaixo, no nível do pátio, um vão coberto com pilares
 // liga a pé o Parque do Povo ao Parque Evaldo Cruz
-export function viaduto(x, z, angAvenida, { vao = 44, rampa = 18, alto = 3.2, larg = 15 } = {}) {
+export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, larg = 15 } = {}) {
   const g = new THREE.Group();
   const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
   const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
@@ -509,6 +509,38 @@ export function viaduto(x, z, angAvenida, { vao = 44, rampa = 18, alto = 3.2, la
   }
   // o vão é aberto dos dois lados: é por ele que se passa a pé do pátio pro Evaldo Cruz
   g.rotation.y = -THREE.MathUtils.degToRad(angAvenida);
+  g.position.set(x, 0, z);
+  return g;
+}
+
+// ---------- rua que chega no viaduto por cima: sobe numa rampa maciça até o nível da avenida
+// (x, z) = onde a rua encontra a avenida; (dx, dz) = direção da rua saindo dali; h = altura da avenida nesse ponto
+export function acessoViaduto(x, z, dx, dz, h, largura, larguraTabuleiro, rampa) {
+  const g = new THREE.Group();
+  const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
+  const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
+  const borda = larguraTabuleiro / 2;                // do eixo da avenida até a beira do tabuleiro
+  const desce = rampa * h;                           // mesmo caimento das rampas da avenida
+  // perfil: maciço até a beira do tabuleiro e depois a rampa até o chão
+  const perfil = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(borda + desce, 0),
+                                  new THREE.Vector2(borda, h), new THREE.Vector2(0, h)]);
+  const corpo = new THREE.ExtrudeGeometry(perfil, { depth: largura + 1.5, bevelEnabled: false });
+  corpo.translate(0, 0, -(largura + 1.5) / 2);
+  const m = new THREE.Mesh(corpo, concreto);
+  m.castShadow = true; m.receiveShadow = true;
+  g.add(m);
+  // pista por cima
+  const pista = new THREE.Shape([new THREE.Vector2(0, -largura / 2), new THREE.Vector2(borda, -largura / 2),
+                                 new THREE.Vector2(borda, largura / 2), new THREE.Vector2(0, largura / 2)]);
+  const topo = new THREE.Mesh(new THREE.ShapeGeometry(pista), asfalto);
+  topo.rotation.x = -Math.PI / 2; topo.position.y = h + 0.04;
+  const inclinada = new THREE.Mesh(new THREE.PlaneGeometry(Math.hypot(desce, h), largura), asfalto);
+  inclinada.rotation.order = 'YXZ';
+  inclinada.rotation.x = -Math.PI / 2;
+  inclinada.rotation.y = -Math.atan2(h, desce);
+  inclinada.position.set(borda + desce / 2, h / 2 + 0.04, 0);
+  g.add(topo, inclinada);
+  g.rotation.y = -Math.atan2(dz, dx);
   g.position.set(x, 0, z);
   return g;
 }
