@@ -204,7 +204,20 @@ function montar(dados) {
     const lx = dx * c - dz * sn, lz = dx * sn + dz * c;  // volta pro sistema da Pirâmide
     return Math.abs(lx) < PIR_BX + 1 && lz > PIR_NORTE - 1 && lz < PIR_SUL + 1;
   };
-  cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !r.p.some(naPiramide))));
+  // caminhos que atravessam a avenida no viaduto passam por baixo: não desenha por cima do asfalto
+  const passagens = dados.passagens || [];
+  const pertoDoViaduto = (r) => passagens.some(v => r.p.some((pt, i) => {
+    if (i === 0) return false;
+    const [ax, az] = r.p[i - 1], [bx, bz] = pt, dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((v.x - ax) * dx + (v.z - az) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(ax + dx * t - v.x, az + dz * t - v.z) < 4;
+  }));
+  cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))));
+  if (passagens.length) {
+    const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
+    cena3d.add(V.viaduto(mx, mz, passagens[0].ang));
+    cena3d.add(rotulo('Viaduto', mx, mz, false, 12));
+  }
   // casas baixas: paredes claras, telhado de barro, janelas pequenas
   // quarteirões: casario baixo, paredes claras e teto de laje/telha em tons quentes, sem janelas
   const CASARIO = { cores: [0xf4e7d2, 0xefdcc0, 0xf6ead9, 0xe9d5bd, 0xf2e1cf],
