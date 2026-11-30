@@ -1190,14 +1190,47 @@ body.conta-junina {
 .conta-junina .auth-rodape, .conta-junina > .conteudo > .auth-rodape { color: rgba(255, 255, 255, .7); }
 .conta-junina .conteudo > .auth-rodape a { color: var(--milho); }
 .conta-fogueira { display: grid; place-items: center; margin-top: .5rem; }
-.conta-fogueira svg { width: 96px; height: 72px; overflow: visible; filter: drop-shadow(0 0 18px rgba(255, 140, 40, .65)); }
+.conta-fogueira svg { width: 96px; height: 72px; overflow: visible; }
+.conta-fogueira .fogueira-brilho {
+  fill: #ff741e; opacity: .28; filter: blur(13px); transform-origin: 60px 61px;
+  animation: fogueira-luz 2.8s ease-in-out infinite;
+}
 .conta-fogueira .chama-1 { fill: var(--fogueira); }
-.conta-fogueira .chama-2 { fill: var(--milho); }
+.conta-fogueira .chama-2 { fill: var(--milho); animation-delay: -.47s; }
 .conta-fogueira .lenha { fill: none; stroke: #8a4b2a; stroke-width: 9; stroke-linecap: round; }
-.conta-fogueira .chama-1, .conta-fogueira .chama-2 { transform-origin: 60px 70px; animation: chama 1.6s ease-in-out infinite alternate; }
-.conta-fogueira .chama-2 { animation-duration: 1.1s; }
-@keyframes chama { from { transform: scale(1, 1); } to { transform: scale(.94, 1.06) skewX(-2deg); } }
-@media (prefers-reduced-motion: reduce) { .conta-fogueira path { animation: none; } }
+.conta-fogueira .chama-1, .conta-fogueira .chama-2 {
+  transform-origin: 60px 66px; animation-name: fogueira-chama; animation-duration: 1.35s;
+  animation-timing-function: ease-in-out; animation-iteration-count: infinite;
+}
+.conta-fogueira .chama-2 { animation-duration: .98s; animation-direction: reverse; }
+.fogueira-brasas circle {
+  fill: #ffd477; opacity: 0;
+  animation: fogueira-brasa 2.2s linear infinite;
+}
+.fogueira-brasas circle:nth-child(1) { --vento: -14px; animation-delay: -1.35s; }
+.fogueira-brasas circle:nth-child(2) { --vento: 17px; animation-delay: -.2s; }
+.fogueira-brasas circle:nth-child(3) { --vento: 7px; animation-delay: -1.85s; animation-duration: 2.6s; }
+.fogueira-brasas circle:nth-child(4) { --vento: 23px; animation-delay: -.8s; animation-duration: 2.5s; }
+.fogueira-brasas circle:nth-child(5) { --vento: -21px; animation-delay: -.5s; animation-duration: 2.9s; }
+
+@keyframes fogueira-chama {
+  0%, 100% { transform: skewX(-4deg) scale(1.04, .96); }
+  23% { transform: skewX(6deg) scale(.91, 1.13); }
+  47% { transform: skewX(-2deg) scale(1.06, .93); }
+  70% { transform: skewX(-7deg) scale(.94, 1.09); }
+  84% { transform: skewX(3deg) scale(1.03, 1.02); }
+}
+@keyframes fogueira-brasa {
+  0% { opacity: 0; transform: translate(0, 0); }
+  22% { opacity: .95; }
+  62% { opacity: .6; }
+  100% { opacity: 0; transform: translate(var(--vento), -64px); }
+}
+@keyframes fogueira-luz {
+  0%, 100% { opacity: .27; transform: scale(.96); }
+  42% { opacity: .48; transform: scale(1.2); }
+  64% { opacity: .32; transform: scale(1.02); }
+}
 
 .auth-senha { position: relative; }
 .auth-senha input { width: 100%; padding-right: 3.25rem; }
