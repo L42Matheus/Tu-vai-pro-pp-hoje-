@@ -308,6 +308,13 @@ CREATE TABLE IF NOT EXISTS city_pontos (
     criado_por TEXT,
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS city_denuncias (
+    ponto_id INTEGER NOT NULL REFERENCES city_pontos(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    motivo TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (ponto_id, user_id)
+);
 -- Moderação
 CREATE TABLE IF NOT EXISTS banidos (
     email TEXT PRIMARY KEY,
@@ -506,6 +513,9 @@ COLUNAS_NOVAS = {
         ("numero", "INTEGER"),
     ],
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
+    # PP City: barracas marcadas pela galera (aparecem na hora; 3 denúncias escondem até a moderação revisar)
+    "city_pontos": [("origem", "TEXT NOT NULL DEFAULT 'moderacao'"), ("oculto", "INTEGER NOT NULL DEFAULT 0"),
+                    ("revisado", "INTEGER NOT NULL DEFAULT 0"), ("whatsapp", "TEXT")],
     "conteudo_denuncias": [("resolvida_em", "TEXT")],
     "mensagens": [("alerta", "TEXT")],
     "grupo_mensagens": [("alerta", "TEXT"), ("resposta_id", "INTEGER REFERENCES grupo_mensagens(id) ON DELETE SET NULL"),

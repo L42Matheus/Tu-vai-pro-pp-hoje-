@@ -140,8 +140,9 @@ def painel():
            ORDER BY l.id DESC LIMIT 30""").fetchall()
     contas = _contas_em_revisao()
     from .market import lojas_pendentes
+    from .city import para_moderacao
     return render_template("moderacao/painel.html", contas=contas, posts=posts, comentarios=comentarios,
-                           banidos=banidos, log=log, lojas=lojas_pendentes(),
+                           banidos=banidos, log=log, lojas=lojas_pendentes(), barracas=para_moderacao(),
                            resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
                                    "abertas": sum(len(c["denuncias"]) for c in contas),
                                    "ocultos": len(posts) + len(comentarios), "banidos": len(banidos)})
@@ -344,3 +345,27 @@ def loja(lid, acao):
     db.commit()
     flash("Loja aprovada e no ar." if acao == "aprovar" else "Loja recusada.")
     return redirect(url_for("moderacao.painel") + "#market")
+
+
+# ------------------------------------------------------------------ PP City: barracas da galera
+@bp.post("/barraca/<int:pid>/<acao>")
+@requer_moderador
+def barraca(pid, acao):
+    from .contas_email import validar_formulario
+    validar_formulario()
+    if acao not in ("confirmar", "restaurar", "apagar"):
+        abort(404)
+    db = get_db()
+    item = db.execute("SELECT nome FROM city_pontos WHERE id = ? AND origem = 'galera'", (pid,)).fetchone()
+    if item is None:
+        abort(404)
+    if acao == "apagar":
+        db.execute("DELETE FROM city_pontos WHERE id = ?", (pid,))
+    else:
+        db.execute("UPDATE city_pontos SET oculto = 0, revisado = 1 WHERE id = ?", (pid,))
+        if acao == "restaurar":
+            db.execute("DELETE FROM city_denuncias WHERE ponto_id = ?", (pid,))
+    registrar(f"{acao} marcação do mapa", str(pid), item["nome"])
+    db.commit()
+    flash({"confirmar": "Marcação confirmada.", "restaurar": "Marcação de volta no mapa.", "apagar": "Marcação apagada."}[acao])
+    return redirect(url_for("moderacao.painel") + "#pp-city")

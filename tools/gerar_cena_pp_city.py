@@ -32,7 +32,7 @@ def converter(coords, tx, ty, tipo):
         return [[[metros(*ll(x, y, tx, ty)) for x, y in anel] for anel in p] for p in coords]
 
 area = box(-RAIO, -RAIO, RAIO, RAIO)
-predios, verdes, agua, ruas, nomes, quadras = [], [], [], [], [], []
+predios, verdes, agua, ruas, nomes, quadras, parques = [], [], [], [], [], [], []
 vistos = set()
 for f in sorted(glob.glob("14_*.pbf")):
     z, tx, ty = map(int, f[:-4].split("_"))
@@ -58,6 +58,8 @@ for f in sorted(glob.glob("14_*.pbf")):
                 cls = p.get("class", "")
                 if cls in ("grass", "park", "wood", "forest", "garden", "recreation_ground", "pitch", "playground", "farmland", "scrub", "cemetery"):
                     verdes.append(geo)
+                    if p.get("subclass") == "park":
+                        parques.append(geo)
                 elif cls in ("residential", "commercial", "retail", "industrial", "school", "university", "hospital"):
                     quadras.append(geo)
             elif camada == "water":
@@ -90,6 +92,17 @@ def linhas(geo):
             out.append([[round(x, 1), round(y, 1)] for x, y in l.simplify(0.5).coords])
     return out
 
+# O Parque do Povo é um pátio calçado, não gramado: o OSM marca como parque, então separamos
+# o parque que contém o ponto "Parque do Povo" e ele vira chão de pedra (sem árvores).
+pp = next((n for n in nomes if n["nome"] == "Parque do Povo"), None)
+patio = None
+if pp:
+    alvo = Point(pp["x"], pp["z"])
+    pedacos = [g for g in parques if g.buffer(0).contains(alvo)]
+    if pedacos:
+        patio = unary_union([g.buffer(0) for g in pedacos])
+        verdes = [g.buffer(0).difference(patio) for g in verdes]
+
 # predios repetidos nas bordas dos blocos: une por sobreposição
 predios_unicos = {}
 for poly, h in predios:
@@ -100,6 +113,7 @@ cena = {
     "verdes": aneis(unary_union(verdes)) if verdes else [],
     "quadras": aneis(unary_union(quadras)) if quadras else [],
     "agua": aneis(unary_union(agua)) if agua else [],
+    "patios": aneis(patio) if patio is not None else [],
     "predios": [{"h": round(h, 1), "a": a} for poly, h in predios_unicos.values() for a in aneis(poly)],
     "ruas": [], "nomes": nomes,
     "fonte": "© OpenStreetMap (dados ODbL) via OpenFreeMap / OpenMapTiles",
@@ -114,7 +128,7 @@ for (largura, cls), geos in por_largura.items():
 from shapely.ops import polygonize
 import hashlib
 todas = unary_union([geo for geo, largura, cls in ruas if cls not in ("path", "track")] + [area.exterior])
-livres = unary_union(verdes + agua) if (verdes or agua) else None
+livres = unary_union(verdes + agua + ([patio] if patio is not None else [])) if (verdes or agua) else None
 prediosu = unary_union([p for p, h in predios_unicos.values()]) if predios_unicos else None
 quarteiroes = []
 for bloco in polygonize(todas):

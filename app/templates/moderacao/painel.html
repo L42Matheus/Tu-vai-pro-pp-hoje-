@@ -95,6 +95,31 @@
   {% endfor %}
 </section>
 
+{# ---------------- PP City #}
+<div class="secao-titulo" id="pp-city"><h2>PP City: marcações da galera</h2></div>
+<section class="cartao">
+  {% for titulo, lista in [('Saíram do ar por denúncia', barracas.ocultas), ('Novas, pra conferir', barracas.novas)] %}
+  {% if lista %}<p><b>{{ titulo }}</b></p>{% endif %}
+  {% for b in lista %}
+  <div class="mod-item">
+    <small class="muted">{{ b.tipo }} • de {{ b.autor_nome or 'conta apagada' }} • {{ b.lat | round(5) }}, {{ b.lon | round(5) }}
+      {% if b.denuncias %} • {{ b.denuncias }} denúncia{{ 's' if b.denuncias != 1 }} ({{ b.motivos | join(', ') }}){% endif %}</small>
+    <p><b>{{ b.nome }}</b>{% if b.descricao %} — {{ b.descricao }}{% endif %}</p>
+    <div class="acoes">
+      {% for acao, rotulo, classe in ([('restaurar', 'Restaurar', 'secundario')] if b.oculto else [('confirmar', 'Tá certa', 'secundario')]) + [('apagar', 'Apagar', 'fantasma')] %}
+      <form method="post" action="{{ url_for('moderacao.barraca', pid=b.id, acao=acao) }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <button class="botao {{ classe }} mini">{{ rotulo }}</button>
+      </form>
+      {% endfor %}
+      <a class="botao fantasma mini" href="{{ url_for('city.mapa') }}">Ver no mapa</a>
+    </div>
+  </div>
+  {% endfor %}
+  {% endfor %}
+  {% if not barracas.novas and not barracas.ocultas %}<p class="muted">Nenhuma marcação pra conferir.</p>{% endif %}
+</section>
+
 {# ---------------- resenha #}
 <div class="secao-titulo" id="resenha"><h2>Resenha oculta por denúncia</h2></div>
 <section class="cartao">

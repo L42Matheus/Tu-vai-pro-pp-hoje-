@@ -7,9 +7,11 @@ import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
 const area = document.querySelector('.pp-city');
 const caixa = document.getElementById('pp-city-mapa');
 const admin = area.dataset.admin === 'sim';
+const logado = area.dataset.logado === 'sim';
+const motivos = JSON.parse(area.dataset.motivos || '{}');
 const aviso = area.querySelector('.pp-city-aviso');
 const CORES = {
-  ceu: 0x2a2147, chao: 0xcdb892, quarteirao: 0xf3e6cd, verde: 0x3fae6a, agua: 0x3d8bfd,
+  ceu: 0x2a2147, chao: 0xcdb892, patio: 0xc9c6c0, quarteirao: 0xf3e6cd, verde: 0x3fae6a, agua: 0x3d8bfd,
   rua: 0x4f467c, caminho: 0xd8c49c, piramide: 0xffc73a, tronco: 0x7a4a2a, copa: 0x2f8f55,
   predios: [0xf2d7a6, 0xe9b97a, 0xd9a0c0, 0xa7c7e7, 0xf0c987, 0xc5e1a5],
 };
@@ -194,7 +196,8 @@ function montar(dados) {
   chao.rotation.x = -Math.PI / 2;
   chao.receiveShadow = true;
   cena3d.add(chao);
-  [plano(dados.quadras, 0x463c74, 0.03), plano(dados.verdes, CORES.verde, 0.06), plano(dados.agua, CORES.agua, 0.09)]
+  [plano(dados.quadras, 0x463c74, 0.03), plano(dados.verdes, CORES.verde, 0.06), plano(dados.agua, CORES.agua, 0.09),
+   plano(dados.patios || [], CORES.patio, 0.07)]
     .filter(Boolean).forEach(m => cena3d.add(m));
   cena3d.add(ruas(dados.ruas));
   cena3d.add(blocos(dados.quarteiroes, () => CORES.quarteirao));
@@ -265,11 +268,19 @@ function posicionarPinos() {
     v.set(m.x, 6, m.z).project(camera);
     const visivel = v.z < 1 && !escondidos.has(m.p.tipo) && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
     m.el.hidden = !visivel;
-    if (visivel) m.el.style.transform = `translate(${(v.x + 1) / 2 * w}px, ${(1 - v.y) / 2 * h}px) translate(-50%, -100%)`;
+    if (visivel) {
+      m.sx = (v.x + 1) / 2 * w;
+      m.sy = (1 - v.y) / 2 * h;
+      m.el.style.transform = `translate(${m.sx}px, ${m.sy}px) translate(-50%, -100%)`;
+    }
   }
   if (aberto) {
-    aberto.balao.style.transform = aberto.el.style.transform;
-    aberto.balao.hidden = aberto.el.hidden;
+    // a janelinha fica logo acima do pino, medindo onde o pino está de verdade na tela
+    aberto.balao.hidden = aberto.m.el.hidden;
+    if (!aberto.balao.hidden) {
+      const base = camadaPinos.getBoundingClientRect(), pino = aberto.m.el.getBoundingClientRect();
+      aberto.balao.style.transform = `translate(${pino.left + pino.width / 2 - base.left}px, ${pino.top - base.top - 8}px) translate(-50%, -100%)`;
+    }
   }
 }
 
@@ -286,21 +297,45 @@ function balao(m) {
   const tipo = document.createElement('small');
   tipo.textContent = p.tipo_nome;
   div.append(titulo, tipo);
+  if (p.da_galera) tipo.textContent += ' • marcado pela galera';
   if (p.descricao) { const d = document.createElement('p'); d.textContent = p.descricao; div.append(d); }
-  if (admin) {
+  if (p.whatsapp) {
+    const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
+    div.append(zap);
+  }
+  if (admin || p.meu) {
     const apagar = document.createElement('button');
     apagar.type = 'button';
     apagar.className = 'botao fantasma mini';
-    apagar.textContent = 'Apagar ponto';
+    apagar.textContent = p.meu ? 'Apagar meu ponto' : 'Apagar ponto';
     apagar.addEventListener('click', async () => {
       if (!confirm(`Apagar "${p.nome}" do mapa?`)) return;
-      const r = await fetch(`${area.dataset.criar}/${p.id}/apagar`, { method: 'POST', headers: { 'X-CSRF': area.dataset.csrf } });
+      const r = await fetch(`${area.dataset.base}/${p.id}/apagar`, { method: 'POST', headers: { 'X-CSRF': area.dataset.csrf } });
       if (r.ok) { m.el.remove(); marcadores.delete(p.id); fecharBalao(); }
     });
     div.append(apagar);
+  } else if (logado && p.da_galera) {
+    const denuncia = document.createElement('details');
+    denuncia.className = 'denunciar-msg';
+    denuncia.innerHTML = '<summary>Denunciar</summary>';
+    const sel = document.createElement('select');
+    sel.setAttribute('aria-label', 'Motivo da denúncia');
+    for (const [v, rotulo] of Object.entries(motivos)) sel.append(new Option(rotulo, v));
+    const enviar = Object.assign(document.createElement('button'), { type: 'button', className: 'botao mini fantasma', textContent: 'Enviar' });
+    enviar.addEventListener('click', async () => {
+      const r = await fetch(`${area.dataset.base}/${p.id}/denunciar`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': area.dataset.csrf }, body: JSON.stringify({ motivo: sel.value }),
+      });
+      if (!r.ok) return;
+      const { escondida } = await r.json();
+      denuncia.replaceWith(Object.assign(document.createElement('small'), { textContent: escondida ? 'Valeu! O ponto saiu do ar até a moderação conferir.' : 'Valeu! A moderação vai conferir.' }));
+      if (escondida) { m.el.remove(); marcadores.delete(p.id); }
+    });
+    denuncia.append(sel, enviar);
+    div.append(denuncia);
   }
   camadaPinos.append(div);
-  aberto = { el: m.el, balao: div };
+  aberto = { m, el: m.el, balao: div };
 }
 
 function adicionar(p) {
@@ -343,8 +378,8 @@ for (const botao of area.querySelectorAll('.pp-city-filtro')) {
   });
 }
 
-// ---------- moderação: marca ponto tocando na maquete
-if (admin) {
+// ---------- marcar ponto tocando na maquete (moderação = oficial; galera = aparece na hora e pode ser denunciado)
+if (logado) {
   const marcar = area.querySelector('.pp-city-marcar');
   const form = area.querySelector('.pp-city-form');
   let local = null, previa = null, inicio = null;
@@ -352,12 +387,15 @@ if (admin) {
     marcar.setAttribute('aria-pressed', 'false');
     marcar.classList.remove('ativo');
     form.hidden = true;
-    previa?.remove(); previa = null; local = null;
+    previa?.el.remove(); marcadores.delete('previa'); previa = null; local = null;
   };
   marcar.addEventListener('click', () => {
     if (marcar.getAttribute('aria-pressed') === 'true') return parar();
     marcar.setAttribute('aria-pressed', 'true');
     marcar.classList.add('ativo');
+    form.hidden = false;
+    form.querySelector('.pp-city-dica').hidden = false;
+    caixa.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   caixa.addEventListener('pointerdown', (ev) => { inicio = [ev.clientX, ev.clientY]; });
   caixa.addEventListener('pointerup', (ev) => {
@@ -370,23 +408,32 @@ if (admin) {
     const ponto = new THREE.Vector3();
     if (!raio.ray.intersectPlane(chaoPlano, ponto)) return;
     local = conv.paraLatLon(ponto.x, ponto.z);
-    previa?.remove();
+    previa?.el.remove();
     previa = { p: { tipo: 'outro' }, x: ponto.x, z: ponto.z, el: Object.assign(document.createElement('span'), { className: 'pp-city-pino previa', textContent: '＋' }) };
     camadaPinos.append(previa.el);
     marcadores.set('previa', previa);
     form.hidden = false;
-    form.elements.nome.focus();
+    form.querySelector('.pp-city-dica').hidden = true;
+    form.elements.nome.focus({ preventScroll: true });
   });
   const limparPrevia = () => { marcadores.delete('previa'); };
   area.querySelector('.pp-city-cancelar').addEventListener('click', () => { limparPrevia(); parar(); });
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    if (!local) return;
-    const corpo = { nome: form.elements.nome.value, tipo: form.elements.tipo.value, descricao: form.elements.descricao.value, ...local };
+    if (!local) { form.querySelector('.pp-city-dica').hidden = false; return; }
+    const corpo = { nome: form.elements.nome.value, tipo: form.elements.tipo.value, descricao: form.elements.descricao.value,
+                    whatsapp: form.elements.whatsapp?.value || '', ...local };
     const r = await fetch(area.dataset.criar, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': area.dataset.csrf }, body: JSON.stringify(corpo),
     });
-    if (!r.ok) { alert('Não deu pra salvar. Confere o nome e se o ponto tá dentro do mapa.'); return; }
+    const erro = form.querySelector('.pp-city-erro');
+    if (!r.ok) {
+      let msg = 'Não deu pra salvar. Confere o nome e se o ponto tá dentro da maquete.';
+      try { msg = (await r.json()).erro || msg; } catch { /* resposta sem JSON */ }
+      erro.textContent = msg; erro.hidden = false;
+      return;
+    }
+    erro.hidden = true;
     limparPrevia();
     adicionar((await r.json()).ponto);
     form.reset();
