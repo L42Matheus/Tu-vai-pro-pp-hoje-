@@ -446,7 +446,7 @@ export function palco(x, z) {
 
 // ---------- viaduto: a avenida sobe por cima e, embaixo, no nível do pátio, um vão coberto com pilares
 // liga a pé o Parque do Povo ao Parque Evaldo Cruz
-export function viaduto(x, z, angAvenida, { vao = 44, rampa = 28, alto = 5, larg = 15 } = {}) {
+export function viaduto(x, z, angAvenida, { vao = 44, rampa = 18, alto = 3.2, larg = 15 } = {}) {
   const g = new THREE.Group();
   const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
   const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
