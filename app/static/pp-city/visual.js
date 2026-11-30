@@ -59,10 +59,10 @@ export function luzes(cena, r, pir) {
   Object.assign(lua.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 10, far: 1400 });
   cena.add(lua);
   if (pir) {
-    const quente = new THREE.PointLight(0xffa94d, 900, 260, 1.4);
-    quente.position.set(pir.x, 40, pir.z);
+    const quente = new THREE.PointLight(0xffa94d, 600, 220, 1.4);
+    quente.position.set(pir.x, 9, pir.z);  // luz saindo de baixo do telhado, como o salão aceso
     cena.add(quente);
-    quandoMexe((t) => { quente.intensity = 850 + Math.sin(t * 3.1) * 80 + Math.sin(t * 7.3) * 40; });
+    quandoMexe((t) => { quente.intensity = 560 + Math.sin(t * 3.1) * 50 + Math.sin(t * 7.3) * 25; });
   }
 }
 

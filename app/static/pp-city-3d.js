@@ -85,7 +85,7 @@ function piramide(x, z) {
   const texOndas = new THREE.CanvasTexture(ondas); texOndas.wrapS = texOndas.wrapT = THREE.RepeatWrapping; texOndas.repeat.set(3, 1);
   const telhado = new THREE.Mesh(new THREE.ConeGeometry(meia * Math.SQRT2, ALTO - EAVE, 4, 1, true),
     new THREE.MeshLambertMaterial({ map: texOndas, color: 0xf2f2f6, side: THREE.DoubleSide, flatShading: true,
-                                    emissive: 0x3a2a10, emissiveIntensity: 0.5 }));
+                                    emissive: 0x2a2030, emissiveIntensity: 0.35 }));
   telhado.rotation.y = Math.PI / 4;
   telhado.position.y = EAVE + (ALTO - EAVE) / 2;
   telhado.castShadow = true; telhado.receiveShadow = true;
@@ -100,9 +100,12 @@ function piramide(x, z) {
     pilar.position.set(sx * (meia - 1), EAVE / 2, sz * (meia - 1)); pilar.castShadow = true; g.add(pilar);
   }
   // escadas salmão subindo pelas quinas até o topo (as duas da frente, como na foto)
+  // a escada segue a aresta do telhado e continua na mesma inclinação até o chão
+  const inclinacao = (ALTO - EAVE) / (meia * Math.SQRT2);
+  const alem = EAVE / inclinacao / Math.SQRT2;
   for (const [sx, sz] of [[-1, 1], [1, 1]]) {
-    const ini = new THREE.Vector3(sx * (meia + 11), 0, sz * (meia + 11));
-    const fim = new THREE.Vector3(0, ALTO + 0.4, 0);
+    const ini = new THREE.Vector3(sx * (meia + alem), 0.6, sz * (meia + alem));
+    const fim = new THREE.Vector3(0, ALTO + 0.6, 0);
     const dir = fim.clone().sub(ini), L = dir.length();
     const viga = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, L), salmao);
     viga.position.copy(ini.clone().add(fim).multiplyScalar(0.5));
@@ -119,18 +122,22 @@ function piramide(x, z) {
       g.add(d);
     }
     // parede baixa salmão onde a escada encosta no chão
-    const muro = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3, 9), salmao);
-    muro.position.copy(ini.clone().add(dir.clone().setLength(5))).setY(1.5);
-    muro.rotation.y = ang;
-    g.add(muro);
+    // pé da escada: bloco de concreto encostado no chão
+    const pe = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 3.4), salmao);
+    pe.position.set(ini.x, 0.7, ini.z);
+    pe.rotation.y = ang;
+    g.add(pe);
   }
   // arquibancada azul no lado leste
   const azul = new THREE.MeshLambertMaterial({ color: 0x3a64c8 });
+  const amarelo = new THREE.MeshLambertMaterial({ color: 0xf0c94a });
   for (let i = 0; i < 6; i++) {
-    const degrau = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8 * (i + 1), 26), i % 2 ? azul : new THREE.MeshLambertMaterial({ color: 0xf0c94a }));
-    degrau.position.set(meia + 4 + i * 2, 0.4 * (i + 1), 0);
+    const degrau = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8 * (i + 1), 24), azul);
+    degrau.position.set(meia + 5 + i * 2, 0.4 * (i + 1), 0);
     degrau.castShadow = true;
-    g.add(degrau);
+    const borda = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.15, 24.02), amarelo);
+    borda.position.set(meia + 5 + i * 2, 0.8 * (i + 1), 0);
+    g.add(degrau, borda);
   }
   // torres de refletor
   for (const [tx, tz] of [[-meia - 8, -meia - 6], [meia + 18, -meia + 2]]) {
@@ -138,20 +145,6 @@ function piramide(x, z) {
     const refletor = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 0.8),
       new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0xfff1c0, emissiveIntensity: 1 }));
     refletor.position.set(tx, 26, tz); g.add(refletor);
-  }
-  // bandeirinhas descendo do topo
-  const cores = [0xffc73a, 0xe63970, 0x1fa67a, 0x3b82f6, 0xff6b1a];
-  for (let k = 0; k < 4; k++) {
-    const ang = k * Math.PI / 2;
-    const fim = new THREE.Vector3(Math.cos(ang) * 50, 3, Math.sin(ang) * 50);
-    const ini = new THREE.Vector3(0, ALTO, 0);
-    for (let i = 1; i < 14; i++) {
-      const t = i / 14, p = ini.clone().lerp(fim, t);
-      p.y -= Math.sin(t * Math.PI) * 2.5;
-      const b = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 3), new THREE.MeshBasicMaterial({ color: cores[(i + k) % 5] }));
-      b.position.copy(p); b.rotation.x = Math.PI;
-      g.add(b);
-    }
   }
   g.position.set(x, 0, z);
   return g;
@@ -203,7 +196,10 @@ function montar(dados) {
     cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6], telhados: [0xc0603c, 0xb0533a, 0xcf7a4a, 0xa94f36],
     colunas: 6, linhas: 3, chance: 0.35, metrosX: 24, metrosY: 9, forma, bairro: true }));
   // prédios: cores juninas suaves, cobertura cinza, muitas janelas acesas
-  cena3d.add(V.construcoes(dados.predios, {
+  // (sem o contorno da própria Pirâmide que vem do OSM: ela é modelada à parte)
+  const pirOsm = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
+  const longeDaPiramide = (p) => !pirOsm || p.a[0].reduce((acc, [x, z]) => acc + Math.hypot(x - pirOsm.x, z - pirOsm.z), 0) / p.a[0].length > 30;
+  cena3d.add(V.construcoes(dados.predios.filter(longeDaPiramide), {
     cores: CORES.predios, telhados: [0x8a8496, 0x9a90a8, 0x7d7890],
     colunas: 8, linhas: 8, chance: 0.5, metrosX: 28, metrosY: 26, forma }));
   cena3d.add(arvores(dados.verdes));
