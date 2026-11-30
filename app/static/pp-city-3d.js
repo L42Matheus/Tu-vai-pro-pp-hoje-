@@ -206,17 +206,47 @@ function montar(dados) {
   };
   // caminhos que atravessam a avenida no viaduto passam por baixo: não desenha por cima do asfalto
   const passagens = dados.passagens || [];
-  const pertoDoViaduto = (r) => passagens.some(v => r.p.some((pt, i) => {
+  // só os caminhos que cruzam a avenida embaixo do vão somem; os outros atravessam no chão
+  const pertoDoViaduto = (r) => passagens.filter(v => !VC || Math.abs((v.x - VC.x) * VC.ux + (v.z - VC.z) * VC.uz) < VIA.vao / 2 + VIA.rampa)
+    .some(v => r.p.some((pt, i) => {
     if (i === 0) return false;
     const [ax, az] = r.p[i - 1], [bx, bz] = pt, dx = bx - ax, dz = bz - az;
     const t = Math.max(0, Math.min(1, ((v.x - ax) * dx + (v.z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(ax + dx * t - v.x, az + dz * t - v.z) < 4;
   }));
   { const ilhas = plano(dados.asfalto_extra || [], 0x3a3452, 0.12); if (ilhas) cena3d.add(ilhas); }
-  cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))));
+  // no trecho do viaduto a avenida passa por cima: o pedaço dela no chão (embaixo do tabuleiro e das rampas) sai
+  // o viaduto fica no meio, entre os dois cruzamentos (as ruas emendam na avenida no chão, antes e depois dele)
+  const VIA = { vao: 16, rampa: 8, alto: 3.2, larg: 15, desloc: 15 };
+  let sobViaduto = () => false;
+  let VC = null;
   if (passagens.length) {
-    const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
-    const VIA = { vao: 24, rampa: 14, alto: 3.2, larg: 15 };
+    const va = THREE.MathUtils.degToRad(passagens[0].ang), ux = Math.cos(va), uz = Math.sin(va);
+    const px = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, pz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
+    VC = { x: px + ux * VIA.desloc, z: pz + uz * VIA.desloc, ux, uz };
+    const vx = VC.x, vz = VC.z;
+    sobViaduto = ([x, z]) => Math.abs((x - vx) * ux + (z - vz) * uz) < VIA.vao / 2 + VIA.rampa
+                          && Math.abs(-(x - vx) * uz + (z - vz) * ux) < VIA.larg / 2;
+  }
+  const recortar = (r) => {   // divide a rua em pedaços fora do viaduto (amostra a cada 1 m)
+    const pedacos = [];
+    let atual = [];
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+      for (let k = 0; k <= n; k++) {
+        if (k === 0 && i > 0) continue;
+        const pt = [ax + (bx - ax) * k / n, az + (bz - az) * k / n];
+        if (sobViaduto(pt)) { if (atual.length > 1) pedacos.push(atual); atual = []; } else atual.push(pt);
+      }
+    }
+    if (atual.length > 1) pedacos.push(atual);
+    return pedacos.map(p => ({ ...r, p }));
+  };
+  cena3d.add(V.ruas(dados.ruas
+    .filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))
+    .flatMap(r => (r.c === 'path' || r.c === 'track' || !r.p.some(sobViaduto)) ? [r] : recortar(r))));
+  if (VC) {
+    const mx = VC.x, mz = VC.z;
     // de que lado do viaduto fica o Evaldo Cruz (é ali que a grade passa por cima)
     const ev = dados.nomes.find(n => n.nome === 'Parque Evaldo Cruz');
     const th = -THREE.MathUtils.degToRad(passagens[0].ang);
@@ -236,11 +266,13 @@ function montar(dados) {
           const viz = rua.p[j];
           if (!viz) continue;
           const dx = viz[0] - x, dz = viz[1] - z, n = Math.hypot(dx, dz);
-          if (Math.abs((dx * ux + dz * uz) / n) > 0.8) continue;  // é a própria avenida
+          if (Math.abs((dx * ux + dz * uz) / n) > 0.97) continue;  // é a própria avenida
           const chave = `${Math.round(x)},${Math.round(z)},${Math.round(dx / n * 10)},${Math.round(dz / n * 10)}`;
           if (feitos.has(chave)) continue;
           feitos.add(chave);
-          cena3d.add(V.acessoViaduto(x, z, dx / n, dz / n, h, rua.l, VIA.larg, VIA.rampa / VIA.alto));
+          // rua chegando em diagonal: a beira do tabuleiro fica mais longe ao longo dela
+          const seno = Math.max(0.35, Math.abs((-dx * uz + dz * ux) / n));
+          cena3d.add(V.acessoViaduto(x, z, dx / n, dz / n, h, rua.l, (VIA.larg / 2) / seno, VIA.rampa / VIA.alto));
         }
       });
     }
@@ -275,7 +307,11 @@ function montar(dados) {
         if (dA !== dB) portoes.push([(r.p[i - 1][0] + r.p[i][0]) / 2, (r.p[i - 1][1] + r.p[i][1]) / 2]);
       }
     }
-    cena3d.add(V.grade(cerca, portoes));
+    const perto = (x, z) => sobViaduto([x, z]) || (VC && (() => {
+      const vx = VC.x, vz = VC.z, ux = VC.ux, uz = VC.uz;
+      return Math.abs((x - vx) * ux + (z - vz) * uz) < VIA.vao / 2 + 1 && Math.abs(-(x - vx) * uz + (z - vz) * ux) < VIA.larg / 2 + 10;
+    })());
+    cena3d.add(V.grade(cerca, [...portoes, ...(dados.portoes_evaldo || [])], { pular: perto }));
   }
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) {
