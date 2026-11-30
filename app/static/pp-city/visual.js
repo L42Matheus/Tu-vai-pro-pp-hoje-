@@ -455,7 +455,7 @@ export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, la
   // tabuleiro sobre o vão
   const tab = new THREE.Mesh(new THREE.BoxGeometry(vao, 1.2, larg), concreto);
   tab.position.y = alto - 0.6; tab.castShadow = true; tab.receiveShadow = true;
-  const pista = new THREE.Mesh(new THREE.BoxGeometry(vao, 0.05, larg - 3.2), asfalto);
+  const pista = new THREE.Mesh(new THREE.BoxGeometry(vao, 0.05, larg - 0.5), asfalto);
   pista.position.y = alto + 0.03;
   g.add(tab, pista);
   // rampas subindo e descendo nas duas pontas
@@ -464,7 +464,7 @@ export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, la
     const r = new THREE.Group();
     const corpo = new THREE.Mesh(new THREE.BoxGeometry(compr, 1.2, larg), concreto);
     corpo.position.y = -0.6; corpo.castShadow = true;
-    const p = new THREE.Mesh(new THREE.BoxGeometry(compr, 0.05, larg - 3.2), asfalto);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(compr, 0.05, larg - 0.5), asfalto);
     p.position.y = 0.03;
     r.add(corpo, p);
     // tracejado no meio da pista
