@@ -251,6 +251,9 @@ for f in sorted(glob.glob("14_*.pbf")):
         if not geo.is_empty:
             _nomes_ruas.setdefault(nome, []).append(geo)
 cena["nomes_ruas"] = [{"n": nome, "p": linhas(unary_union(geos))} for nome, geos in _nomes_ruas.items()]
+# Túnel de pedestres por baixo da avenida, entre o Parque do Povo e o Evaldo Cruz (marcado com etiqueta)
+_tun = [metros(-7.222430, -35.888561), metros(-7.222213, -35.888272)]
+cena["tunel"] = {"x": round(sum(p[0] for p in _tun) / 2, 1), "z": round(sum(p[1] for p in _tun) / 2, 1)}
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")

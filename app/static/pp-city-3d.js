@@ -161,7 +161,7 @@ function piramide(x, z) {
   return g;
 }
 
-function rotulo(texto, x, z, alto = false, altura = null) {
+function rotulo(texto, x, z, alto = false, altura = null, escala = 1) {
   const c = document.createElement('canvas');
   const ctx = c.getContext('2d');
   const fonte = '600 44px "DM Sans", system-ui, sans-serif';
@@ -178,7 +178,7 @@ function rotulo(texto, x, z, alto = false, altura = null) {
   tex.colorSpace = THREE.SRGBColorSpace;
   // tamanho fixo na tela (não cresce de perto nem some de longe)
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
-  const altura_tela = alto ? 0.026 : 0.021;
+  const altura_tela = (alto ? 0.026 : 0.021) * escala;
   s.scale.set(altura_tela * w / 72, altura_tela, 1);
   s.position.set(x, altura ?? (alto ? 34 : 22), z);
   s.renderOrder = 10;
@@ -373,6 +373,7 @@ function montar(dados) {
     clicaveis.push(p3d);
     rebaixo.add(p3d);
   }
+  if (dados.tunel) cena3d.add(rotulo('↓ Túnel por baixo', dados.tunel.x, dados.tunel.z, true, 7, 1.6));
   rebaixo.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
   rebaixo.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
