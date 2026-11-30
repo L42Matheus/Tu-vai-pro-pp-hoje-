@@ -19,7 +19,8 @@
 <section class="pp-city" data-pontos="{{ url_for('city.pontos') }}"
          data-criar="{{ url_for('city.criar_ponto') if admin else url_for('city.criar_marcacao') }}"
          data-base="{{ url_for('city.mapa') }}/pontos"
-         data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-admin="{{ 'sim' if admin else 'nao' }}"
+         data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-agora="{{ url_for('city.agora_json') }}"
+         data-turma="{{ url_for('turmas.turma', gid=0) }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
          data-motivos='{{ motivos | tojson }}'
          data-tipos='{{ tipos | tojson }}'>
@@ -31,6 +32,11 @@
       <button type="button" data-acao="centro" aria-label="Voltar pro Parque do Povo" title="Voltar pro Parque do Povo">🎯</button>
     </div>
     <p class="pp-city-dica-gesto">☝️ Arrasta pra andar · ✌️ dois dedos giram e dão zoom</p>
+    <button type="button" class="pp-city-hoje" hidden aria-label="Ver a programação da noite"></button>
+    <section class="pp-city-painel" hidden aria-live="polite">
+      <header><b class="pp-city-painel-titulo"></b><button type="button" class="pp-city-painel-fechar" aria-label="Fechar">✕</button></header>
+      <div class="pp-city-painel-corpo"></div>
+    </section>
   </div>
   <p class="pp-city-aviso" hidden>Não deu pra abrir a maquete. Teu navegador precisa de WebGL; tenta atualizar a página.</p>
   <p class="pp-city-credito">Formas do mapa: © colaboradores do OpenStreetMap</p>

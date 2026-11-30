@@ -100,3 +100,28 @@ def test_limite_de_marcacoes_e_validacao(app):
         assert ze.post("/pp-city/marcacoes", json={**MARCA, "nome": f"Ponto {i}", "tipo": "banheiro"}, headers=h).status_code == 201
     r = ze.post("/pp-city/marcacoes", json=MARCA, headers=h)
     assert r.status_code == 400 and "até 5 pontos" in r.json["erro"]
+
+
+def test_noite_sabe_o_que_passou_o_que_ta_rolando_e_o_proximo():
+    from datetime import datetime
+    from app.city import FUSO_CG, noite
+    # sexta, 21h30: quadrilha passou, trio pé de serra agora, show principal às 23h
+    n = noite(datetime(2027, 6, 18, 21, 30, tzinfo=FUSO_CG))
+    assert n["dia"] == "Sexta" and n["hoje"]
+    assert [s["estado"] for s in n["shows"]] == ["passou", "agora", "proximo"]
+    assert n["agora"]["nome"] == "Trio pé de serra" and n["proximo"]["falta_min"] == 90
+    # sábado 1h da manhã ainda é a noite de sexta (a noite vira às 6h)
+    assert noite(datetime(2027, 6, 19, 1, 0, tzinfo=FUSO_CG))["dia"] == "Sexta"
+    # domingo 0h30 ainda é a noite de sábado: "Forró até amanhecer" (00h) tá rolando
+    sab = noite(datetime(2027, 6, 20, 0, 30, tzinfo=FUSO_CG))
+    assert sab["dia"] == "Sábado" and sab["agora"]["nome"] == "Forró até amanhecer"
+    # terça: sem show, mostra a próxima noite com programação
+    ter = noite(datetime(2027, 6, 22, 20, 0, tzinfo=FUSO_CG))
+    assert ter["dia"] == "Sexta" and not ter["hoje"] and ter["agora"] is None
+
+
+def test_agora_json(app):
+    visita = app.test_client()
+    r = visita.get("/pp-city/agora.json").json
+    assert {"dia", "shows", "evento", "barracas", "pontos", "turmas"} <= set(r)
+    assert r["turmas"] == [] and r["barracas"] == 0

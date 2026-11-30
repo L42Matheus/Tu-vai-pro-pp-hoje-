@@ -194,3 +194,72 @@ def para_moderacao() -> dict:
     def lista(onde):
         return [{**dict(r), "motivos": motivos.get(r["id"], [])} for r in db.execute(sql.format(onde))]
     return {"novas": lista("p.oculto = 0 AND p.revisado = 0"), "ocultas": lista("p.oculto = 1")}
+
+
+# ------------------------------------------------------------------ camada "ao vivo" da maquete
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+from . import data, enquetes  # noqa: E402
+
+FUSO_CG = timezone(timedelta(hours=-3))
+DIAS_DA_SEMANA = {4: "Sexta", 5: "Sábado", 6: "Domingo", 0: "Segunda", 1: "Terça", 2: "Quarta", 3: "Quinta"}
+VIRADA_DA_NOITE = 6  # até 6h da manhã ainda conta como a noite anterior
+
+
+def _inicio(base: datetime, hora: str) -> datetime:
+    h = int(hora.rstrip("h").split("h")[0])
+    dia = base + timedelta(days=1) if h < 12 else base  # "00h" é a madrugada seguinte
+    return dia.replace(hour=h, minute=0, second=0, microsecond=0)
+
+
+def noite(agora: datetime) -> dict:
+    """Programação da noite atual (ou da próxima com show), com o que passou, o que tá rolando e o próximo."""
+    noite_de = (agora - timedelta(hours=VIRADA_DA_NOITE)).replace(hour=12, minute=0, second=0, microsecond=0)
+    por_dia = {d["dia"]: d["atracoes"] for d in data.PROGRAMACAO}
+    for extra in range(8):
+        base = noite_de + timedelta(days=extra)
+        dia = DIAS_DA_SEMANA[base.weekday()]
+        if dia in por_dia:
+            break
+    else:
+        return {"dia": None, "hoje": False, "shows": [], "agora": None, "proximo": None}
+    atracoes = sorted(por_dia[dia], key=lambda a: _inicio(base, a[0]))
+    inicios = [_inicio(base, a[0]) for a in atracoes]
+    shows, atual, proximo = [], None, None
+    for i, (hora, nome, local) in enumerate(atracoes):
+        comeca = inicios[i]
+        termina = inicios[i + 1] if i + 1 < len(inicios) else comeca + timedelta(hours=3)
+        estado = "passou" if agora >= termina else "agora" if agora >= comeca else "depois"
+        show = {"hora": hora, "nome": nome, "local": local, "estado": estado}
+        if estado == "agora":
+            atual = show
+        elif estado == "depois" and proximo is None:
+            proximo = {**show, "falta_min": int((comeca - agora).total_seconds() // 60)}
+            show["estado"] = "proximo"
+        shows.append(show)
+    return {"dia": dia, "hoje": extra == 0, "shows": shows, "agora": atual, "proximo": proximo}
+
+
+@bp.get("/pp-city/agora.json")
+def agora_json():
+    """Números da maquete, atualizados enquanto a pessoa está com o mapa aberto."""
+    db = get_db()
+    resposta = noite(datetime.now(FUSO_CG))
+    evento = enquetes.ativa()
+    resposta["evento"] = None
+    if evento is not None:
+        resposta["evento"] = {"atracao": evento["atracao"], "detalhes": evento["detalhes"],
+                              "vao": len(enquetes.participantes(evento)) if evento["tipo"] == "presenca" else None}
+    contagem = {r["tipo"]: r["n"] for r in db.execute(
+        "SELECT tipo, COUNT(*) AS n FROM city_pontos WHERE oculto = 0 GROUP BY tipo")}
+    resposta["barracas"] = contagem.get("barraca", 0)
+    resposta["pontos"] = sum(contagem.values())
+    resposta["turmas"] = []
+    if esta_logado():
+        resposta["turmas"] = [dict(r) for r in db.execute(
+            """SELECT gr.id, gr.nome, gr.quando, gr.onde,
+                      (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id AND x.confirmou = 1) AS confirmados,
+                      (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id) AS membros
+               FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
+               WHERE m.user_id = ? ORDER BY gr.id DESC LIMIT 3""", (g.uid,))]
+    return jsonify(resposta), 200, {"Cache-Control": "no-store"}

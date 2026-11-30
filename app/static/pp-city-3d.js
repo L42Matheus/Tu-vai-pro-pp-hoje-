@@ -18,6 +18,7 @@ const CORES = {
 };
 
 let cena3d, camera, renderer, controles, conv, inicial;
+const clicaveis = [];
 const marcadores = new Map();
 const escondidos = new Set();
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -145,7 +146,12 @@ function montar(dados) {
     colunas: 8, linhas: 8, chance: 0.5, metrosX: 28, metrosY: 26, forma }));
   cena3d.add(arvores(dados.verdes));
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
-  if (pir) cena3d.add(piramide(pir.x, pir.z));
+  if (pir) {
+    const p3d = piramide(pir.x, pir.z);
+    p3d.userData = { painel: 'noite' };
+    clicaveis.push(p3d);
+    cena3d.add(p3d);
+  }
   cena3d.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
   cena3d.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
@@ -240,6 +246,11 @@ function balao(m) {
   tipo.textContent = p.tipo_nome;
   div.append(titulo, tipo);
   if (p.da_galera) tipo.textContent += ' • marcado pela galera';
+  if (p.tipo === 'palco') {
+    const prog = Object.assign(document.createElement('button'), { type: 'button', className: 'botao mini', textContent: 'Ver a programação' });
+    prog.addEventListener('click', () => { fecharBalao(); abrirPainel('palco', p.nome); });
+    div.append(prog);
+  }
   if (p.descricao) { const d = document.createElement('p'); d.textContent = p.descricao; div.append(d); }
   if (p.whatsapp) {
     const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
@@ -253,7 +264,11 @@ function balao(m) {
     apagar.addEventListener('click', async () => {
       if (!confirm(`Apagar "${p.nome}" do mapa?`)) return;
       const r = await fetch(`${area.dataset.base}/${p.id}/apagar`, { method: 'POST', headers: { 'X-CSRF': area.dataset.csrf } });
-      if (r.ok) { m.el.remove(); if (m.objeto) cena3d.remove(m.objeto); marcadores.delete(p.id); fecharBalao(); montarLegenda(); }
+      if (r.ok) {
+        m.el.remove();
+        if (m.objeto) { cena3d.remove(m.objeto); clicaveis.splice(clicaveis.indexOf(m.objeto), 1); }
+        marcadores.delete(p.id); fecharBalao(); montarLegenda();
+      }
     });
     div.append(apagar);
   } else if (logado && p.da_galera) {
@@ -291,7 +306,12 @@ function adicionar(p) {
   emoji.textContent = p.emoji;
   el.append(emoji);
   const m = { p, x, z, el };
-  if (p.tipo === 'palco' && cena3d) { m.objeto = V.palco(x, z); cena3d.add(m.objeto); }
+  if (p.tipo === 'palco' && cena3d) {
+    m.objeto = V.palco(x, z);
+    m.objeto.userData = { painel: 'palco', nome: p.nome };
+    clicaveis.push(m.objeto);
+    cena3d.add(m.objeto);
+  }
   el.addEventListener('click', (ev) => { ev.stopPropagation(); aberto?.el === el ? fecharBalao() : balao(m); });
   camadaPinos.append(el);
   marcadores.set(p.id, m);
@@ -443,3 +463,100 @@ caixa.querySelector('.pp-city-botoes').addEventListener('click', (ev) => {
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && caixa.classList.contains('tela-cheia')) telaCheia(false); });
 // marcar ponto precisa do formulário embaixo do mapa: sai da tela cheia
 area.querySelector('.pp-city-marcar')?.addEventListener('click', () => telaCheia(false));
+
+// ---------- camada "ao vivo": cartão Hoje no PP, painel da noite e objetos que respondem ao toque
+const cartaoHoje = caixa.querySelector('.pp-city-hoje');
+const painel = caixa.querySelector('.pp-city-painel');
+let vivo = null, painelAberto = null;
+
+const el = (tag, props = {}, ...filhos) => { const e = Object.assign(document.createElement(tag), props); e.append(...filhos); return e; };
+const sem_acento = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function falta(min) {
+  if (min < 60) return `em ${min} min`;
+  const h = Math.floor(min / 60), m = min % 60;
+  return h >= 24 ? `em ${Math.round(h / 24)} dia${h >= 48 ? 's' : ''}` : `em ${h}h${m ? String(m).padStart(2, '0') : ''}`;
+}
+
+function desenharHoje() {
+  if (!vivo) return;
+  const linha1 = vivo.agora ? ['🎶 Agora', vivo.agora.nome] : vivo.proximo ? [`⏱ ${vivo.hoje ? 'Próximo' : vivo.dia}`, `${vivo.proximo.nome} · ${vivo.proximo.hora}`] : ['🌙 Hoje', 'A noite acabou'];
+  const chips = [];
+  if (vivo.agora && vivo.proximo) chips.push(`depois: ${vivo.proximo.hora}`);
+  else if (vivo.proximo) chips.push(falta(vivo.proximo.falta_min));
+  if (vivo.evento?.vao != null) chips.push(`🙋 ${vivo.evento.vao} vão`);
+  if (vivo.barracas) chips.push(`🛖 ${vivo.barracas}`);
+  cartaoHoje.replaceChildren(
+    el('small', { textContent: linha1[0] }),
+    el('b', { textContent: linha1[1] }),
+    el('span', { className: 'pp-city-hoje-chips' }, ...chips.map(c => el('i', { textContent: c }))),
+  );
+  cartaoHoje.hidden = false;
+  if (painelAberto) abrirPainel(painelAberto.tipo, painelAberto.nome);
+}
+
+function linhaDoTempo(shows) {
+  return el('ol', { className: 'pp-city-linha' }, ...shows.map((s) => el('li', { className: `estado-${s.estado}` },
+    el('span', { className: 'ponto', 'aria-hidden': true }),
+    el('div', {},
+      el('b', { textContent: `${s.hora} · ${s.nome}` }),
+      el('small', { textContent: s.local + (s.estado === 'agora' ? ' · tá rolando' : s.estado === 'proximo' && vivo.proximo ? ` · ${falta(vivo.proximo.falta_min)}` : s.estado === 'passou' ? ' · já foi' : '') }),
+    ))));
+}
+
+function abrirPainel(tipo, nome = '') {
+  if (!vivo) return;
+  painelAberto = { tipo, nome };
+  const titulo = painel.querySelector('.pp-city-painel-titulo');
+  const corpo = painel.querySelector('.pp-city-painel-corpo');
+  corpo.replaceChildren();
+  if (tipo === 'palco') {
+    titulo.textContent = `🎤 ${nome}`;
+    const chave = sem_acento(nome).replace(/^palco\s*/, '');
+    const doPalco = vivo.shows.filter(s => { const l = sem_acento(s.local); return l.includes(chave) || chave.includes(l.replace(/^palco\s*(das?\s*)?/, '')); });
+    if (doPalco.length) corpo.append(linhaDoTempo(doPalco));
+    else corpo.append(el('p', { className: 'muted', textContent: 'Esse palco ainda não tem show na programação. Olha a noite toda:' }), linhaDoTempo(vivo.shows));
+  } else {
+    titulo.textContent = vivo.hoje ? `🌙 Noite de ${vivo.dia} no PP` : `📅 Próxima noite: ${vivo.dia}`;
+    if (vivo.evento) {
+      corpo.append(el('div', { className: 'pp-city-evento' },
+        el('b', { textContent: vivo.evento.atracao }),
+        el('small', { textContent: [vivo.evento.detalhes, vivo.evento.vao != null ? `${vivo.evento.vao} pessoa${vivo.evento.vao === 1 ? '' : 's'} disseram que vão` : ''].filter(Boolean).join(' · ') })));
+    }
+    corpo.append(linhaDoTempo(vivo.shows));
+    for (const t of vivo.turmas) {
+      corpo.append(el('a', { className: 'pp-city-turma', href: area.dataset.turma.replace(/0$/, t.id) },
+        el('b', { textContent: `👋 ${t.nome}` }),
+        el('small', { textContent: [t.quando, t.onde, `${t.confirmados}/${t.membros} confirmados`].filter(Boolean).join(' · ') })));
+    }
+  }
+  painel.hidden = false;
+  caixa.querySelector('.pp-city-dica-gesto')?.classList.add('sumir');
+}
+
+painel.querySelector('.pp-city-painel-fechar').addEventListener('click', () => { painel.hidden = true; painelAberto = null; });
+cartaoHoje.addEventListener('click', () => (painelAberto?.tipo === 'noite' && !painel.hidden) ? (painel.hidden = true, painelAberto = null) : abrirPainel('noite'));
+
+async function atualizarVivo() {
+  if (document.hidden) return;
+  try { vivo = await (await fetch(area.dataset.agora)).json(); desenharHoje(); } catch { /* tenta de novo no próximo minuto */ }
+}
+atualizarVivo();
+setInterval(atualizarVivo, 60000);
+document.addEventListener('visibilitychange', atualizarVivo);
+
+// tocar num objeto 3D (Pirâmide, palco) abre o painel dele
+let toque = null;
+caixa.addEventListener('pointerdown', (ev) => { toque = [ev.clientX, ev.clientY]; });
+caixa.addEventListener('pointerup', (ev) => {
+  if (!toque || !renderer || ev.target !== renderer.domElement) return;
+  if (Math.hypot(ev.clientX - toque[0], ev.clientY - toque[1]) > 6) return;
+  if (area.querySelector('.pp-city-marcar')?.getAttribute('aria-pressed') === 'true') return;
+  const r = renderer.domElement.getBoundingClientRect();
+  const raio = new THREE.Raycaster();
+  raio.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), camera);
+  for (const hit of raio.intersectObjects(clicaveis, true)) {
+    let o = hit.object;
+    while (o && !o.userData.painel) o = o.parent;
+    if (o) { abrirPainel(o.userData.painel, o.userData.nome); return; }
+  }
+});
