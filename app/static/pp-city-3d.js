@@ -67,31 +67,93 @@ function arvores(verdes) {
   return V.arvores(pontos);
 }
 
+// A Pirâmide do Parque do Povo: telhado de metal em pirâmide, baixo e largo, aberto por baixo (salão de dança),
+// com as escadas salmão subindo pelas quinas, arquibancada azul ao lado e torres de refletor.
 function piramide(x, z) {
   const g = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.ConeGeometry(22, 34, 4), new THREE.MeshLambertMaterial({ color: CORES.piramide, flatShading: true, emissive: 0x6b3a00, emissiveIntensity: 0.6 }));
-  corpo.rotation.y = Math.PI / 4;
-  corpo.position.set(x, 17, z);
-  corpo.castShadow = true;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(36, 1.4, 36), new THREE.MeshLambertMaterial({ color: 0xe8461e }));
-  base.position.set(x, 0.6, z);
-  g.add(base, corpo);
-  // bandeirinhas saindo do topo
+  const S = 46, EAVE = 4.5, ALTO = 17;            // lado, altura da beirada, altura do topo
+  const meia = S / 2;
+  const salmao = new THREE.MeshLambertMaterial({ color: 0xd9776a });
+  const creme = new THREE.MeshLambertMaterial({ color: 0xe9d9b8 });
+  // piso do salão
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(S - 4, 0.3, S - 4), new THREE.MeshLambertMaterial({ color: 0x4a4458 }));
+  piso.position.y = 0.15; piso.receiveShadow = true; g.add(piso);
+  // telhado de metal ondulado
+  const ondas = document.createElement('canvas'); ondas.width = 64; ondas.height = 8;
+  const ctx = ondas.getContext('2d');
+  for (let i = 0; i < 64; i++) { const v = 210 + Math.round(Math.sin(i / 64 * Math.PI * 16) * 30); ctx.fillStyle = `rgb(${v},${v},${v + 6})`; ctx.fillRect(i, 0, 1, 8); }
+  const texOndas = new THREE.CanvasTexture(ondas); texOndas.wrapS = texOndas.wrapT = THREE.RepeatWrapping; texOndas.repeat.set(3, 1);
+  const telhado = new THREE.Mesh(new THREE.ConeGeometry(meia * Math.SQRT2, ALTO - EAVE, 4, 1, true),
+    new THREE.MeshLambertMaterial({ map: texOndas, color: 0xf2f2f6, side: THREE.DoubleSide, flatShading: true,
+                                    emissive: 0x3a2a10, emissiveIntensity: 0.5 }));
+  telhado.rotation.y = Math.PI / 4;
+  telhado.position.y = EAVE + (ALTO - EAVE) / 2;
+  telhado.castShadow = true; telhado.receiveShadow = true;
+  g.add(telhado);
+  // treliça da beirada e pilares
+  const ferro = new THREE.MeshLambertMaterial({ color: 0x6f6a7e });
+  for (const [dx, dz, w, d] of [[0, meia, S, 0.6], [0, -meia, S, 0.6], [meia, 0, 0.6, S], [-meia, 0, 0.6, S]]) {
+    const viga = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), ferro); viga.position.set(dx, EAVE - 0.3, dz); g.add(viga);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const pilar = new THREE.Mesh(new THREE.BoxGeometry(1.6, EAVE, 1.6), creme);
+    pilar.position.set(sx * (meia - 1), EAVE / 2, sz * (meia - 1)); pilar.castShadow = true; g.add(pilar);
+  }
+  // escadas salmão subindo pelas quinas até o topo (as duas da frente, como na foto)
+  for (const [sx, sz] of [[-1, 1], [1, 1]]) {
+    const ini = new THREE.Vector3(sx * (meia + 11), 0, sz * (meia + 11));
+    const fim = new THREE.Vector3(0, ALTO + 0.4, 0);
+    const dir = fim.clone().sub(ini), L = dir.length();
+    const viga = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, L), salmao);
+    viga.position.copy(ini.clone().add(fim).multiplyScalar(0.5));
+    viga.lookAt(fim);
+    viga.castShadow = true;
+    g.add(viga);
+    const ang = Math.atan2(dir.x, dir.z), n = Math.floor(L / 1.1);
+    const degrau = new THREE.BoxGeometry(2.4, 0.25, 0.7);
+    for (let i = 1; i < n; i++) {
+      const p = ini.clone().add(dir.clone().multiplyScalar(i / n));
+      const d = new THREE.Mesh(degrau, creme);
+      d.position.set(p.x, p.y + 0.7, p.z);
+      d.rotation.y = ang;
+      g.add(d);
+    }
+    // parede baixa salmão onde a escada encosta no chão
+    const muro = new THREE.Mesh(new THREE.BoxGeometry(2.8, 3, 9), salmao);
+    muro.position.copy(ini.clone().add(dir.clone().setLength(5))).setY(1.5);
+    muro.rotation.y = ang;
+    g.add(muro);
+  }
+  // arquibancada azul no lado leste
+  const azul = new THREE.MeshLambertMaterial({ color: 0x3a64c8 });
+  for (let i = 0; i < 6; i++) {
+    const degrau = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8 * (i + 1), 26), i % 2 ? azul : new THREE.MeshLambertMaterial({ color: 0xf0c94a }));
+    degrau.position.set(meia + 4 + i * 2, 0.4 * (i + 1), 0);
+    degrau.castShadow = true;
+    g.add(degrau);
+  }
+  // torres de refletor
+  for (const [tx, tz] of [[-meia - 8, -meia - 6], [meia + 18, -meia + 2]]) {
+    const torre = new THREE.Mesh(new THREE.BoxGeometry(1, 26, 1), ferro); torre.position.set(tx, 13, tz); g.add(torre);
+    const refletor = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 0.8),
+      new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0xfff1c0, emissiveIntensity: 1 }));
+    refletor.position.set(tx, 26, tz); g.add(refletor);
+  }
+  // bandeirinhas descendo do topo
   const cores = [0xffc73a, 0xe63970, 0x1fa67a, 0x3b82f6, 0xff6b1a];
   for (let k = 0; k < 4; k++) {
-    const ang = k * Math.PI / 2 + Math.PI / 4;
-    const fim = new THREE.Vector3(x + Math.cos(ang) * 46, 2, z + Math.sin(ang) * 46);
-    const ini = new THREE.Vector3(x, 33, z);
-    for (let i = 1; i < 10; i++) {
-      const t = i / 10;
-      const p = ini.clone().lerp(fim, t);
-      p.y -= Math.sin(t * Math.PI) * 3;
+    const ang = k * Math.PI / 2;
+    const fim = new THREE.Vector3(Math.cos(ang) * 50, 3, Math.sin(ang) * 50);
+    const ini = new THREE.Vector3(0, ALTO, 0);
+    for (let i = 1; i < 14; i++) {
+      const t = i / 14, p = ini.clone().lerp(fim, t);
+      p.y -= Math.sin(t * Math.PI) * 2.5;
       const b = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 3), new THREE.MeshBasicMaterial({ color: cores[(i + k) % 5] }));
-      b.position.copy(p);
-      b.rotation.x = Math.PI;
+      b.position.copy(p); b.rotation.x = Math.PI;
       g.add(b);
     }
   }
+  g.position.set(x, 0, z);
   return g;
 }
 
@@ -156,7 +218,7 @@ function montar(dados) {
   cena3d.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
   const nomes = {
-    'Pirâmide do Parque do Povo': ['Pirâmide', 58], 'Parque do Povo': ['Parque do Povo', 26],
+    'Pirâmide do Parque do Povo': ['Pirâmide', 32], 'Parque do Povo': ['Parque do Povo', 26],
     'Parque Evaldo Cruz': ['Parque Evaldo Cruz', 30], 'Quadrilhódromo': ['Quadrilhódromo', 48],
     'Teatro Municipal Severino Cabral': ['Teatro Severino Cabral', 30],
   };
