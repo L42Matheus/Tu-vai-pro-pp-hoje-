@@ -1466,7 +1466,13 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 
 /* PP City */
 .pp-city { display: grid; gap: .75rem; }
-.pp-city-mapa { height: min(68vh, 34rem); border-radius: var(--raio); overflow: hidden; background: #2a2147; box-shadow: var(--sombra-forte); }
+.pp-city-mapa { position: relative; height: min(68vh, 34rem); border-radius: var(--raio); overflow: hidden; background: #2a2147; box-shadow: var(--sombra-forte); touch-action: none; }
+.pp-city-mapa canvas { display: block; width: 100%; height: 100%; }
+.pp-city-pinos { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pp-city-pinos > * { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
+.pp-city-balao { margin-top: -52px; background: #fff; border-radius: 12px; padding: .55rem .7rem; box-shadow: var(--sombra-forte); translate: 0 -100%; }
+.pp-city-pino.previa { background: #fff; color: var(--brasa); font-weight: 800; }
+.pp-city-credito { margin: -.4rem 0 0; font-size: .7rem; color: var(--tinta-2); text-align: right; }
 .pp-city-aviso { margin: 0; padding: .6rem .8rem; border-radius: 12px; background: #fff3d6; color: #6b4600; font-size: .85rem; }
 .pp-city-aviso[hidden] { display: none; }
 .pp-city-legenda { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }

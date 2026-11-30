@@ -1,7 +1,8 @@
-"""PP City: mapa real de Campina Grande (OpenStreetMap) com cara de jogo e os pontos do PP por cima.
+"""PP City: maquete 3D do Parque do Povo e arredores, com os pontos do PP por cima.
 
-A base (ruas, parques, prédios em 3D) vem pronta do OpenFreeMap; ninguém precisa desenhar o parque.
-Os pontos do PP (palcos, banheiros, entradas...) são marcados pela moderação direto no mapa.
+As formas (ruas, quadras, parques, açude, prédios) vêm do OpenStreetMap e ficam em
+static/pp-city/cena.json (gerado uma vez por tools/gerar_cena_pp_city.py): ninguém desenha o parque à mão.
+Os pontos do PP (palcos, banheiros, entradas...) são marcados pela moderação tocando na maquete.
 """
 from __future__ import annotations
 
@@ -24,10 +25,8 @@ TIPOS = [
     ("outro", "⭐", "Outro"),
 ]
 TIPOS_POR_ID = {t[0]: {"id": t[0], "emoji": t[1], "nome": t[2]} for t in TIPOS}
-# Parque do Povo, Campina Grande (aprox.). Com pontos marcados, o mapa abre enquadrando eles.
-CENTRO = {"lat": -7.2194, "lon": -35.8838}
-# Só aceita pontos na região de Campina Grande
-LIMITES = {"lat": (-7.40, -7.05), "lon": (-36.05, -35.75)}
+# Só aceita pontos dentro da área da maquete (centro da cena.json ± ~520 m)
+LIMITES = {"lat": (-7.2280, -7.2180), "lon": (-35.8930, -35.8830)}
 
 
 def _ponto(r) -> dict:
@@ -47,7 +46,7 @@ def _admin() -> bool:
 
 @bp.get("/pp-city")
 def mapa():
-    return render_template("city.html", tipos=TIPOS, centro=CENTRO, admin=_admin())
+    return render_template("city.html", tipos=TIPOS, admin=_admin())
 
 
 @bp.get("/pp-city/pontos.json")
