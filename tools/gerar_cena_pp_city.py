@@ -187,54 +187,56 @@ for n in nomes:
 cena["lugares"] = lugares
 # Viaduto: os caminhos entre o Evaldo Cruz e o Parque do Povo passam por baixo da avenida.
 # O OSM não marca a passagem; os pontos abaixo são onde esses caminhos cruzam a avenida.
-PASSAGENS = [(-7.222430, -35.888561), (-7.222213, -35.888272)]
+PASSAGENS = []  # sem viaduto: a avenida passa no chão (deixe vazio)
 ANG_AVENIDA = -36  # graus, direção da avenida nesse trecho (no plano x/z da cena)
 cena["passagens"] = [{"x": round(metros(lat, lon)[0], 1), "z": round(metros(lat, lon)[1], 1), "ang": ANG_AVENIDA}
                      for lat, lon in PASSAGENS]
 cena["nomes"] = [n for n in nomes if n["classe"] in ("park", "attraction", "theatre", "museum", "place_of_worship", "garden")
                  or n["nome"] == "Quadrilhódromo"]
-# A ilha de grama entre a rua do Evaldo e a avenida fica, mas menor: some só o pedaço
-# encostado no viaduto (até ~11 m do eixo da avenida), pra rua emendar direto nele.
-from shapely.geometry import LineString as _LS
-_ang = math.radians(cena["passagens"][0]["ang"])
-_cx = sum(p["x"] for p in cena["passagens"]) / len(cena["passagens"])
-_cz = sum(p["z"] for p in cena["passagens"]) / len(cena["passagens"])
-_eixo = _LS([(_cx - 40 * math.cos(_ang), _cz - 40 * math.sin(_ang)), (_cx + 40 * math.cos(_ang), _cz + 40 * math.sin(_ang))])
-_corte = _eixo.buffer(11, cap_style=2)
-_novos = []
-for v in cena["verdes"]:
-    P = Polygon(v[0], v[1:])
-    if P.area < 300 and P.intersects(_corte):
-        P = P.difference(_corte)
-        _novos += aneis(P) if not P.is_empty else []
-    else:
-        _novos.append(v)
-cena["verdes"] = _novos
-cena["asfalto_extra"] = []
-# O vão do viaduto liga os dois parques: o Evaldo Cruz vai até a beirada do viaduto (menos onde passa a
-# rua lateral, que sobe pra avenida) e o portão dele fica na saída do vão.
-_ev = next((n for n in cena["nomes"] if n["nome"] == "Parque Evaldo Cruz"), None)
-if _ev:
-    _ux, _uz = math.cos(_ang), math.sin(_ang)
-    def _pt(al, ac):
-        return (_cx + al * _ux - ac * _uz, _cz + al * _uz + ac * _ux)
-    _lado = -1 if (-(_ev["x"] - _cx) * _uz + (_ev["z"] - _cz) * _ux) < 0 else 1
-    _D = 15  # o viaduto fica 15 m adiante do meio das passagens, entre os dois cruzamentos (igual ao app)
-    _faixa = Polygon([_pt(_D - 8, _lado * 7.5), _pt(_D + 8, _lado * 7.5), _pt(_D + 8, _lado * 16), _pt(_D - 8, _lado * 16)])
-    _vias = unary_union([LineString(r["p"]).buffer(r["l"] / 2 + 1.6) for r in cena["ruas"]
-                         if r["c"] not in ("path", "track") and len(r["p"]) > 1])
+# Ajustes do viaduto (ilhas de grama e Evaldo até o vão): só se houver PASSAGENS
+if cena["passagens"]:
+    # A ilha de grama entre a rua do Evaldo e a avenida fica, mas menor: some só o pedaço
+    # encostado no viaduto (até ~11 m do eixo da avenida), pra rua emendar direto nele.
+    from shapely.geometry import LineString as _LS
+    _ang = math.radians(cena["passagens"][0]["ang"])
+    _cx = sum(p["x"] for p in cena["passagens"]) / len(cena["passagens"])
+    _cz = sum(p["z"] for p in cena["passagens"]) / len(cena["passagens"])
+    _eixo = _LS([(_cx - 40 * math.cos(_ang), _cz - 40 * math.sin(_ang)), (_cx + 40 * math.cos(_ang), _cz + 40 * math.sin(_ang))])
+    _corte = _eixo.buffer(11, cap_style=2)
     _novos = []
     for v in cena["verdes"]:
         P = Polygon(v[0], v[1:])
-        if P.contains(Point(_ev["x"], _ev["z"])):
-            P = unary_union([P, _faixa.difference(_vias)]).buffer(0.3).buffer(-0.3)
-            P = max(getattr(P, "geoms", [P]), key=lambda g: g.area)
-            _novos += aneis(P)
+        if P.area < 300 and P.intersects(_corte):
+            P = P.difference(_corte)
+            _novos += aneis(P) if not P.is_empty else []
         else:
             _novos.append(v)
     cena["verdes"] = _novos
-    _px, _pz = _pt(_D, _lado * 7.5)
-    cena["portoes_evaldo"] = [[round(_px, 1), round(_pz, 1)]]
+    cena["asfalto_extra"] = []
+    # O vão do viaduto liga os dois parques: o Evaldo Cruz vai até a beirada do viaduto (menos onde passa a
+    # rua lateral, que sobe pra avenida) e o portão dele fica na saída do vão.
+    _ev = next((n for n in cena["nomes"] if n["nome"] == "Parque Evaldo Cruz"), None)
+    if _ev:
+        _ux, _uz = math.cos(_ang), math.sin(_ang)
+        def _pt(al, ac):
+            return (_cx + al * _ux - ac * _uz, _cz + al * _uz + ac * _ux)
+        _lado = -1 if (-(_ev["x"] - _cx) * _uz + (_ev["z"] - _cz) * _ux) < 0 else 1
+        _D = 15  # o viaduto fica 15 m adiante do meio das passagens, entre os dois cruzamentos (igual ao app)
+        _faixa = Polygon([_pt(_D - 8, _lado * 7.5), _pt(_D + 8, _lado * 7.5), _pt(_D + 8, _lado * 16), _pt(_D - 8, _lado * 16)])
+        _vias = unary_union([LineString(r["p"]).buffer(r["l"] / 2 + 1.6) for r in cena["ruas"]
+                             if r["c"] not in ("path", "track") and len(r["p"]) > 1])
+        _novos = []
+        for v in cena["verdes"]:
+            P = Polygon(v[0], v[1:])
+            if P.contains(Point(_ev["x"], _ev["z"])):
+                P = unary_union([P, _faixa.difference(_vias)]).buffer(0.3).buffer(-0.3)
+                P = max(getattr(P, "geoms", [P]), key=lambda g: g.area)
+                _novos += aneis(P)
+            else:
+                _novos.append(v)
+        cena["verdes"] = _novos
+        _px, _pz = _pt(_D, _lado * 7.5)
+        cena["portoes_evaldo"] = [[round(_px, 1), round(_pz, 1)]]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")
