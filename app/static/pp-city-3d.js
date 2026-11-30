@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';
+import * as V from './pp-city/visual.js';
 
 const area = document.querySelector('.pp-city');
 const caixa = document.getElementById('pp-city-mapa');
@@ -41,62 +42,6 @@ function plano(poligonos, cor, y) {
   return m;
 }
 
-function blocos(itens, corDe) {
-  const porCor = new Map();
-  for (const item of itens) {
-    const [anel, ...buracos] = item.a;
-    const g = new THREE.ExtrudeGeometry(forma(anel, buracos), { depth: item.h, bevelEnabled: false });
-    g.rotateX(-Math.PI / 2);
-    const cor = corDe(item);
-    if (!porCor.has(cor)) porCor.set(cor, []);
-    porCor.get(cor).push(g);
-  }
-  const grupo = new THREE.Group();
-  for (const [cor, geos] of porCor) {
-    const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ color: cor }));
-    m.castShadow = true;
-    m.receiveShadow = true;
-    grupo.add(m);
-  }
-  return grupo;
-}
-
-function ruas(lista) {
-  const porTipo = { rua: [], caminho: [] };
-  for (const r of lista) {
-    const meia = r.l / 2;
-    const destino = r.c === 'path' || r.c === 'track' ? porTipo.caminho : porTipo.rua;
-    for (let i = 0; i < r.p.length - 1; i++) {
-      const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1];
-      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz) || 1;
-      const nx = -dz / len * meia, nz = dx / len * meia;
-      const g = new THREE.BufferGeometry();
-      const y = destino === porTipo.caminho ? 0.14 : 0.12;
-      g.setAttribute('position', new THREE.Float32BufferAttribute([
-        x1 + nx, y, z1 + nz, x2 + nx, y, z2 + nz, x2 - nx, y, z2 - nz,
-        x1 + nx, y, z1 + nz, x2 - nx, y, z2 - nz, x1 - nx, y, z1 - nz,
-      ], 3));
-      g.computeVertexNormals();
-      destino.push(g);
-      // juntinha redonda pra não abrir buraco nas curvas
-      const j = new THREE.CircleGeometry(meia, 8);
-      j.rotateX(-Math.PI / 2);
-      j.translate(x2, y, z2);
-      const junta = j.toNonIndexed();
-      junta.deleteAttribute('uv');
-      destino.push(junta);
-    }
-  }
-  const grupo = new THREE.Group();
-  for (const [tipo, geos] of Object.entries(porTipo)) {
-    if (!geos.length) continue;
-    const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ color: tipo === 'rua' ? CORES.rua : CORES.caminho, side: THREE.DoubleSide }));
-    m.receiveShadow = true;
-    grupo.add(m);
-  }
-  return grupo;
-}
-
 function dentro([x, z], anel) {
   let d = false;
   for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
@@ -118,23 +63,12 @@ function arvores(verdes) {
       if (sorte() < 0.55 && dentro(p, anel)) pontos.push(p);
     }
   }
-  const tronco = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.7, 4, 6), new THREE.MeshLambertMaterial({ color: CORES.tronco }), pontos.length);
-  const copa = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.6, 0), new THREE.MeshLambertMaterial({ color: CORES.copa, flatShading: true }), pontos.length);
-  const m = new THREE.Matrix4();
-  pontos.forEach(([x, z], i) => {
-    const s = 0.8 + ((i * 37) % 10) / 20;
-    tronco.setMatrixAt(i, m.compose(new THREE.Vector3(x, 2 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
-    copa.setMatrixAt(i, m.compose(new THREE.Vector3(x, 5.5 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)));
-  });
-  copa.castShadow = true;
-  const g = new THREE.Group();
-  g.add(tronco, copa);
-  return g;
+  return V.arvores(pontos);
 }
 
 function piramide(x, z) {
   const g = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.ConeGeometry(22, 34, 4), new THREE.MeshLambertMaterial({ color: CORES.piramide, flatShading: true }));
+  const corpo = new THREE.Mesh(new THREE.ConeGeometry(22, 34, 4), new THREE.MeshLambertMaterial({ color: CORES.piramide, flatShading: true, emissive: 0x6b3a00, emissiveIntensity: 0.6 }));
   corpo.rotation.y = Math.PI / 4;
   corpo.position.set(x, 17, z);
   corpo.castShadow = true;
@@ -190,22 +124,30 @@ function montar(dados) {
     paraLatLon: (x, z) => ({ lat: dados.centro.lat - z / dados.kz, lon: dados.centro.lon + x / dados.kx }),
   };
   cena3d = new THREE.Scene();
-  cena3d.background = new THREE.Color(CORES.ceu);
-  cena3d.fog = new THREE.Fog(CORES.ceu, 700, 1500);
+  V.ceu(cena3d);
   const r = dados.raio;
   const chao = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshLambertMaterial({ color: CORES.chao }));
   chao.rotation.x = -Math.PI / 2;
   chao.receiveShadow = true;
   cena3d.add(chao);
-  [plano(dados.quadras, 0x463c74, 0.03), plano(dados.verdes, CORES.verde, 0.06), plano(dados.agua, CORES.agua, 0.09),
-   plano(dados.patios || [], CORES.patio, 0.07)]
+  const patios = dados.patios || [];
+  [plano(dados.quadras, 0x8a7a6a, 0.03), plano(dados.verdes, CORES.verde, 0.06), V.agua(dados.agua, forma, 0.09),
+   V.pisoPatio(patios, forma, 0.07)]
     .filter(Boolean).forEach(m => cena3d.add(m));
-  cena3d.add(ruas(dados.ruas));
-  cena3d.add(blocos(dados.quarteiroes, () => CORES.quarteirao));
-  cena3d.add(blocos(dados.predios, (p) => CORES.predios[Math.abs(Math.round(p.a[0][0][0] * 7 + p.a[0][0][1])) % CORES.predios.length]));
+  cena3d.add(V.ruas(dados.ruas));
+  // casas baixas: paredes claras, telhado de barro, janelas pequenas
+  cena3d.add(V.construcoes(dados.quarteiroes, {
+    cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6], telhados: [0xc0603c, 0xb0533a, 0xcf7a4a, 0xa94f36],
+    colunas: 6, linhas: 3, chance: 0.35, metrosX: 24, metrosY: 9, forma, bairro: true }));
+  // prédios: cores juninas suaves, cobertura cinza, muitas janelas acesas
+  cena3d.add(V.construcoes(dados.predios, {
+    cores: CORES.predios, telhados: [0x8a8496, 0x9a90a8, 0x7d7890],
+    colunas: 8, linhas: 8, chance: 0.5, metrosX: 28, metrosY: 26, forma }));
   cena3d.add(arvores(dados.verdes));
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) cena3d.add(piramide(pir.x, pir.z));
+  cena3d.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
+  cena3d.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
   const nomes = {
     'Pirâmide do Parque do Povo': ['Pirâmide', 58], 'Parque do Povo': ['Parque do Povo', 26],
@@ -218,15 +160,9 @@ function montar(dados) {
     const pos = n.nome === 'Parque do Povo' ? [n.x, n.z + 70] : [n.x, n.z];  // o nome do parque fica no meio do pátio
     cena3d.add(rotulo(texto, pos[0], pos[1], texto !== 'Teatro Severino Cabral', altura));
   }
-  cena3d.add(new THREE.HemisphereLight(0xfff1dc, 0x3a2f6a, 1.6));
-  const sol = new THREE.DirectionalLight(0xffe2b8, 2.2);
-  sol.position.set(-300, 420, 200);
-  sol.castShadow = true;
-  sol.shadow.mapSize.set(2048, 2048);
-  Object.assign(sol.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 10, far: 1400 });
-  cena3d.add(sol);
+  V.luzes(cena3d, r, pir);
 
-  camera = new THREE.PerspectiveCamera(45, caixa.clientWidth / caixa.clientHeight, 2, 3000);
+  camera = new THREE.PerspectiveCamera(45, caixa.clientWidth / caixa.clientHeight, 2, 5000);
   const alvo = pir ? new THREE.Vector3(pir.x - 10, 0, pir.z - 10) : new THREE.Vector3();
   inicial = { alvo: alvo.clone(), camera: new THREE.Vector3(alvo.x + 150, 300, alvo.z + 280) };
   camera.position.copy(inicial.camera);
@@ -258,7 +194,8 @@ function montar(dados) {
     camera.updateProjectionMatrix();
     renderer.setSize(caixa.clientWidth, caixa.clientHeight);
   }).observe(caixa);
-  renderer.setAnimationLoop(() => { controles.update(); renderer.render(cena3d, camera); posicionarPinos(); });
+  const relogio = new THREE.Clock();
+  renderer.setAnimationLoop(() => { controles.update(); V.animar(relogio.getElapsedTime()); renderer.render(cena3d, camera); posicionarPinos(); });
 }
 
 // ---------- pinos (HTML por cima da maquete)
@@ -316,7 +253,7 @@ function balao(m) {
     apagar.addEventListener('click', async () => {
       if (!confirm(`Apagar "${p.nome}" do mapa?`)) return;
       const r = await fetch(`${area.dataset.base}/${p.id}/apagar`, { method: 'POST', headers: { 'X-CSRF': area.dataset.csrf } });
-      if (r.ok) { m.el.remove(); marcadores.delete(p.id); fecharBalao(); montarLegenda(); }
+      if (r.ok) { m.el.remove(); if (m.objeto) cena3d.remove(m.objeto); marcadores.delete(p.id); fecharBalao(); montarLegenda(); }
     });
     div.append(apagar);
   } else if (logado && p.da_galera) {
@@ -354,6 +291,7 @@ function adicionar(p) {
   emoji.textContent = p.emoji;
   el.append(emoji);
   const m = { p, x, z, el };
+  if (p.tipo === 'palco' && cena3d) { m.objeto = V.palco(x, z); cena3d.add(m.objeto); }
   el.addEventListener('click', (ev) => { ev.stopPropagation(); aberto?.el === el ? fecharBalao() : balao(m); });
   camadaPinos.append(el);
   marcadores.set(p.id, m);
