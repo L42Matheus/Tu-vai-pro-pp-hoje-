@@ -107,15 +107,14 @@
 {# ---------------- qual é a boa? #}
 <section class="bloco">
   <h2 class="titulo-bloco">Qual é a boa?</h2>
-  <div class="grade-boa">
+  <div class="grade-boa" id="atalhos-inicio">
     <a href="{{ url_for('main.programacao') }}">
       <span class="chip-icone cor-noite">{{ icone('musica') }}</span><b>Programação</b>
       <small>{{ destaque_programacao }}</small>
     </a>
-    <a href="{{ url_for('main.correio') }}">
-      <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
-      <small>{% if correios_pendentes %}{{ correios_pendentes }} novidade{{ 's' if correios_pendentes != 1 }} pra ti{% else %}Manda uma cantada{% endif %}</small>
-      {% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}
+    <a href="{{ url_for('city.mapa') }}">
+      <span class="chip-icone cor-mato">{{ icone('pin') }}</span><b>PP City</b>
+      <small>Mapa 3D do PP</small>
     </a>
     <a href="{{ url_for('turmas.lista') }}">
       <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto</b>
@@ -126,6 +125,20 @@
       <small>Gente com teus interesses</small>
     </a>
   </div>
+  <details class="boa-mais">
+    <summary>Tem mais, visse</summary>
+    <div class="grade-boa">
+      <a href="{{ url_for('main.correio') }}">
+        <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
+        <small>{% if correios_pendentes %}{{ correios_pendentes }} novidade{{ 's' if correios_pendentes != 1 }} pra ti{% else %}Manda uma cantada{% endif %}</small>
+        {% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('market.vitrine') }}">
+        <span class="chip-icone cor-milho">{{ icone('presente') }}</span><b>PP Market</b>
+        <small>Comida, looks e mais</small>
+      </a>
+    </div>
+  </details>
 </section>
 
 {# ---------------- PP Market #}
@@ -159,4 +172,17 @@
   </div>
 </section>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const maisAtalhos = document.querySelector('.boa-mais');
+  maisAtalhos.querySelector('summary').addEventListener('click', (evento) => {
+    evento.preventDefault();
+    const atalhosExtras = maisAtalhos.querySelectorAll('.grade-boa > a');
+    document.getElementById('atalhos-inicio').append(...atalhosExtras);
+    maisAtalhos.hidden = true;
+    atalhosExtras[0].focus({ preventScroll: true });
+  });
+</script>
 {% endblock %}
