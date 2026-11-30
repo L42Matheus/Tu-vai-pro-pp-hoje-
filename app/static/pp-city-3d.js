@@ -67,31 +67,87 @@ function arvores(verdes) {
   return V.arvores(pontos);
 }
 
+// A Pirâmide do Parque do Povo: telhado de metal em pirâmide, baixo e largo, aberto por baixo (salão de dança),
+// com torres de refletor em volta.
+// Pirâmide do Parque do Povo, nas medidas do contorno do OSM: retângulo ~44 x 30 m girado ~31°,
+// com o lado comprido paralelo à rua de cima (noroeste). O chão em volta é rebaixado: da calçada
+// dessa rua desce uma escada (onde o OSM marca os degraus) até o nível do salão.
+const PIR = { comp: 44, larg: 30, giro: THREE.MathUtils.degToRad(31), fundo: 2.6, beirada: 4.5, alto: 16 };
+// área rebaixada no sistema da Pirâmide: x de -BX a BX; z da rua (NORTE) até o fundo (SUL)
+const PIR_BX = 24, PIR_NORTE = -28, PIR_SUL = 13, PIR_ESCADA_FIM = -22;
+
+function paraMundo(x, z, lx, lz) {
+  const c = Math.cos(PIR.giro), s = Math.sin(PIR.giro);
+  return [x + lx * c + lz * s, z - lx * s + lz * c];
+}
+
+function contornoBuraco(x, z) {
+  return [[-PIR_BX, PIR_NORTE], [PIR_BX, PIR_NORTE], [PIR_BX, PIR_SUL], [-PIR_BX, PIR_SUL]]
+    .map(([lx, lz]) => paraMundo(x, z, lx, lz));
+}
+
 function piramide(x, z) {
   const g = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.ConeGeometry(22, 34, 4), new THREE.MeshLambertMaterial({ color: CORES.piramide, flatShading: true, emissive: 0x6b3a00, emissiveIntensity: 0.6 }));
-  corpo.rotation.y = Math.PI / 4;
-  corpo.position.set(x, 17, z);
-  corpo.castShadow = true;
-  const base = new THREE.Mesh(new THREE.BoxGeometry(36, 1.4, 36), new THREE.MeshLambertMaterial({ color: 0xe8461e }));
-  base.position.set(x, 0.6, z);
-  g.add(base, corpo);
-  // bandeirinhas saindo do topo
-  const cores = [0xffc73a, 0xe63970, 0x1fa67a, 0x3b82f6, 0xff6b1a];
-  for (let k = 0; k < 4; k++) {
-    const ang = k * Math.PI / 2 + Math.PI / 4;
-    const fim = new THREE.Vector3(x + Math.cos(ang) * 46, 2, z + Math.sin(ang) * 46);
-    const ini = new THREE.Vector3(x, 33, z);
-    for (let i = 1; i < 10; i++) {
-      const t = i / 10;
-      const p = ini.clone().lerp(fim, t);
-      p.y -= Math.sin(t * Math.PI) * 3;
-      const b = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.8, 3), new THREE.MeshBasicMaterial({ color: cores[(i + k) % 5] }));
-      b.position.copy(p);
-      b.rotation.x = Math.PI;
-      g.add(b);
-    }
+  const LX = PIR.comp, LZ = PIR.larg, EAVE = PIR.beirada, ALTO = PIR.alto, FUNDO = PIR.fundo;
+  const BX = PIR_BX, N = PIR_NORTE, SUL = PIR_SUL, FIM = PIR_ESCADA_FIM;
+  const creme = new THREE.MeshLambertMaterial({ color: 0xe9d9b8 });
+  const concreto = new THREE.MeshLambertMaterial({ color: 0xbdb3a6 });
+  // chão rebaixado (salão e o largo na frente dele)
+  const piso = new THREE.Mesh(new THREE.BoxGeometry(BX * 2, 0.3, SUL - N), new THREE.MeshLambertMaterial({ color: 0x8f8798 }));
+  piso.position.set(0, -FUNDO - 0.15, (SUL + N) / 2); piso.receiveShadow = true; g.add(piso);
+  const salao = new THREE.Mesh(new THREE.BoxGeometry(LX - 4, 0.05, LZ - 4), new THREE.MeshLambertMaterial({ color: 0x4a4458 }));
+  salao.position.set(0, -FUNDO + 0.03, 0); salao.receiveShadow = true; g.add(salao);
+  for (const [dx, dz, w, d] of [[0, SUL, BX * 2, 0.4], [BX, (SUL + N) / 2, 0.4, SUL - N], [-BX, (SUL + N) / 2, 0.4, SUL - N]]) {
+    const parede = new THREE.Mesh(new THREE.BoxGeometry(w, FUNDO, d), concreto);
+    parede.position.set(dx, -FUNDO / 2, dz); parede.receiveShadow = true; g.add(parede);
   }
+  // escada azul com borda amarela descendo da calçada da rua, no comprimento todo
+  const azul = new THREE.MeshLambertMaterial({ color: 0x3a64c8 });
+  const amarelo = new THREE.MeshLambertMaterial({ color: 0xf0c94a });
+  const DEGRAUS = 9, PISADA = (FIM - N) / DEGRAUS, LARG = BX * 2 - 0.4;
+  for (let i = 0; i < DEGRAUS; i++) {
+    const topo = -(i + 1) * FUNDO / DEGRAUS;
+    const degrau = new THREE.Mesh(new THREE.BoxGeometry(LARG, topo + FUNDO + 0.01, PISADA), azul);
+    degrau.position.set(0, (topo - FUNDO) / 2, N + PISADA * (i + 0.5));
+    degrau.receiveShadow = true;
+    const borda = new THREE.Mesh(new THREE.BoxGeometry(LARG, 0.08, 0.2), amarelo);
+    borda.position.set(0, topo + 0.04, N + PISADA * i + 0.1);
+    g.add(degrau, borda);
+  }
+  // telhado de metal ondulado em pirâmide retangular
+  const ondas = document.createElement('canvas'); ondas.width = 64; ondas.height = 8;
+  const ctx = ondas.getContext('2d');
+  for (let i = 0; i < 64; i++) { const v = 210 + Math.round(Math.sin(i / 64 * Math.PI * 16) * 30); ctx.fillStyle = `rgb(${v},${v},${v + 6})`; ctx.fillRect(i, 0, 1, 8); }
+  const texOndas = new THREE.CanvasTexture(ondas); texOndas.wrapS = texOndas.wrapT = THREE.RepeatWrapping; texOndas.repeat.set(3, 1);
+  const lado = 10;  // cone quadrado de lado 10, esticado pras medidas reais
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(lado / Math.SQRT2, 1, 4, 1, true),
+    new THREE.MeshLambertMaterial({ map: texOndas, color: 0xf2f2f6, side: THREE.DoubleSide, flatShading: true,
+                                    emissive: 0x2a2030, emissiveIntensity: 0.35 }));
+  cone.rotation.y = Math.PI / 4;
+  cone.castShadow = true; cone.receiveShadow = true;
+  const telhado = new THREE.Group();
+  telhado.add(cone);
+  telhado.scale.set(LX / lado, ALTO - EAVE, LZ / lado);
+  telhado.position.y = EAVE + (ALTO - EAVE) / 2;
+  g.add(telhado);
+  // treliça da beirada e pilares
+  const viga = new THREE.MeshLambertMaterial({ color: 0x6f6a7e });
+  for (const [dx, dz, w, d] of [[0, LZ / 2, LX, 0.6], [0, -LZ / 2, LX, 0.6], [LX / 2, 0, 0.6, LZ], [-LX / 2, 0, 0.6, LZ]]) {
+    const v = new THREE.Mesh(new THREE.BoxGeometry(w, 0.9, d), viga); v.position.set(dx, EAVE - 0.3, dz); g.add(v);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const pilar = new THREE.Mesh(new THREE.BoxGeometry(1.6, EAVE, 1.6), creme);
+    pilar.position.set(sx * (LX / 2 - 1), EAVE / 2, sz * (LZ / 2 - 1)); pilar.castShadow = true; g.add(pilar);
+  }
+  // torres de refletor nas pontas
+  for (const [tx, tz] of [[-LX / 2 - 6, LZ / 2 + 4], [LX / 2 + 6, LZ / 2 + 4]]) {
+    const torre = new THREE.Mesh(new THREE.BoxGeometry(1, 26, 1), viga); torre.position.set(tx, 13, tz); g.add(torre);
+    const refletor = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 0.8),
+      new THREE.MeshLambertMaterial({ color: 0xfff6d8, emissive: 0xfff1c0, emissiveIntensity: 1 }));
+    refletor.position.set(tx, 26, tz); g.add(refletor);
+  }
+  g.rotation.y = PIR.giro;
+  g.position.set(x, 0, z);
   return g;
 }
 
@@ -127,21 +183,34 @@ function montar(dados) {
   cena3d = new THREE.Scene();
   V.ceu(cena3d);
   const r = dados.raio;
-  const chao = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshLambertMaterial({ color: CORES.chao }));
-  chao.rotation.x = -Math.PI / 2;
-  chao.receiveShadow = true;
+  // buraco no chão e no pátio onde fica o salão rebaixado da Pirâmide
+  const pirB = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
+  const buraco = pirB ? contornoBuraco(pirB.x, pirB.z) : null;
+  const temBuraco = (anel) => buraco && buraco.every(p => dentro(p, anel));
+  const chao = plano([[[[-r, -r], [r, -r], [r, r], [-r, r]], ...(buraco ? [buraco] : [])]], CORES.chao, 0);
   cena3d.add(chao);
-  const patios = dados.patios || [];
+  const patios = (dados.patios || []).map(([anel, ...furos]) => temBuraco(anel) ? [anel, ...furos, buraco] : [anel, ...furos]);
   [plano(dados.quadras, 0x8a7a6a, 0.03), plano(dados.verdes, CORES.verde, 0.06), V.agua(dados.agua, forma, 0.09),
    V.pisoPatio(patios, forma, 0.07)]
     .filter(Boolean).forEach(m => cena3d.add(m));
-  cena3d.add(V.ruas(dados.ruas));
+  // caminhos do OSM que caem dentro do salão rebaixado ficariam flutuando: saem
+  // (inclui a faixa da escada até a rua, onde o OSM desenha os degraus como linha)
+  const naPiramide = ([wx, wz]) => {
+    if (!pirB) return false;
+    const c = Math.cos(PIR.giro), sn = Math.sin(PIR.giro), dx = wx - pirB.x, dz = wz - pirB.z;
+    const lx = dx * c - dz * sn, lz = dx * sn + dz * c;  // volta pro sistema da Pirâmide
+    return Math.abs(lx) < PIR_BX + 1 && lz > PIR_NORTE - 1 && lz < PIR_SUL + 1;
+  };
+  cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !r.p.some(naPiramide))));
   // casas baixas: paredes claras, telhado de barro, janelas pequenas
   cena3d.add(V.construcoes(dados.quarteiroes, {
     cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6], telhados: [0xc0603c, 0xb0533a, 0xcf7a4a, 0xa94f36],
     colunas: 6, linhas: 3, chance: 0.35, metrosX: 24, metrosY: 9, forma, bairro: true }));
   // prédios: cores juninas suaves, cobertura cinza, muitas janelas acesas
-  cena3d.add(V.construcoes(dados.predios, {
+  // (sem o contorno da própria Pirâmide que vem do OSM: ela é modelada à parte)
+  const pirOsm = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
+  const longeDaPiramide = (p) => !pirOsm || p.a[0].reduce((acc, [x, z]) => acc + Math.hypot(x - pirOsm.x, z - pirOsm.z), 0) / p.a[0].length > 30;
+  cena3d.add(V.construcoes(dados.predios.filter(longeDaPiramide), {
     cores: CORES.predios, telhados: [0x8a8496, 0x9a90a8, 0x7d7890],
     colunas: 8, linhas: 8, chance: 0.5, metrosX: 28, metrosY: 26, forma }));
   cena3d.add(arvores(dados.verdes));
@@ -156,7 +225,7 @@ function montar(dados) {
   cena3d.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
   const nomes = {
-    'Pirâmide do Parque do Povo': ['Pirâmide', 58], 'Parque do Povo': ['Parque do Povo', 26],
+    'Pirâmide do Parque do Povo': ['Pirâmide', 32], 'Parque do Povo': ['Parque do Povo', 26],
     'Parque Evaldo Cruz': ['Parque Evaldo Cruz', 30], 'Quadrilhódromo': ['Quadrilhódromo', 48],
     'Teatro Municipal Severino Cabral': ['Teatro Severino Cabral', 30],
   };
