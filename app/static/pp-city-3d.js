@@ -271,6 +271,28 @@ function montar(dados) {
     .flatMap(r => (r.c === 'path' || r.c === 'track' || !r.p.some(sobViaduto)) ? [r] : recortar(r));
   const doPatio = (r) => (r.c === 'path' || r.c === 'track' || r.c === 'service') && r.p.filter(noPatio).length > r.p.length / 2;
   cena3d.add(V.ruas(listaRuas.filter(r => !doPatio(r))));
+  // faixas de pedestre onde um caminho do OSM atravessa uma rua (fora do pátio)
+  {
+    const vias = listaRuas.filter(r => r.c !== 'path' && r.c !== 'track' && r.c !== 'service' && r.l >= 6);
+    const caminhos = dados.ruas.filter(r => r.c === 'path');
+    const cruz = [];
+    const corta = (a, b, c, d) => {
+      const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]);
+      if (Math.abs(den) < 1e-9) return null;
+      const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den;
+      const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den;
+      return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : null;
+    };
+    for (const v of vias) for (let i = 1; i < v.p.length; i++) {
+      const a = v.p[i - 1], b = v.p[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      for (const c of caminhos) for (let j = 1; j < c.p.length; j++) {
+        const pt = corta(a, b, c.p[j - 1], c.p[j]);
+        if (!pt || noPatio(pt) || cruz.some(k => Math.hypot(k.x - pt[0], k.z - pt[1]) < 6)) continue;
+        cruz.push({ x: pt[0], z: pt[1], ux: (b[0] - a[0]) / len, uz: (b[1] - a[1]) / len, largura: v.l });
+      }
+    }
+    if (cruz.length) cena3d.add(V.faixasPedestre(cruz));
+  }
   rebaixo.add(V.ruas(listaRuas.filter(doPatio)));
   if (VC) {
     const mx = VC.x, mz = VC.z;
@@ -767,4 +789,48 @@ caixa.addEventListener('pointerup', (ev) => {
     while (o && !o.userData.painel) o = o.parent;
     if (o) { abrirPainel(o.userData.painel, o.userData.nome); return; }
   }
+});
+
+// ---------- nome da rua ao passar o mouse (no celular, ao tocar na rua)
+const dicaRua = Object.assign(document.createElement('div'), { className: 'pp-city-nome-rua', hidden: true });
+caixa.append(dicaRua);
+let nomesRuas = [];
+fetch(area.dataset.cena).then(r => r.json()).then(c => { nomesRuas = c.nomes_ruas || []; }).catch(() => {});
+function ruaPerto(x, z) {
+  let melhor = null, dist = 9;
+  for (const r of nomesRuas) for (const linha of r.p) for (let i = 1; i < linha.length; i++) {
+    const [ax, az] = linha[i - 1], [bx, bz] = linha[i], dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const d = Math.hypot(ax + dx * t - x, az + dz * t - z);
+    if (d < dist) { dist = d; melhor = r.n; }
+  }
+  return melhor;
+}
+function mostrarNomeRua(ev) {
+  if (!renderer || !camera || ev.target !== renderer.domElement) { dicaRua.hidden = true; return; }
+  const r = renderer.domElement.getBoundingClientRect();
+  const raio = new THREE.Raycaster();
+  raio.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), camera);
+  const ponto = new THREE.Vector3();
+  if (!raio.ray.intersectPlane(chaoPlano, ponto) || noPatio([ponto.x, ponto.z])) { dicaRua.hidden = true; return; }
+  const nome = ruaPerto(ponto.x, ponto.z);
+  if (!nome) { dicaRua.hidden = true; return; }
+  dicaRua.textContent = nome;
+  dicaRua.style.transform = `translate(${ev.clientX - r.left + 14}px, ${ev.clientY - r.top - 34}px)`;
+  dicaRua.hidden = false;
+}
+let esperaMouse = 0;
+caixa.addEventListener('pointermove', (ev) => {
+  if (ev.pointerType !== 'mouse' || ev.buttons) { dicaRua.hidden = true; return; }
+  cancelAnimationFrame(esperaMouse);
+  esperaMouse = requestAnimationFrame(() => mostrarNomeRua(ev));
+});
+caixa.addEventListener('pointerleave', () => { dicaRua.hidden = true; });
+let toqueRua = null;
+caixa.addEventListener('pointerdown', (ev) => { if (ev.pointerType !== 'mouse') toqueRua = [ev.clientX, ev.clientY]; });
+caixa.addEventListener('pointerup', (ev) => {
+  if (ev.pointerType === 'mouse' || !toqueRua || Math.hypot(ev.clientX - toqueRua[0], ev.clientY - toqueRua[1]) > 6) return;
+  mostrarNomeRua(ev);
+  clearTimeout(toqueRua.t);
+  setTimeout(() => { dicaRua.hidden = true; }, 2500);
 });

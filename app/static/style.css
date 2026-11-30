@@ -1757,3 +1757,9 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .pp-city-pino.lugar.tipo-farmacia { background: #ffe3e8; }
 .pp-city-pino.lugar.tipo-cultura { background: #efe6ff; }
 .pp-city-fonte { color: var(--tinta-2); font-size: .72rem; }
+.pp-city-nome-rua {
+  position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; white-space: nowrap;
+  padding: .3rem .6rem; border-radius: 8px; background: rgba(22, 17, 43, .9); color: #fff; font: 600 .8rem var(--f-texto);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
+}
+.pp-city-nome-rua[hidden] { display: none; }

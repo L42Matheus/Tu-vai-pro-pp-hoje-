@@ -652,3 +652,21 @@ function dentroAnel([x, z], anel) {
   }
   return d;
 }
+
+// ---------- faixas de pedestre: listras brancas atravessando a rua onde um caminho a cruza
+export function faixasPedestre(cruzamentos) {
+  const listras = [];
+  for (const { x, z, ux, uz, largura } of cruzamentos) {
+    // listras paralelas à rua, lado a lado de uma calçada à outra
+    const nx = -uz, nz = ux;
+    for (let d = -largura / 2 + 0.4; d <= largura / 2 - 0.4; d += 1) {
+      listras.push({ x: x + nx * d, z: z + nz * d, ang: Math.atan2(uz, ux) });
+    }
+  }
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(3, 0.04, 0.5),
+    new THREE.MeshLambertMaterial({ color: 0xf2f0f5, emissive: 0x2a2a33 }), listras.length);
+  const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), um = new THREE.Vector3(1, 1, 1);
+  listras.forEach((l, i) => m.setMatrixAt(i, mat.compose(new THREE.Vector3(l.x, 0.16, l.z), q.setFromEuler(new THREE.Euler(0, -l.ang, 0)), um)));
+  m.receiveShadow = true;
+  return m;
+}

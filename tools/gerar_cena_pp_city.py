@@ -237,6 +237,20 @@ if cena["passagens"]:
         cena["verdes"] = _novos
         _px, _pz = _pt(_D, _lado * 7.5)
         cena["portoes_evaldo"] = [[round(_px, 1), round(_pz, 1)]]
+# Nomes das ruas (camada transportation_name do OSM), juntando os pedaços de cada nome
+_nomes_ruas = {}
+for f in sorted(glob.glob("14_*.pbf")):
+    z, tx, ty = map(int, f[:-4].split("_"))
+    t = mapbox_vector_tile.decode(open(f, "rb").read())
+    for feat in t.get("transportation_name", {}).get("features", []):
+        nome = feat["properties"].get("name")
+        g = feat["geometry"]
+        if not nome or g["type"] not in ("LineString", "MultiLineString"):
+            continue
+        geo = shape({"type": g["type"], "coordinates": converter(g["coordinates"], tx, ty, g["type"])}).intersection(area)
+        if not geo.is_empty:
+            _nomes_ruas.setdefault(nome, []).append(geo)
+cena["nomes_ruas"] = [{"n": nome, "p": linhas(unary_union(geos))} for nome, geos in _nomes_ruas.items()]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")
