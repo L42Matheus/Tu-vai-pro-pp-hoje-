@@ -1025,7 +1025,7 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
   50% { opacity: .48; }
 }
 .marca-grande { font: 800 clamp(2.6rem, 13vw, 3.4rem)/1 var(--f-titulo); letter-spacing: -.03em; color: #fff; }
-.marca-grande em { color: var(--milho); font-style: normal; }
+.marca-pp { color: var(--milho); }
 .slogan { font: 800 1.35rem var(--f-titulo); color: var(--milho); }
 .capa .texto-slide { margin-top: .4rem; }
 .slide-recurso {

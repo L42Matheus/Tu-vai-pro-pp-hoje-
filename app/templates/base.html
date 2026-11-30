@@ -39,8 +39,9 @@
         <a class="voltar" href="{{ url_for('main.inicio') }}" aria-label="Voltar"
            onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">{{ icone('seta') }}</a>
       {% endif %}
-      <a class="appbar-titulo" href="{{ url_for('main.inicio') }}">
-        <span class="appbar-nome">{% block appbar %}aPPZeiros{% endblock %}</span>
+      <a class="appbar-titulo" href="{{ url_for('main.bem_vindo' if ep == 'main.inicio' else 'main.inicio') }}"
+         {% if ep == 'main.inicio' %}aria-label="aPPZeiros · Abrir apresentação"{% endif %}>
+        <span class="appbar-nome">{% block appbar %}a<span class="marca-pp">PP</span>Zeiros{% endblock %}</span>
         {% if ep == 'main.inicio' %}<small class="appbar-sub">Campina Grande • {{ edicao }}</small>{% endif %}
       </a>
       <a class="acao-topo" href="{{ url_for('main.conexoes') }}" aria-label="Notificações{{ (' (' ~ correios_pendentes ~ ')') if correios_pendentes }}">
