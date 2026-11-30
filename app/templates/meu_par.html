@@ -8,11 +8,10 @@
   {%- else %}<span class="foto-quadrada {{ classe }} av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</span>{% endif %}
 {%- endmacro %}
 
-{% macro selos(p, demo=False) -%}
+{% macro selos(p) -%}
   <div class="selos-par">
     {% if p.id in vai_hoje %}<span class="selo-hoje">🔥 Quer ir ao show</span>{% endif %}
     {% for o in p.objetivos or [] %}<span class="selo-obj {{ 'igual' if o in (p.objetivos_comuns or []) }}" title="{{ o.nome }}">{{ o.emoji }}</span>{% endfor %}
-    {% if demo %}<span class="selo-demo">demonstração</span>{% endif %}
   </div>
 {%- endmacro %}
 
@@ -119,9 +118,9 @@
 {% endif %}
 
 {# ---------------- cartão de pessoa (fila) #}
-{% macro cartao_fila(p, demo=False, posicao=1, total=1) -%}
+{% macro cartao_fila(p, demo=False, posicao=1, total=1, proximo_demo=none) -%}
 <article class="cartao par-fila" id="par-{{ p.id }}">
-  {{ selos(p, demo) }}
+  {% if not demo %}{{ selos(p) }}{% endif %}
   <div class="par-cabeca">
     {{ foto_par(p) }}
     <div>
@@ -139,7 +138,11 @@
 
   {% if demo %}
     <div class="par-botoes">
-      <a class="botao secundario" href="{{ url_for('passe.pagina') if logado else url_for('auth.entrar', proximo=url_for('main.meu_par')) }}">Passa a vez</a>
+      {% if proximo_demo %}
+      <a class="botao secundario" href="#par-{{ proximo_demo }}">Ver outro perfil</a>
+      {% else %}
+      <a class="botao secundario" href="{{ url_for('main.meu_par', objetivo=filtros.objetivo or None, amostra=posicao % total) }}#par-demo">Passa a vez</a>
+      {% endif %}
       <a class="botao" href="{{ url_for('passe.pagina') if logado else url_for('auth.entrar', proximo=url_for('main.meu_par')) }}">{{ icone('musica') }} Puxar pro forró</a>
     </div>
   {% else %}
@@ -167,7 +170,7 @@
       </form>
     </details>
   {% endif %}
-  <p class="par-rodape">{% if demo %}Perfil de exemplo{% else %}{{ posicao }} de {{ total }} na fila{% endif %}</p>
+  {% if not demo %}<p class="par-rodape">{{ posicao }} de {{ total }} na fila</p>{% endif %}
 </article>
 {%- endmacro %}
 
@@ -219,11 +222,15 @@
   {% else %}
   <p class="nota" style="text-align:center">{% if curtidas_enviadas %}{{ curtidas_enviadas }} pessoa{{ 's' if curtidas_enviadas != 1 }} que tu puxou ainda não respond{{ 'eram' if curtidas_enviadas != 1 else 'eu' }}. {% endif %}Puxar pro forró é segredo: a pessoa só sabe se também te puxar.</p>
   {% endif %}
-{% else %}
-  {# exemplo de como fica, para quem ainda não vê as pessoas reais #}
-  {% if pares %}
-    {% set d = pares[0] %}
-    {{ cartao_fila({'id': 'demo', 'nome': d.nome, 'idade': d.idade, 'cidade': d.cidade, 'bio': d.bio, 'interesses': d.interesses, 'objetivos': [], 'foto': none, 'comuns': d.comuns, 'compat': d.compat}, demo=True) }}
-  {% endif %}
+{% elif login_demo and pares %}
+  {% set total_demo = pares | length %}
+  {% set juntos = filtros.objetivo == 'xodo' and total_demo > 1 %}
+  {% set indice = (request.args.get('amostra') | int) % total_demo %}
+  {% for d in (pares if juntos else [pares[indice]]) %}
+    {% set id_demo = 'demo-' ~ d.id if juntos else 'demo' %}
+    {% set proximo_demo = 'demo-' ~ pares[loop.index % total_demo].id if juntos else none %}
+    {{ cartao_fila(dict(d, id=id_demo, foto=url_for('static', filename='perfis-correio/' ~ d.id ~ '.webp')),
+                   demo=True, posicao=indice + 1, total=total_demo, proximo_demo=proximo_demo) }}
+  {% endfor %}
 {% endif %}
 {% endblock %}

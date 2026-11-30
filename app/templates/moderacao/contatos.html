@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Mensagens recebidas • aPPZeiros{% endblock %}
+{% block appbar %}Mensagens recebidas{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('balao') }} Moderação</p>
+  <h1>Mensagens <em>recebidas</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  {% for contato in contatos %}
+  <article class="mod-item">
+    <p><b>{{ assuntos[contato.assunto] }}</b> <small class="muted">• {{ contato.criado_em | data_cg }}</small></p>
+    <p class="contato-mensagem">{{ contato.mensagem }}</p>
+    {% if contato.email %}<small class="muted">E-mail para retorno: {{ contato.email }}</small>{% endif %}
+  </article>
+  {% else %}
+  <p class="muted">Nenhuma mensagem por aqui.</p>
+  {% endfor %}
+</section>
+
+<div class="acoes">
+  <a class="botao secundario" href="{{ url_for('moderacao.painel') }}">Voltar ao painel</a>
+  {% if anteriores %}<a class="botao secundario" href="{{ url_for('moderacao.contatos', antes=anteriores) }}">Ver anteriores</a>{% endif %}
+  {% if paginando %}<a class="botao fantasma" href="{{ url_for('moderacao.contatos') }}">Ver mais recentes</a>{% endif %}
+</div>
+{% endblock %}

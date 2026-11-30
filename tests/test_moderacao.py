@@ -42,6 +42,32 @@ def test_painel_escondido_para_quem_nao_e_moderador(app):
     assert app.test_client().get("/moderacao/entrar").status_code == 404  # visitante
 
 
+def test_mensagem_de_contato_fica_na_caixa_da_equipe(app):
+    visitante = app.test_client()
+    explorar = html(visitante, "/explorar")
+    assert "Passaporte junino" in explorar and 'href="/passaporte"' not in explorar
+    assert "Bora, guia!" in explorar and 'href="/guia"' not in explorar
+    assert 'href="/sobre"' in explorar and 'href="/contato"' in explorar
+    assert visitante.get("/sobre").status_code == visitante.get("/status").status_code == 200
+
+    formulario = html(visitante, "/contato")
+    csrf = re.search(r'name="csrf" value="([^"]+)"', formulario).group(1)
+    mensagem = "O mapa ficou em branco quando abri a tela."
+    dados = {"assunto": "bug", "mensagem": mensagem, "email": "retorno@example.com"}
+    assert visitante.post("/contato", data=dados).status_code == 400
+    dados["csrf"] = csrf
+    assert visitante.post("/contato", data={**dados, "email": "email-invalido"}).status_code == 400
+    resposta = visitante.post("/contato", data=dados, follow_redirects=True)
+    assert resposta.status_code == 200 and "Mensagem recebida" in resposta.get_data(as_text=True)
+    assert visitante.get("/moderacao/contatos").status_code == 404
+
+    equipe = moderador(app)
+    assert 'href="/moderacao/contatos"' in html(equipe, "/moderacao")
+    caixa = html(equipe, "/moderacao/contatos")
+    assert caixa.count(mensagem) == 1
+    assert "Bug ou problema no app" in caixa and "retorno@example.com" in caixa
+
+
 def test_moderador_por_email_google(tmp_path):
     from tests.test_auth import GoogleFalso, login_google
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t",

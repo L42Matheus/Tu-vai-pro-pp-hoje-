@@ -304,7 +304,9 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--fogu
   background: #fff; border: 1px solid var(--linha-2); box-shadow: var(--sombra);
   text-decoration: none; color: var(--tinta); transition: transform .15s, box-shadow .15s;
 }
-.atalho:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(31,22,51,.3); }
+a.atalho:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -14px rgba(31,22,51,.3); }
+.atalho-inativo { background: #f3f2f3; border-color: #e1dfe3; box-shadow: none; color: #5a5661; }
+.atalho-inativo .chip-icone { background: #77727e; }
 .atalho b { font-family: var(--f-titulo); font-size: 1.02rem; margin-top: .45rem; }
 .atalho small { color: var(--tinta-2); font-size: .8rem; line-height: 1.35; }
 .chip-icone { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; }
@@ -1173,6 +1175,7 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .mod-item { padding: .6rem 0; border-bottom: 1px solid var(--linha-2); }
 .mod-item:last-child { border-bottom: 0; }
 .mod-item p { margin: .2rem 0; }
+.contato-mensagem { white-space: pre-wrap; overflow-wrap: anywhere; }
 .mod-item .acoes { margin-top: .4rem; }
 .mod-item.linha { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .mod-log { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; font-size: .85rem; }
@@ -1244,7 +1247,6 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .selo-hoje { font-size: .78rem; font-weight: 700; color: var(--brasa); background: #fff0e4; border: 1px solid #ffd3b5; padding: .2rem .6rem; border-radius: 999px; }
 .selo-obj { font-size: .9rem; background: var(--linha-2); padding: .15rem .55rem; border-radius: 999px; }
 .selo-obj.igual { background: #e3f7ee; }
-.selo-demo { font-size: .74rem; font-weight: 700; color: var(--tinta-2); background: var(--linha-2); padding: .2rem .6rem; border-radius: 999px; }
 .par-cabeca { display: flex; gap: 1rem; align-items: center; }
 .foto-quadrada { width: 84px; height: 84px; border-radius: 22px; object-fit: cover; display: grid; place-items: center;
   color: #fff; font: 800 2rem var(--f-titulo); flex-shrink: 0; box-shadow: 0 10px 22px -12px rgba(31,22,51,.5); }

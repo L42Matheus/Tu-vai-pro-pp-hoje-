@@ -115,6 +115,7 @@
 {# ---------------- quem vai #}
 <section class="cartao">
   <h2>{{ icone('pessoas') }} Quem vai pro PP</h2>
+  {% if pessoas %}
   {% for p in pessoas %}
   <div class="pessoa">
     {{ foto(p) }}
@@ -126,20 +127,24 @@
     <a class="botao icone secundario" href="{{ url_for('main.correio', para='u:' ~ p.id) ~ '#enviar' if tem_passe else url_for('passe.pagina') }}" aria-label="Mandar correio para {{ p.nome }}">{{ icone('carta') }}</a>
   </div>
   {% endfor %}
-  {% if not pessoas %}
-    <p class="nota" style="margin:0 0 .4rem">{% if logado %}Ainda ninguém com Passe por aqui além de ti. Enquanto isso, conhece os perfis de demonstração:{% else %}Entra na tua conta pra ver quem de verdade vai pro PP. Por enquanto, perfis de demonstração:{% endif %}</p>
-  {% endif %}
+  {% elif login_demo %}
   {% for p in perfis %}
   <div class="pessoa">
-    <div class="avatar av-{{ p.id % 6 }}">{{ p.nome[0] }}</div>
+    <img class="avatar foto" src="{{ url_for('static', filename='perfis-correio/' ~ p.id ~ '.webp') }}"
+         width="48" height="48" alt="" loading="lazy">
     <div class="corpo">
-      <b>{{ p.nome }}, {{ p.idade }}</b> <span class="tag">demonstração</span>
+      <b>{{ p.nome }}, {{ p.idade }}</b>
       <small>{{ icone('pin') }} {{ p.cidade }}</small>
       <p class="bio">{{ p.bio }}</p>
     </div>
   </div>
   {% endfor %}
-  <p class="nota">{{ icone('info') }} Perfis de demonstração mostram como fica a lista. Eles não recebem correio.</p>
+  {% elif logado %}
+  <p class="nota">Quem estiver disponível pra receber correio aparece aqui.</p>
+  {% else %}
+  <p class="nota">Entra na tua conta pra ver quem vai pro PP.</p>
+  <a class="botao secundario" href="{{ url_for('auth.entrar', proximo=url_for('main.correio')) }}">Entrar ou criar conta</a>
+  {% endif %}
 </section>
 
 {# ---------------- histórico #}
@@ -161,7 +166,7 @@
       <div class="corpo">
         <b>{{ 'Para' if c.direcao == 'enviado' else 'De' }} {{ c.perfil.nome }}</b>
         <span>“{{ c.mensagem }}”</span>
-        {% if c.status == 'match' %}<small>Perfil de demonstração: aqui não tem conversa.</small>{% endif %}
+        {% if c.status == 'match' %}<small>Este bilhete não abre conversa.</small>{% endif %}
       </div>
       <span class="tag {{ c.status }}">{{ {'match': 'Match!', 'aguardando': 'Aguardando', 'recusado': 'Recusado'}[c.status] }}</span>
     </li>

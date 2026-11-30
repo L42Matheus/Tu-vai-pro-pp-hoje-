@@ -1,37 +1,27 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}Status • aPPZeiros{% endblock %}
-{% block appbar %}Sobre a versão{% endblock %}
+{% block titulo %}Sobre o app • aPPZeiros{% endblock %}
+{% block appbar %}Sobre o app{% endblock %}
 
 {% block hero %}
-  <p class="kicker">{{ icone('info') }} Versão 0.1</p>
-  <h1>O que já <em>funciona</em></h1>
-  <p class="lead">Protótipo em Python (Flask + SQLite). Perfis, grupos, ofertas e roteiros são demonstrativos.</p>
+  <p class="kicker">{{ icone('info') }} Sobre o app</p>
+  <h1>O <em>aPPZeiros</em></h1>
+  <p class="lead">O app de quem vive o São João de Campina Grande.</p>
 {% endblock %}
 
 {% block conteudo %}
 <section class="cartao">
-  <table><tbody>
-  {% for f, s in [
-    ('Identidade e tela inicial', 'Implementado'), ('Navegação entre telas', 'Implementado'),
-    ('Contador de presença', 'Implementado'), ('Arte pro story (SVG)', 'Implementado'),
-    ('Banco de dados (SQLite)', 'Implementado'), ('Correio elegante', 'Simulação'),
-    ('Grupos sociais', 'Simulação'), ('Meu par de forró', 'Simulação'),
-    ('Passaporte junino', 'Simulação'), ('Memes e enquetes', 'Protótipo interativo'),
-    ('Explorador turístico', 'Protótipo sem IA'), ('Autenticação e chat real', 'Pendente'),
-    ('Pagamentos', 'Pendente'), ('Publicação Android e iOS', 'Pendente')] %}
-    <tr><td>{{ f }}</td><td><span class="tag {{ s.split()[0] | lower }}">{{ s }}</span></td></tr>
-  {% endfor %}
-  </tbody></table>
-</section>
-
-<section class="cartao">
-  <h2>{{ icone('estrela') }} Próximas versões</h2>
+  <h2>Do primeiro show ao último forró</h2>
   <ul class="lista">
-    <li class="item"><span class="marcador">0.2</span><div class="corpo"><b>Identidade</b><small>Logotipo, RG Junino, cartões com foto, perfil</small></div></li>
-    <li class="item"><span class="marcador">0.3</span><div class="corpo"><b>Rede social</b><small>Login, perfis reais, correio, grupos e mensagens</small></div></li>
-    <li class="item"><span class="marcador">0.4</span><div class="corpo"><b>Monetização</b><small>Painel comercial, cupons, QR Codes, patrocinadores</small></div></li>
-    <li class="item"><span class="marcador">0.5</span><div class="corpo"><b>Inteligência artificial</b><small>Guia com RAG, compatibilidade, moderação</small></div></li>
+    <li class="item"><span class="chip-icone cor-ceu">{{ icone('pin') }}</span><div class="corpo"><b>Encontra teu caminho</b><small>Confere a programação e localiza palcos, entradas e barracas no PP City.</small></div></li>
+    <li class="item"><span class="chip-icone cor-chita">{{ icone('pessoas') }}</span><div class="corpo"><b>Curte com a galera</b><small>Combina de ir numa turma, acompanha a Resenha e conhece gente pelo Meu par de forró.</small></div></li>
+    <li class="item"><span class="chip-icone cor-fogo">{{ icone('calendario') }}</span><div class="corpo"><b>Guarda as lembranças</b><small>Marca teus dias no Parque do Povo e compartilha teu RG Junino.</small></div></li>
   </ul>
 </section>
+
+<a class="cartao chamada" href="{{ url_for('main.contato') }}">
+  <span class="chip-icone cor-noite">{{ icone('balao') }}</span>
+  <div class="corpo"><b>Fale com o aPPZeiros</b><p>Sugestões, bugs e dúvidas</p></div>
+  {{ icone('seta') }}
+</a>
 {% endblock %}

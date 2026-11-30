@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Fale com o aPPZeiros{% endblock %}
+{% block appbar %}Fale com a gente{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('balao') }} Contato</p>
+  <h1>Fale com o <em>aPPZeiros</em></h1>
+  <p class="lead">Conta tua ideia, avisa se algo deu errado ou tira uma dúvida com a equipe.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  {% if erro %}<p class="aviso" role="alert">{{ erro }}</p>{% endif %}
+  <form class="formulario" method="post" action="{{ url_for('main.contato') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="campo">Assunto
+      <select name="assunto" required>
+        <option value="">Escolhe um assunto</option>
+        {% for id, rotulo in assuntos.items() %}
+        <option value="{{ id }}" {{ 'selected' if dados.get('assunto') == id }}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="campo">Mensagem
+      <textarea name="mensagem" rows="5" maxlength="1500" required>{{ dados.get('mensagem', '') }}</textarea>
+    </label>
+    <label class="campo">E-mail para retorno <small>(opcional)</small>
+      <input type="email" name="email" autocomplete="email" maxlength="120" value="{{ dados.get('email', '') }}">
+    </label>
+    <button class="botao cheio" type="submit">{{ icone('enviar') }} Enviar mensagem</button>
+  </form>
+</section>
+{% endblock %}

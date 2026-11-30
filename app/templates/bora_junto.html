@@ -6,7 +6,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('pessoas') }} Bora junto?</p>
   <h1>Ninguém curte o PP <em>sozinho</em></h1>
-  <p class="lead">Entra numa turma pro show, pro passeio ou pra rota gastronômica. Ou cria a tua.</p>
+  <p class="lead">Conhece as turmas pra curtir os shows, dançar forró e assistir às quadrilhas. Ou cria a tua.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -20,14 +20,23 @@
       {% if gr.quando %}<span>{{ icone('relogio') }} {{ gr.quando }}</span>{% endif %}
       {% if gr.onde %}<span>{{ icone('pin') }} {{ gr.onde }}</span>{% endif %}
       <span>{{ icone('info') if gr.aprovacao else icone('check') }} {{ 'Por convite' if gr.privado else 'Com aprovação' if gr.aprovacao else 'Aberta' }}</span>
-      <span>{{ icone('pessoas') }} {% if gr.participantes %}{{ gr.participantes }} pessoa{{ 's' if gr.participantes != 1 }}{% else %}Seja o primeiro{% endif %}</span>
+      {% set participantes = gr.base_participantes if login_demo and not gr.criador and not gr.criado_em and gr.base_participantes else gr.participantes %}
+      {% if participantes %}
+      <span>{{ icone('pessoas') }} {{ participantes }} pessoa{{ 's' if participantes != 1 }}</span>
+      {% endif %}
     </div>
   </div>
   {{ icone('seta') }}
 </a>
 {% endfor %}
 
-{% if not tem_passe %}
+{% if not logado %}
+<a class="cartao bloqueio" id="criar" href="{{ url_for('auth.cadastro', proximo=url_for('turmas.lista')) }}">
+  <span class="chip-icone cor-milho">{{ icone('pessoas') }}</span>
+  <div class="corpo"><b>Cria tua conta no aPPZeiros</b><p>Salva teu perfil e encontra tua turma pro São João.</p></div>
+  {{ icone('seta') }}
+</a>
+{% elif not tem_passe %}
 <a class="cartao bloqueio" id="criar" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
   <div class="corpo"><b>Entra e cria turmas com o Passe do PP</b><p>R$ {{ preco_passe }} pela temporada inteira, sem mensalidade.</p></div>

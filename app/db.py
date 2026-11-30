@@ -322,6 +322,13 @@ CREATE TABLE IF NOT EXISTS banidos (
     motivo TEXT,
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS contatos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    assunto TEXT NOT NULL,
+    mensagem TEXT NOT NULL,
+    email TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 CREATE TABLE IF NOT EXISTS moderacao_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     moderador TEXT NOT NULL,
@@ -613,9 +620,33 @@ def init_db():
     db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
                   descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'
                   WHERE nome = 'Turistas de Recife' AND criador IS NULL""")
+    nome, descricao, _, patrocinado, aprovacao = data.GRUPO_DAS_QUADRILHAS
+    db.execute(
+        """UPDATE grupos SET nome = ?, descricao = ?, patrocinado = ?, aprovacao = ?
+           WHERE nome = 'Rota gastronômica' AND descricao = 'Conhecendo as comidas típicas'
+             AND criador IS NULL AND patrocinado = 1""",
+        (nome, descricao, patrocinado, aprovacao),
+    )
+    db.execute(
+        """UPDATE grupos SET aprovacao = ? WHERE nome = ? AND descricao = ?
+           AND criador IS NULL AND criado_em IS NULL AND aprovacao = 0""",
+        (aprovacao, nome, descricao),
+    )
+    db.execute(
+        """UPDATE grupos SET base_participantes = ?
+           WHERE nome = 'Solteiros no PP' AND criador IS NULL AND criado_em IS NULL AND base_participantes = 38""",
+        (data.EXEMPLO_SOLTEIROS,),
+    )
     if db.execute("SELECT COUNT(*) FROM grupos").fetchone()[0] == 0:
         db.executemany(
-            "INSERT INTO grupos (nome, descricao, base_participantes, patrocinado) VALUES (?, ?, ?, ?)",
+            "INSERT INTO grupos (nome, descricao, base_participantes, patrocinado, aprovacao) VALUES (?, ?, ?, ?, ?)",
             data.GRUPOS_INICIAIS,
         )
+    db.execute(
+        """INSERT INTO grupos (nome, descricao, base_participantes, quando, onde)
+           SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (
+               SELECT 1 FROM grupos WHERE nome = ? AND criador IS NULL AND criado_em IS NULL
+           )""",
+        (*data.GRUPO_FEIRA_DA_PRATA, data.GRUPO_FEIRA_DA_PRATA[0]),
+    )
     db.commit()

@@ -9,7 +9,7 @@ from markupsafe import escape
 from . import core, data, enquetes
 from .db import get_db
 from . import cartas, feed, market, pedidos_correio
-from .auth import IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
+from .auth import EMAIL_RE, IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
 from .passe import iniciar_pix_correio, provedor, tem_passe
 
 bp = Blueprint("main", __name__)
@@ -358,8 +358,11 @@ def meu_par():
     db_ = get_db()
     curtidas_enviadas = len(enviados - com_match) if logado else 0
     pulados = db_.execute("SELECT COUNT(*) FROM par_dispensados WHERE user_id = ?", (g.uid,)).fetchone()[0] if logado else 0
+    perfis_demo = data.PERFIS
+    if filtros["objetivo"] == "xodo":
+        perfis_demo = [p for p in perfis_demo if "Encontrar um xodó" in p["interesses"]]
     demo = sorted(({**p, "comuns": core.interesses_em_comum(meus, p["interesses"]),
-                    "compat": core.compatibilidade(meus, p["interesses"])} for p in data.PERFIS),
+                    "compat": core.compatibilidade(meus, p["interesses"])} for p in perfis_demo),
                   key=lambda p: -p["compat"])
     vai_hoje = enquetes.participantes(enquetes.ativa())
     modo = "lista" if request.args.get("modo") == "lista" else "fila"
@@ -563,8 +566,34 @@ def mais():
 
 
 @bp.get("/status")
+@bp.get("/sobre")
 def status():
     return render_template("status.html")
+
+
+@bp.route("/contato", methods=["GET", "POST"])
+def contato():
+    from .contas_email import validar_formulario
+
+    erro = None
+    if request.method == "POST":
+        validar_formulario()
+        assunto = request.form.get("assunto", "")
+        mensagem = request.form.get("mensagem", "").strip()
+        email = request.form.get("email", "").strip()
+        if assunto not in data.ASSUNTOS_CONTATO or not 1 <= len(mensagem) <= 1500:
+            erro = "Escolhe um assunto e escreve uma mensagem de até 1.500 caracteres."
+        elif email and (len(email) > 120 or not EMAIL_RE.fullmatch(email)):
+            erro = "Confere teu e-mail para retorno."
+        else:
+            db = get_db()
+            db.execute("INSERT INTO contatos (assunto, mensagem, email) VALUES (?, ?, ?)",
+                       (assunto, mensagem, email or None))
+            db.commit()
+            flash("Mensagem recebida! Valeu por falar com a gente.")
+            return redirect(url_for("main.contato"))
+    return render_template("contato.html", assuntos=data.ASSUNTOS_CONTATO, dados=request.form,
+                           erro=erro), 400 if erro else 200
 
 
 @bp.get("/saude")

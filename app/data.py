@@ -53,19 +53,26 @@ PERFIS = [
      "interesses": ["Conhecer Campina Grande", "Conhecer a cultura nordestina", "Aprender a dançar forró", "Experimentar comidas típicas"],
      "retribui": False},
     {"id": 6, "nome": "Rafael", "idade": 25, "cidade": "Caruaru – PE",
-     "bio": "Rivalidade? Só na brincadeira. Vim conferir o maior do mundo.",
+     "bio": "Quero um xodó pra dividir uma canjica, dançar juntinho e continuar de mãos dadas quando o São João acabar.",
      "interesses": ["Encontrar um xodó", "Curtir os shows", "Conhecer Campina Grande"],
      "retribui": True},
 ]
 
 CORREIO_BOAS_VINDAS = {"perfil_id": 3, "mensagem": MENSAGENS_PRONTAS[0]}
 
+ASSUNTOS_CONTATO = {"sugestao": "Sugestão", "bug": "Bug ou problema no app", "duvida": "Dúvida", "outro": "Outro assunto"}
+
 # ---------------------------------------------------------------- Bora junto?
+GRUPO_DAS_QUADRILHAS = ("Turma das quadrilhas", "Combina de assistir às quadrilhas e torcer junto.", 8, 0, 1)
+GRUPO_FEIRA_DA_PRATA = (
+    "Partiu Feira da Prata", "Bora esticar a noite depois do show.", 35, "Pós-show de sábado", "Feira da Prata",
+)
+EXEMPLO_SOLTEIROS = 400
 GRUPOS_INICIAIS = [
-    ("Turistando no PP", "Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!", 12, 0),
-    ("Galera do forró raiz", "Bora dançar até amanhecer", 24, 0),
-    ("Solteiros no PP", "Amizades, resenhas e novas conexões", 38, 0),
-    ("Rota gastronômica", "Conhecendo as comidas típicas", 8, 1),
+    ("Turistando no PP", "Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!", 12, 0, 0),
+    ("Galera do forró raiz", "Bora dançar até amanhecer", 24, 0, 0),
+    ("Solteiros no PP", "Amizades, resenhas e novas conexões", EXEMPLO_SOLTEIROS, 0, 0),
+    GRUPO_DAS_QUADRILHAS,
 ]
 
 # ---------------------------------------------------------------- Meu par de forró

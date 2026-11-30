@@ -16,7 +16,7 @@ from functools import wraps
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request, session,
                    url_for)
 
-from . import enquetes
+from . import data, enquetes
 from .auth import _apagar_arquivo_foto, esta_logado, idade
 from .cartas import MOTIVOS, suspensos
 from .db import get_db
@@ -92,6 +92,22 @@ def entrar():
 def sair():
     session.pop("moderador", None)
     return redirect(url_for("main.inicio"))
+
+
+@bp.get("/contatos")
+@requer_moderador
+def contatos():
+    antes = request.args.get("antes", type=int)
+    if antes is not None and not 1 <= antes <= 2**63 - 1:
+        abort(404)
+    db = get_db()
+    if antes is None:
+        mensagens = db.execute("SELECT * FROM contatos ORDER BY id DESC LIMIT 51").fetchall()
+    else:
+        mensagens = db.execute("SELECT * FROM contatos WHERE id < ? ORDER BY id DESC LIMIT 51", (antes,)).fetchall()
+    return render_template("moderacao/contatos.html", assuntos=data.ASSUNTOS_CONTATO, contatos=mensagens[:50],
+                           anteriores=mensagens[49]["id"] if len(mensagens) > 50 else None,
+                           paginando=antes is not None)
 
 
 # ------------------------------------------------------------------ painel

@@ -1,6 +1,7 @@
 import pytest
 
 from app import core, create_app, data
+from app.db import get_db
 
 
 @pytest.fixture
@@ -104,6 +105,8 @@ def test_correio_de_exemplo_e_perfis_ficticios(client):
     pagina = client.get("/correio").get_data(as_text=True)
     # o exemplo de boas-vindas não vende o Passe nem conta no sino
     assert "Exemplo • assim chega um correio elegante" in pagina and "Ver quem foi" not in pagina
+    assert all(f'/static/perfis-correio/{perfil["id"]}.webp' in pagina for perfil in data.PERFIS)
+    assert "demonstração" not in pagina
     assert '<b class="badge">' not in client.get("/").get_data(as_text=True)
     comprar_passe(client)
     # perfis fictícios não recebem correio, nem com Passe
@@ -117,6 +120,15 @@ def test_correio_de_exemplo_e_perfis_ficticios(client):
     assert client.post("/correio/1/responder", data={"acao": "entendi"}).status_code == 404
 
 
+def test_correio_publico_convida_visitante_sem_exibir_perfis_ficticios(client):
+    client.application.config["TESTING"] = False
+
+    pagina = client.get("/correio").get_data(as_text=True)
+    assert "Entrar ou criar conta" in pagina
+    assert "/static/perfis-correio/" not in pagina
+    assert "Mariana, 26" not in pagina
+
+
 def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
     a, b = app.test_client(), app.test_client()
@@ -128,20 +140,78 @@ def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
 def test_grupos_entrar_sair_criar(client):
     comprar_passe(client)
     html = client.get("/bora-junto").get_data(as_text=True)
-    assert "Turistando no PP" in html and "Seja o primeiro" in html
+    assert "Turistando no PP" in html and "Turma das quadrilhas" in html
+    assert "Seja o primeiro" not in html and "Rota gastronômica" not in html
+    assert "Partiu Feira da Prata" in html and "Pós-show de sábado" in html
+    assert "35 pessoas" in html and "400 pessoas" in html
     r = client.post("/bora-junto/1/entrar")
     assert r.headers["Location"].endswith("/bora-junto/1")
-    assert "1 pessoa" in client.get("/bora-junto").get_data(as_text=True)
+    assert "Tu tá dentro" in client.get("/bora-junto").get_data(as_text=True)
     client.post("/bora-junto/1/entrar")  # de novo = sair
     assert "Tu tá dentro" not in client.get("/bora-junto").get_data(as_text=True)
     r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal", "quando": "Sábado 21h"}, follow_redirects=True)
     assert "Turma de Natal" in r.get_data(as_text=True) and "Sábado 21h" in r.get_data(as_text=True)
 
 
+def test_lista_publica_mostra_apenas_participantes_reais(client):
+    comprar_passe(client)
+    assert client.post("/bora-junto/3/entrar").status_code == 302
+    client.application.config["TESTING"] = False
+
+    lista = client.get("/bora-junto").get_data(as_text=True)
+    assert "1 pessoa" in lista
+    assert "35 pessoas" not in lista and "400 pessoas" not in lista
+
+
+def test_turma_de_exemplo_existente_e_atualizada(tmp_path):
+    config = {"TESTING": True, "DATABASE": str(tmp_path / "turmas.sqlite3"), "SECRET_KEY": "t"}
+    app = create_app(config)
+    with app.app_context():
+        db = get_db()
+        gid = db.execute("SELECT id FROM grupos WHERE nome = ?", ("Turma das quadrilhas",)).fetchone()[0]
+        db.execute(
+            """UPDATE grupos SET nome = ?, descricao = ?, patrocinado = 1 WHERE id = ?""",
+            ("Rota gastronômica", "Conhecendo as comidas típicas", gid),
+        )
+        db.execute("DELETE FROM grupos WHERE nome = ?", ("Partiu Feira da Prata",))
+        db.execute("UPDATE grupos SET base_participantes = 38 WHERE nome = ?", ("Solteiros no PP",))
+        db.commit()
+
+    create_app(config)
+    app = create_app(config)
+    with app.test_client() as client:
+        lista = client.get("/bora-junto").get_data(as_text=True)
+        assert "Rota gastronômica" not in lista and "Patrocinado" not in lista
+        assert 'href="/cadastro?proximo=/bora-junto"' in lista
+        assert lista.count("Partiu Feira da Prata") == 1
+        assert "35 pessoas" in lista and "400 pessoas" in lista
+        turma = client.get(f"/bora-junto/{gid}").get_data(as_text=True)
+        assert "Turma das quadrilhas" in turma and "Com aprovação" in turma
+
+
 def test_meu_par_mostra_compativeis(client):
     client.post("/meu-par/interesses", data={"interesse": ["Encontrar um xodó", "invalido"]})
     html = client.get("/meu-par").get_data(as_text=True)
-    assert "demonstração" in html and "Perfil de exemplo" in html and "na tua roda agora" in html
+    assert "/static/perfis-correio/" in html and "na tua roda agora" in html
+    assert "demonstração" not in html and "Perfil de exemplo" not in html
+
+
+def test_meu_par_avanca_retratos_so_no_modo_local(client):
+    primeiro = client.get("/meu-par?objetivo=amizade").get_data(as_text=True)
+    outro = client.get("/meu-par?objetivo=amizade&amostra=3").get_data(as_text=True)
+    assert "/static/perfis-correio/1.webp" in primeiro
+    assert "/static/perfis-correio/4.webp" in outro
+    assert "objetivo=amizade" in outro and "amostra=4" in outro
+
+    xodo = client.get("/meu-par?objetivo=xodo").get_data(as_text=True)
+    assert "Larissa, 24" in xodo and "/static/perfis-correio/3.webp" in xodo
+    assert "Rafael, 25" in xodo and "/static/perfis-correio/6.webp" in xodo
+    assert 'id="par-demo-3"' in xodo and 'id="par-demo-6"' in xodo
+    assert 'href="#par-demo-6"' in xodo and 'href="#par-demo-3"' in xodo
+
+    client.application.config["TESTING"] = False
+    publico = client.get("/meu-par?amostra=3").get_data(as_text=True)
+    assert "/static/perfis-correio/" not in publico and "Thiago, 31" not in publico
 
 
 def test_passaporte_pontos(client):

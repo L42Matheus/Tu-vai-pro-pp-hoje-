@@ -14,6 +14,11 @@
   <div class="corpo"><b>Hoje no PP</b><p>Cria e agenda as enquetes do Início.</p></div>
   {{ icone('seta') }}
 </a>
+<a class="cartao chamada" href="{{ url_for('moderacao.contatos') }}">
+  <span class="chip-icone cor-chita">{{ icone('balao') }}</span>
+  <div class="corpo"><b>Mensagens recebidas</b><p>Sugestões, bugs e dúvidas do Fale com o aPPZeiros.</p></div>
+  {{ icone('seta') }}
+</a>
 <section class="cartao numeros">
   <a href="#contas"><strong>{{ resumo.revisao }}</strong><span>em revisão</span></a>
   <a href="#contas"><strong>{{ resumo.abertas }}</strong><span>denúncias</span></a>
