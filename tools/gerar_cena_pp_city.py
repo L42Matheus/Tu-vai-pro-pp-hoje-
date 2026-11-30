@@ -185,6 +185,12 @@ for n in nomes:
     if cat and n["nome"] not in ("Quadrilhódromo",):
         lugares.append({**n, "cat": cat})
 cena["lugares"] = lugares
+# Viaduto: os caminhos entre o Evaldo Cruz e o Parque do Povo passam por baixo da avenida.
+# O OSM não marca a passagem; os pontos abaixo são onde esses caminhos cruzam a avenida.
+PASSAGENS = [(-7.222430, -35.888561), (-7.222213, -35.888272)]
+ANG_AVENIDA = -36  # graus, direção da avenida nesse trecho (no plano x/z da cena)
+cena["passagens"] = [{"x": round(metros(lat, lon)[0], 1), "z": round(metros(lat, lon)[1], 1), "ang": ANG_AVENIDA}
+                     for lat, lon in PASSAGENS]
 cena["nomes"] = [n for n in nomes if n["classe"] in ("park", "attraction", "theatre", "museum", "place_of_worship", "garden")
                  or n["nome"] == "Quadrilhódromo"]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))

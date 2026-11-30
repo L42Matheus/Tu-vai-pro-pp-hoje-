@@ -443,3 +443,72 @@ export function palco(x, z) {
   g.rotation.y = Math.PI;  // telão virado pro sul, de frente pro pátio
   return g;
 }
+
+// ---------- viaduto: a avenida sobe por cima e, embaixo, no nível do pátio, um vão coberto com pilares
+// liga a pé o Parque do Povo ao Parque Evaldo Cruz
+export function viaduto(x, z, angAvenida, { vao = 44, rampa = 18, alto = 3.2, larg = 15 } = {}) {
+  const g = new THREE.Group();
+  const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
+  const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
+  const escuro = new THREE.MeshLambertMaterial({ color: 0x241d33 });
+  const faixa = new THREE.MeshLambertMaterial({ color: 0xffd27a, emissive: 0x6b4a10 });
+  // tabuleiro sobre o vão
+  const tab = new THREE.Mesh(new THREE.BoxGeometry(vao, 1.2, larg), concreto);
+  tab.position.y = alto - 0.6; tab.castShadow = true; tab.receiveShadow = true;
+  const pista = new THREE.Mesh(new THREE.BoxGeometry(vao, 0.05, larg - 3.2), asfalto);
+  pista.position.y = alto + 0.03;
+  g.add(tab, pista);
+  // rampas subindo e descendo nas duas pontas
+  const ang = Math.atan2(alto, rampa), compr = Math.hypot(alto, rampa);
+  for (const lado of [-1, 1]) {
+    const r = new THREE.Group();
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(compr, 1.2, larg), concreto);
+    corpo.position.y = -0.6; corpo.castShadow = true;
+    const p = new THREE.Mesh(new THREE.BoxGeometry(compr, 0.05, larg - 3.2), asfalto);
+    p.position.y = 0.03;
+    r.add(corpo, p);
+    // tracejado no meio da pista
+    for (let d = -compr / 2 + 2; d < compr / 2 - 2; d += 7) {
+      const t = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, 0.35), faixa); t.position.set(d, 0.07, 0); r.add(t);
+    }
+    r.position.set(lado * (vao / 2 + rampa / 2), alto / 2, 0);
+    r.rotation.z = -lado * ang;
+    g.add(r);
+    // parede de contenção fechando a rampa até o chão (não dá pra passar por baixo dela)
+    const forma = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(rampa, 0), new THREE.Vector2(0, alto)]);
+    const cunha = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: larg, bevelEnabled: false }), concreto);
+    cunha.geometry.translate(0, 0, -larg / 2);
+    if (lado < 0) cunha.rotation.y = Math.PI;
+    cunha.position.set(lado * vao / 2, 0, 0);
+    g.add(cunha);
+  }
+  for (let d = -vao / 2 + 2; d < vao / 2 - 2; d += 7) {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, 0.35), faixa); t.position.set(d, alto + 0.07, 0); g.add(t);
+  }
+  // muretas de concreto nas beiradas do viaduto (como na foto, vistas do pátio)
+  for (const lado of [-1, 1]) {
+    const mureta = new THREE.Mesh(new THREE.BoxGeometry(vao, 1, 0.35), concreto);
+    mureta.position.set(0, alto + 0.5, lado * (larg / 2 - 0.2));
+    mureta.castShadow = true;
+    g.add(mureta);
+  }
+  // embaixo: vão coberto, chão do pátio e pilares
+  const chao = new THREE.Mesh(new THREE.BoxGeometry(vao, 0.05, larg), new THREE.MeshLambertMaterial({ color: 0x8f8798 }));
+  chao.position.y = 0.2;
+  const teto = new THREE.Mesh(new THREE.BoxGeometry(vao, 0.1, larg - 0.4), escuro);
+  teto.position.y = alto - 1.25;
+  g.add(chao, teto);
+  const pilar = new THREE.BoxGeometry(0.9, alto - 1.2, 0.9);
+  for (let d = -vao / 2 + 4; d <= vao / 2 - 4; d += 6) {
+    for (const lado of [-1, 1]) {
+      const p = new THREE.Mesh(pilar, concreto);
+      p.position.set(d, (alto - 1.2) / 2, lado * (larg / 2 - 1.2));
+      p.castShadow = true;
+      g.add(p);
+    }
+  }
+  // o vão é aberto dos dois lados: é por ele que se passa a pé do pátio pro Evaldo Cruz
+  g.rotation.y = -THREE.MathUtils.degToRad(angAvenida);
+  g.position.set(x, 0, z);
+  return g;
+}
