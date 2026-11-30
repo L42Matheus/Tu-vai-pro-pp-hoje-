@@ -99,8 +99,8 @@ function piramide(x, z) {
     const pilar = new THREE.Mesh(new THREE.BoxGeometry(1.6, EAVE, 1.6), creme);
     pilar.position.set(sx * (meia - 1), EAVE / 2, sz * (meia - 1)); pilar.castShadow = true; g.add(pilar);
   }
-  // escadas salmão subindo pelas quinas até o topo (as duas da frente, como na foto)
-  for (const [sx, sz] of [[-1, 1], [1, 1]]) {
+  // escadas salmão subindo pelas quinas até o topo, do lado da rua ao norte
+  for (const [sx, sz] of [[-1, -1], [1, -1]]) {
     const ini = new THREE.Vector3(sx * (meia + 11), 0, sz * (meia + 11));
     const fim = new THREE.Vector3(0, ALTO + 0.4, 0);
     const dir = fim.clone().sub(ini), L = dir.length();
