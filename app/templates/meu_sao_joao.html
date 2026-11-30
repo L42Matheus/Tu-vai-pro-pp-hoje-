@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone, anel %}
-{% block titulo %}Meu São João • PPzeiros{% endblock %}
+{% block titulo %}Meu São João • aPPZeiros{% endblock %}
 {% block appbar %}Meu São João{% endblock %}
 
 {% block hero %}
@@ -86,7 +86,7 @@
 {% block scripts %}
 <script>
   document.getElementById('compartilhar').addEventListener('click', async () => {
-    const texto = {{ ('Meu São João 2027: ' ~ c.qtd ~ '/' ~ c.total ~ ' dias no Parque do Povo' ~ ((' • ' ~ c.titulo) if c.titulo else '') ~ '! Tu vai pro PP hoje? #PPzeiros') | tojson }};
+    const texto = {{ ('Meu São João 2027: ' ~ c.qtd ~ '/' ~ c.total ~ ' dias no Parque do Povo' ~ ((' • ' ~ c.titulo) if c.titulo else '') ~ '! Tu vai pro PP hoje? #aPPZeiros') | tojson }};
     try {
       if (navigator.share) { await navigator.share({ text: texto, url: location.origin }); return; }
       await navigator.clipboard.writeText(texto + ' ' + location.origin);

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}{{ 'RG Junino' if tipo == 'rg' else 'Story do Meu São João' }} • PPzeiros{% endblock %}
+{% block titulo %}{{ 'RG Junino' if tipo == 'rg' else 'Story do Meu São João' }} • aPPZeiros{% endblock %}
 {% block appbar %}{{ 'RG Junino' if tipo == 'rg' else 'Arte pro story' }}{% endblock %}
 
 {% block hero %}
@@ -86,7 +86,7 @@
       const nome = tipo === 'rg' ? 'rg-junino.png' : 'meu-sao-joao.png';
       const arquivo = new File([blob], nome, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-        try { await navigator.share({ files: [arquivo], title: 'PPzeiros' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.share({ files: [arquivo], title: 'aPPZeiros' }); return; } catch (e) { if (e.name === 'AbortError') return; }
       }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = nome; a.click();

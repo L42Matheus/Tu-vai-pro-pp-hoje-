@@ -318,7 +318,7 @@
     brilhos(ctx, W / 2 - larg / 2 - 34, 178, -1, C.milho);
     brilhos(ctx, W / 2 + larg / 2 + 34, 178, 1, C.milho);
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
-    ctx.fillStyle = C.creme; textoAjustado(ctx, 'PPzeiros', W / 2, 286, 820, 104, 800);
+    ctx.fillStyle = C.creme; textoAjustado(ctx, 'aPPZeiros', W / 2, 286, 820, 104, 800);
     ctx.restore();
     pincelada(ctx, 330, 750, 318, C.fogo, 7);
   }
@@ -478,7 +478,7 @@
       ctx.fillText('★  FORROZEIRO DO PASSE  ★', W / 2, 1530);
       pincelada(ctx, 360, 720, 1552, 'rgba(255, 199, 58, .8)', 4);
     }
-    ctx.fillStyle = C.creme; textoAjustado(ctx, 'Tira o teu no PPzeiros', W / 2, 1612, W - 160, 48, 800);
+    ctx.fillStyle = C.creme; textoAjustado(ctx, 'Tira o teu no aPPZeiros', W / 2, 1612, W - 160, 48, 800);
     ctx.fillStyle = 'rgba(251,233,207,.75)'; ctx.font = fonte(500, 27, TEXTO);
     ctx.fillText('Documento de brincadeira, sem valor legal.', W / 2, 1656);
     paisagem(ctx);

@@ -20,7 +20,7 @@ def test_home_tem_as_secoes_do_mockup(app):
     for trecho in ["Meu São João", "Marcar presença", "Compartilhar", "Resenha do PP",
                    "Qual é a boa?", "Programação",
                    "Campina Grande •",
-                   "PPzeiros", "PPzeiro(a)!"]:
+                   "aPPZeiros", "PPzeiro(a)!"]:
         assert trecho in pagina, trecho
     assert 'id="enquete-inicio"' not in pagina
     assert "Benefícios perto de ti" not in pagina and "Chega mais" in pagina and "/market/afeto" in pagina

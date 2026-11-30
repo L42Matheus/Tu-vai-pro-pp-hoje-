@@ -10,7 +10,7 @@ def client(tmp_path):
 
 def test_tela_de_apresentacao(client):
     pagina = client.get("/bem-vindo").get_data(as_text=True)
-    for trecho in ["PPzeiros", "Tu vai pro PP hoje?", "Conta teus dias no PP", "Correio elegante e Meu par",
+    for trecho in ["aPPZeiros", "Tu vai pro PP hoje?", "Conta teus dias no PP", "Correio elegante e Meu par",
                    "Bora junto?", "Resenha do PP", "Criar conta ou entrar", "Explorar primeiro", "ppz_apresentado"]:
         assert trecho in pagina, trecho
     # sem topo nem abas

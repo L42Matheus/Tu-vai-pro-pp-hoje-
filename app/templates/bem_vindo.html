@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}PPzeiros • Tu vai pro PP hoje?{% endblock %}
+{% block titulo %}aPPZeiros • Tu vai pro PP hoje?{% endblock %}
 {% block classe_body %}apresentacao{% endblock %}
 {% block barra_topo %}{% endblock %}
 {% block topo %}{% endblock %}
@@ -24,35 +24,89 @@
 
   <div class="slides" id="slides">
     <section class="slide capa">
-      <img class="logo-app" src="{{ url_for('static', filename='icones/icone-512.png') }}" alt="">
-      <h1 class="marca-grande">PPzeiros</h1>
+      <div class="palco-abertura danca-ativa">
+        <span class="arraial-luz" aria-hidden="true"></span>
+        <span class="arraial-chao" aria-hidden="true"></span>
+        <span class="arraial-brilhos" aria-hidden="true"></span>
+        <img class="arraial-casal" src="{{ url_for('static', filename='casal-arraial-v4.webp') }}"
+             width="507" height="650" alt="">
+        <button class="danca-repetir" type="button" aria-label="Repetir a dança" title="Repetir a dança">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="marca-capa">
+        <img class="logo-app" src="{{ url_for('static', filename='icones/icone-512.png') }}" alt="">
+        <h1 class="marca-grande">a<em>PP</em>Zeiros</h1>
+      </div>
       <p class="slogan">Tu vai pro PP hoje?</p>
       <p class="texto-slide">O app de quem vive o São João de Campina Grande.</p>
     </section>
-    <section class="slide">
-      <span class="ilustra cor-fogo">{{ icone('calendario') }}</span>
+    <section class="slide slide-recurso slide-city">
+      <div class="apres-previa previa-city" aria-hidden="true">
+        {% include "_cidade_abertura.html" %}
+        <span class="previa-mapa-legenda">{{ icone('musica') }} Palcos <span>·</span> {{ icone('talheres') }} Barracas <span>·</span> {{ icone('pin') }} Entradas</span>
+      </div>
+      <h2>Explora o <em>PP City</em></h2>
+      <p class="texto-slide">Passeia pelo Parque do Povo em 3D e acha palcos, barracas e entradas antes de sair de casa.</p>
+      <a class="apres-link-city" href="{{ url_for('city.mapa') }}">Abrir o mapa 3D {{ icone('seta') }}</a>
+    </section>
+    <section class="slide slide-recurso slide-dias">
+      <div class="apres-previa previa-dias" aria-hidden="true">
+        <div class="previa-papel previa-placar">
+          <span>{{ icone('calendario') }} Meu São João</span>
+          <strong>5<small>/30</small></strong>
+          <i class="previa-trilho"></i>
+        </div>
+        <div class="previa-papel previa-rg">{{ icone('trofeu') }} <span><b>RG Junino</b><small>Pegando o ritmo</small></span></div>
+      </div>
       <h2>Conta teus dias no PP</h2>
-      <p class="texto-slide">Marca cada noite no Parque do Povo, ganha títulos e posta teu story e teu RG Junino.</p>
+      <p class="texto-slide">Marca cada noite no Parque do Povo, ganha títulos e compartilha teu RG Junino.</p>
     </section>
-    <section class="slide">
-      <span class="ilustra cor-chita">{{ icone('carta') }}</span>
+    <section class="slide slide-recurso slide-par">
+      <div class="apres-previa previa-par" aria-hidden="true">
+        <div class="previa-papel previa-bilhete">
+          {{ icone('carta') }}
+          <b>Correio elegante</b>
+          <span>“Bora dançar um forró?”</span>
+        </div>
+        <span class="previa-coracao">{{ icone('coracao') }}</span>
+      </div>
       <h2>Correio elegante e Meu par</h2>
-      <p class="texto-slide">Manda uma cantada, descobre quem te mandou e acha gente com os mesmos interesses.</p>
+      <p class="texto-slide">Manda uma cantada ou descobre quem também tá procurando um par pra dançar.</p>
     </section>
-    <section class="slide">
-      <span class="ilustra cor-ceu">{{ icone('pessoas') }}</span>
+    <section class="slide slide-recurso slide-turmas">
+      <div class="apres-previa previa-turmas" aria-hidden="true">
+        <div class="previa-papel previa-turma">
+          <span class="previa-turma-icone">{{ icone('pessoas') }}</span>
+          <span><b>Turistando no PP</b><small>Turma</small></span>
+        </div>
+        <div class="previa-papel previa-conversa">{{ icone('balao') }} Onde a gente se encontra?</div>
+      </div>
       <h2>Bora junto?</h2>
-      <p class="texto-slide">Entra numa turma pro show ou cria a tua, com aprovação e conversa da galera.</p>
+      <p class="texto-slide">Entra numa turma ou cria a tua pra combinar encontros, conversar e guardar memórias do São João.</p>
     </section>
-    <section class="slide">
-      <span class="ilustra cor-milho">{{ icone('balao') }}</span>
+    <section class="slide slide-recurso slide-resenha">
+      <div class="apres-previa previa-resenha" aria-hidden="true">
+        <div class="previa-papel previa-post">
+          <span>{{ icone('fogo') }} Acontecendo agora</span>
+          <b>Quem já chegou no PP?</b>
+          <small>{{ icone('coracao') }} {{ icone('balao') }}</small>
+        </div>
+        <div class="previa-papel previa-look">{{ icone('imagem') }} Look da noite</div>
+      </div>
       <h2>Resenha do PP</h2>
-      <p class="texto-slide">O que tá rolando agora: show lotado, achados e perdidos, confissões e muita resenha.</p>
+      <p class="texto-slide">Vê o que tá rolando no Parque do Povo, confere os looks da noite e fica de olho nos achados e perdidos.</p>
     </section>
   </div>
 
   <div class="apres-rodape">
-    <div class="pontos" id="pontos">{% for i in range(5) %}<i class="{{ 'ativo' if loop.first }}"></i>{% endfor %}</div>
+    <nav class="pontos" id="pontos" aria-label="Telas da apresentação">
+      {% for rotulo in ['Abertura', 'PP City', 'Meus dias no PP', 'Correio e Meu par', 'Turmas', 'Resenha do PP'] %}
+        <button type="button" aria-label="{{ rotulo }}"{% if loop.first %} aria-current="step"{% endif %}></button>
+      {% endfor %}
+    </nav>
     <button class="botao milho cheio" type="button" id="proximo">Próximo {{ icone('seta') }}</button>
     <a class="botao milho cheio" href="{{ url_for('auth.entrar', proximo=url_for('main.participar_resenha')) }}" id="comecar" data-fim hidden>Criar conta ou entrar</a>
     <a class="explorar" href="{{ url_for('main.inicio') }}" data-fim>Explorar primeiro</a>
@@ -64,18 +118,37 @@
 <script>
   // Marca que a pessoa já viu a apresentação (não aparece de novo neste aparelho).
   try { localStorage.setItem('ppz_apresentado', '1'); } catch (e) {}
+  const palco = document.querySelector('.palco-abertura');
+  const reducao = window.matchMedia('(prefers-reduced-motion: reduce)');
+  palco.querySelector('.danca-repetir').addEventListener('click', () => {
+    palco.classList.remove('danca-ativa');
+    palco.getBoundingClientRect();
+    palco.classList.add('danca-ativa');
+  });
   const slides = document.getElementById('slides');
-  const pontos = [...document.querySelectorAll('#pontos i')];
+  const telas = [...slides.querySelectorAll('.slide')];
+  const pontos = [...document.querySelectorAll('#pontos button')];
   const proximo = document.getElementById('proximo'), comecar = document.getElementById('comecar');
   const atual = () => Math.round(slides.scrollLeft / slides.clientWidth);
   const atualizar = () => {
     const i = atual();
-    pontos.forEach((p, k) => p.classList.toggle('ativo', k === i));
+    pontos.forEach((ponto, k) => {
+      ponto.setAttribute('aria-current', k === i ? 'step' : 'false');
+      telas[k].inert = k !== i;
+    });
     const ultimo = i >= pontos.length - 1;
-    proximo.hidden = ultimo; comecar.hidden = !ultimo;
+    const focoNoAvanco = document.activeElement === (ultimo ? proximo : comecar);
+    proximo.hidden = ultimo;
+    comecar.hidden = !ultimo;
+    if (focoNoAvanco) (ultimo ? comecar : proximo).focus({ preventScroll: true });
   };
+  const irPara = (i) => slides.scrollTo({
+    left: i * slides.clientWidth,
+    behavior: reducao.matches ? 'auto' : 'smooth',
+  });
   slides.addEventListener('scroll', () => requestAnimationFrame(atualizar), { passive: true });
-  proximo.addEventListener('click', () => slides.scrollTo({ left: (atual() + 1) * slides.clientWidth, behavior: 'smooth' }));
-  pontos.forEach((p, k) => p.addEventListener('click', () => slides.scrollTo({ left: k * slides.clientWidth, behavior: 'smooth' })));
+  proximo.addEventListener('click', () => irPara(atual() + 1));
+  pontos.forEach((ponto, k) => ponto.addEventListener('click', () => irPara(k)));
+  atualizar();
 </script>
 {% endblock %}

@@ -87,7 +87,7 @@ MISSOES = [
 RECOMPENSAS_PASSAPORTE = [
     {"pontos": 300, "descricao": "Pamonha grátis em barraca parceira"},
     {"pontos": 500, "descricao": "20% de desconto em restaurante parceiro"},
-    {"pontos": 650, "descricao": "Brinde exclusivo do PPzeiros"},
+    {"pontos": 650, "descricao": "Brinde exclusivo do aPPZeiros"},
 ]
 
 CIRCUITOS = [

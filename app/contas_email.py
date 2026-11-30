@@ -155,7 +155,7 @@ def cadastro():
     if conta:
         vinculo = secrets.token_urlsafe(24)
         session["confirmacao_cadastro"] = vinculo
-        if not _enviar(conta, "auth.confirmar_email", "Confirma teu e-mail no PPzeiros",
+        if not _enviar(conta, "auth.confirmar_email", "Confirma teu e-mail no aPPZeiros",
                        "Abre o link no mesmo navegador em que tu fez o cadastro.",
                        finalidade="cadastro", vinculo=vinculo, proximo=_destino()):
             flash("O envio de e-mail está indisponível agora. Tenta mais tarde.")
@@ -190,7 +190,7 @@ def recuperar_senha():
     _limitar("senha", email)
     conta = _conta(email)
     if conta and conta["verificado"]:
-        _enviar(conta, "auth.redefinir_senha", "Redefine tua senha no PPzeiros",
+        _enviar(conta, "auth.redefinir_senha", "Redefine tua senha no aPPZeiros",
                 "Abre o link para escolher outra senha. Se tu não pediu a troca, ignora este e-mail.",
                 finalidade="senha", proximo=_destino())
     flash("Se esse e-mail tiver uma conta, tu vai receber um link pra redefinir a senha.")
