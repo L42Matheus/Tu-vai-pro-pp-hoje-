@@ -1189,8 +1189,12 @@ body.conta-junina {
 .conta-junina .cartao-auth input { background: #fff; border-color: #ead7bd; }
 .conta-junina .auth-rodape, .conta-junina > .conteudo > .auth-rodape { color: rgba(255, 255, 255, .7); }
 .conta-junina .conteudo > .auth-rodape a { color: var(--milho); }
-.conta-fogueira { display: grid; place-items: center; margin-top: .5rem; }
+.conta-fogueira { display: grid; place-items: center; justify-self: center; margin-top: .5rem; }
 .conta-fogueira svg { width: 96px; height: 72px; overflow: visible; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .conta-fogueira svg { transform-origin: 50% 88%; transition: transform .7s ease-in-out; }
+  .conta-fogueira:hover svg { transform: scale(1.3); }
+}
 .conta-fogueira .fogueira-brilho {
   fill: #ff741e; opacity: .28; filter: blur(13px); transform-origin: 60px 61px;
   animation: fogueira-luz 2.8s ease-in-out infinite;
