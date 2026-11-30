@@ -68,12 +68,11 @@ function arvores(verdes) {
 }
 
 // A Pirâmide do Parque do Povo: telhado de metal em pirâmide, baixo e largo, aberto por baixo (salão de dança),
-// com as escadas salmão subindo pelas quinas, arquibancada azul ao lado e torres de refletor.
+// com torres de refletor em volta.
 function piramide(x, z) {
   const g = new THREE.Group();
   const S = 46, EAVE = 4.5, ALTO = 17;            // lado, altura da beirada, altura do topo
   const meia = S / 2;
-  const salmao = new THREE.MeshLambertMaterial({ color: 0xd9776a });
   const creme = new THREE.MeshLambertMaterial({ color: 0xe9d9b8 });
   // piso do salão
   const piso = new THREE.Mesh(new THREE.BoxGeometry(S - 4, 0.3, S - 4), new THREE.MeshLambertMaterial({ color: 0x4a4458 }));
@@ -98,46 +97,6 @@ function piramide(x, z) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     const pilar = new THREE.Mesh(new THREE.BoxGeometry(1.6, EAVE, 1.6), creme);
     pilar.position.set(sx * (meia - 1), EAVE / 2, sz * (meia - 1)); pilar.castShadow = true; g.add(pilar);
-  }
-  // escadas salmão subindo pelas quinas até o topo (as duas da frente, como na foto)
-  // a escada segue a aresta do telhado e continua na mesma inclinação até o chão
-  const inclinacao = (ALTO - EAVE) / (meia * Math.SQRT2);
-  const alem = EAVE / inclinacao / Math.SQRT2;
-  for (const [sx, sz] of [[-1, 1], [1, 1]]) {
-    const ini = new THREE.Vector3(sx * (meia + alem), 0.6, sz * (meia + alem));
-    const fim = new THREE.Vector3(0, ALTO + 0.6, 0);
-    const dir = fim.clone().sub(ini), L = dir.length();
-    const viga = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, L), salmao);
-    viga.position.copy(ini.clone().add(fim).multiplyScalar(0.5));
-    viga.lookAt(fim);
-    viga.castShadow = true;
-    g.add(viga);
-    const ang = Math.atan2(dir.x, dir.z), n = Math.floor(L / 1.1);
-    const degrau = new THREE.BoxGeometry(2.4, 0.25, 0.7);
-    for (let i = 1; i < n; i++) {
-      const p = ini.clone().add(dir.clone().multiplyScalar(i / n));
-      const d = new THREE.Mesh(degrau, creme);
-      d.position.set(p.x, p.y + 0.7, p.z);
-      d.rotation.y = ang;
-      g.add(d);
-    }
-    // parede baixa salmão onde a escada encosta no chão
-    // pé da escada: bloco de concreto encostado no chão
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.4, 3.4), salmao);
-    pe.position.set(ini.x, 0.7, ini.z);
-    pe.rotation.y = ang;
-    g.add(pe);
-  }
-  // arquibancada azul no lado leste
-  const azul = new THREE.MeshLambertMaterial({ color: 0x3a64c8 });
-  const amarelo = new THREE.MeshLambertMaterial({ color: 0xf0c94a });
-  for (let i = 0; i < 6; i++) {
-    const degrau = new THREE.Mesh(new THREE.BoxGeometry(2, 0.8 * (i + 1), 24), azul);
-    degrau.position.set(meia + 5 + i * 2, 0.4 * (i + 1), 0);
-    degrau.castShadow = true;
-    const borda = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.15, 24.02), amarelo);
-    borda.position.set(meia + 5 + i * 2, 0.8 * (i + 1), 0);
-    g.add(degrau, borda);
   }
   // torres de refletor
   for (const [tx, tz] of [[-meia - 8, -meia - 6], [meia + 18, -meia + 2]]) {
