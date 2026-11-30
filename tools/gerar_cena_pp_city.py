@@ -193,6 +193,12 @@ cena["passagens"] = [{"x": round(metros(lat, lon)[0], 1), "z": round(metros(lat,
                      for lat, lon in PASSAGENS]
 cena["nomes"] = [n for n in nomes if n["classe"] in ("park", "attraction", "theatre", "museum", "place_of_worship", "garden")
                  or n["nome"] == "Quadrilhódromo"]
+# Ilhas de grama pequenas encostadas no viaduto viram asfalto: a rua do Evaldo emenda direto na avenida
+_vc = Point(sum(p["x"] for p in cena["passagens"]) / len(cena["passagens"]),
+            sum(p["z"] for p in cena["passagens"]) / len(cena["passagens"]))
+_ilhas = [v for v in cena["verdes"] if Polygon(v[0]).area < 300 and Polygon(v[0]).centroid.distance(_vc) < 60]
+cena["verdes"] = [v for v in cena["verdes"] if v not in _ilhas]
+cena["asfalto_extra"] = _ilhas
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")

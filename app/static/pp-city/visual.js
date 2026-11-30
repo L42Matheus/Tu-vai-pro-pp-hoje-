@@ -544,3 +544,34 @@ export function acessoViaduto(x, z, dx, dz, h, largura, larguraTabuleiro, rampa)
   g.position.set(x, 0, z);
   return g;
 }
+
+// ---------- grade em volta de um parque (com portão aberto onde um caminho atravessa)
+export function grade(anel, portoes = [], { altura = 2, passo = 2.4 } = {}) {
+  const g = new THREE.Group();
+  const postes = [], barras = [];
+  const livre = (x, z) => portoes.every(([px, pz]) => Math.hypot(x - px, z - pz) > 3);
+  for (let i = 0; i < anel.length; i++) {
+    const [x1, z1] = anel[i], [x2, z2] = anel[(i + 1) % anel.length];
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / passo));
+    for (let k = 0; k < n; k++) {
+      const a = k / n, b = (k + 1) / n;
+      const ax = x1 + (x2 - x1) * a, az = z1 + (z2 - z1) * a, bx = x1 + (x2 - x1) * b, bz = z1 + (z2 - z1) * b;
+      if (!livre((ax + bx) / 2, (az + bz) / 2)) continue;
+      postes.push([ax, az]);
+      for (const y of [0.35, altura - 0.15]) barras.push(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz));
+      // grades verticais entre os postes
+      for (let t = 0.2; t < 1; t += 0.2) {
+        const vx = ax + (bx - ax) * t, vz = az + (bz - az) * t;
+        barras.push(new THREE.Vector3(vx, 0.05, vz), new THREE.Vector3(vx, altura - 0.1, vz));
+      }
+    }
+  }
+  const ferro = new THREE.MeshLambertMaterial({ color: 0x2f5a3f });
+  const poste = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, altura, 0.18), ferro, postes.length);
+  const m = new THREE.Matrix4();
+  postes.forEach(([x, z], i) => poste.setMatrixAt(i, m.makeTranslation(x, altura / 2, z)));
+  g.add(poste);
+  g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(barras),
+    new THREE.LineBasicMaterial({ color: 0x2f5a3f })));
+  return g;
+}

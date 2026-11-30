@@ -212,6 +212,7 @@ function montar(dados) {
     const t = Math.max(0, Math.min(1, ((v.x - ax) * dx + (v.z - az) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(ax + dx * t - v.x, az + dz * t - v.z) < 4;
   }));
+  { const ilhas = plano(dados.asfalto_extra || [], 0x3a3452, 0.12); if (ilhas) cena3d.add(ilhas); }
   cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))));
   if (passagens.length) {
     const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
@@ -257,6 +258,21 @@ function montar(dados) {
     cores: [0xdfe6f2, 0xf0dfe6, 0xe6efe0, 0xf3ead8, 0xe4def0], telhados: [0xb9b6c4, 0xc4c0cc],
     colunas: 8, linhas: 8, chance: 0.2, metrosX: 24, metrosY: 24, forma, janelas: true }));
   cena3d.add(arvores(dados.verdes));
+  // grade em volta do Parque Evaldo Cruz, com portões onde os caminhos entram
+  const evaldo = dados.nomes.find(n => n.nome === 'Parque Evaldo Cruz');
+  const cerca = evaldo && dados.verdes.map(v => v[0]).filter(a => dentro([evaldo.x, evaldo.z], a))
+    .sort((a, b) => b.length - a.length)[0];
+  if (cerca) {
+    const portoes = [];
+    for (const r of dados.ruas) {
+      if (r.c !== 'path' && r.c !== 'track') continue;
+      for (let i = 1; i < r.p.length; i++) {
+        const dA = dentro(r.p[i - 1], cerca), dB = dentro(r.p[i], cerca);
+        if (dA !== dB) portoes.push([(r.p[i - 1][0] + r.p[i][0]) / 2, (r.p[i - 1][1] + r.p[i][1]) / 2]);
+      }
+    }
+    cena3d.add(V.grade(cerca, portoes));
+  }
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) {
     const p3d = piramide(pir.x, pir.z);
