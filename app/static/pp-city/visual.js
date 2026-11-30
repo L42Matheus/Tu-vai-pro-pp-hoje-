@@ -104,25 +104,74 @@ function texturaTelhados() {
   return t;
 }
 
-export function construcoes(itens, { cores, telhados, colunas, linhas, chance, metrosX, metrosY, forma, bairro = false }) {
-  const tex = texturasJanela(colunas, linhas, chance);
-  for (const t of [tex.mapa, tex.luz]) t.repeat.set(1 / metrosX, 1 / metrosY);
-  const mapaTelhado = bairro ? texturaTelhados() : null;
+// Construções no estilo maquete: cores lisas com leve variação, quina marcada por um contorno fino
+// e, só nos prédios altos, uma grade limpa de janelas com algumas acesas.
+export function construcoes(itens, { cores, telhados, colunas = 0, linhas = 0, chance = 0, metrosX = 1, metrosY = 1,
+                                     forma, janelas = false, platibanda = false }) {
+  const tex = janelas ? texturasJanela(colunas, linhas, chance) : null;
+  if (tex) for (const t of [tex.mapa, tex.luz]) t.repeat.set(1 / metrosX, 1 / metrosY);
   const paredes = new Map(), tetos = new Map();
-  const parede = (cor) => paredes.get(cor) || paredes.set(cor, new THREE.MeshLambertMaterial({
-    color: cor, map: tex.mapa, emissive: 0xffc76a, emissiveMap: tex.luz, emissiveIntensity: 0.95 })).get(cor);
-  const teto = (cor) => tetos.get(cor) || tetos.set(cor, new THREE.MeshLambertMaterial(
-    mapaTelhado ? { color: 0xffffff, map: mapaTelhado } : { color: cor })).get(cor);
+  const parede = (cor) => paredes.get(cor) || paredes.set(cor, new THREE.MeshLambertMaterial(tex
+    ? { color: cor, map: tex.mapa, emissive: 0xffc76a, emissiveMap: tex.luz, emissiveIntensity: 0.8 }
+    : { color: cor })).get(cor);
+  const teto = (cor) => tetos.get(cor) || tetos.set(cor, new THREE.MeshLambertMaterial({ color: cor })).get(cor);
+  const quinas = [];
   const grupo = new THREE.Group();
+  if (!janelas) {
+    // casario: tudo numa geometria só, com a cor de cada casa nos vértices (leve no celular)
+    const geos = [];
+    const cTeto = new THREE.Color(), cParede = new THREE.Color();
+    for (const item of itens) {
+      const [anel, ...buracos] = item.a;
+      const g = new THREE.ExtrudeGeometry(forma(anel, buracos), { depth: item.h, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      g.deleteAttribute('uv');
+      const k = Math.abs(Math.round(anel[0][0] * 13 + anel[0][1] * 7));
+      cTeto.set(telhados[k % telhados.length]);
+      cParede.set(cores[k % cores.length]);
+      const n = g.attributes.normal, cor = new Float32Array(n.count * 3);
+      for (let v = 0; v < n.count; v++) {
+        const c = n.getY(v) > 0.5 ? cTeto : cParede;
+        cor[v * 3] = c.r; cor[v * 3 + 1] = c.g; cor[v * 3 + 2] = c.b;
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(cor, 3));
+      geos.push(g.index ? g.toNonIndexed() : g);
+      quinas.push(new THREE.EdgesGeometry(g, 30));
+    }
+    if (geos.length) {
+      const m = new THREE.Mesh(mergeGeometries(geos), new THREE.MeshLambertMaterial({ vertexColors: true }));
+      m.castShadow = true;
+      m.receiveShadow = true;
+      grupo.add(m);
+      grupo.add(new THREE.LineSegments(mergeGeometries(quinas),
+        new THREE.LineBasicMaterial({ color: 0x3a2f4a, transparent: true, opacity: 0.3 })));
+    }
+    return grupo;
+  }
   itens.forEach((item, i) => {
     const [anel, ...buracos] = item.a;
     const g = new THREE.ExtrudeGeometry(forma(anel, buracos), { depth: item.h, bevelEnabled: false });
     g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, [teto(mapaTelhado ? 'bairro' : telhados[i % telhados.length]), parede(cores[(i * 7) % cores.length])]);
+    const k = Math.abs(Math.round(anel[0][0] * 13 + anel[0][1] * 7));  // variação fixa por construção
+    const m = new THREE.Mesh(g, [teto(telhados[k % telhados.length]), parede(cores[k % cores.length])]);
     m.castShadow = true;
     m.receiveShadow = true;
     grupo.add(m);
+    quinas.push(new THREE.EdgesGeometry(g, 30));
+    if (platibanda) {  // mureta em volta do teto, como nas casas e lojas de Campina
+      const borda = new THREE.ExtrudeGeometry(forma(anel, buracos), { depth: 0.6, bevelEnabled: false });
+      borda.rotateX(-Math.PI / 2);
+      borda.translate(0, item.h, 0);
+      borda.scale(1, 1, 1);
+      const mureta = new THREE.Mesh(borda, parede(cores[k % cores.length]));
+      mureta.scale.set(1, 1, 1);
+      grupo.add(mureta);
+    }
   });
+  if (quinas.length) {
+    grupo.add(new THREE.LineSegments(mergeGeometries(quinas),
+      new THREE.LineBasicMaterial({ color: 0x3a2f4a, transparent: true, opacity: 0.35 })));
+  }
   return grupo;
 }
 

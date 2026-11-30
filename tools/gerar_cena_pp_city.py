@@ -147,10 +147,29 @@ for bloco in polygonize(todas):
         continue
     if prediosu is not None:
         miolo = miolo.difference(prediosu.buffer(1))
-    semente = int(hashlib.md5(f"{bloco.centroid.x:.0f},{bloco.centroid.y:.0f}".encode()).hexdigest()[:6], 16)
-    h = 4 + semente % 9                       # 4 a 12 m, sempre igual pro mesmo quarteirão
-    for a in aneis(miolo):
-        quarteiroes.append({"h": h, "a": a})
+    # casario: lotes de ~8 m de frente ao longo da rua, ~14 m de fundo, quintal livre no meio
+    import random
+    rnd = random.Random(f"{bloco.centroid.x:.0f},{bloco.centroid.y:.0f}")
+    rect = miolo.minimum_rotated_rectangle
+    xs, ys = rect.exterior.coords.xy
+    ang = math.atan2(ys[1] - ys[0], xs[1] - xs[0])
+    from shapely import affinity
+    reto = affinity.rotate(miolo, -ang, origin=(0, 0), use_radians=True)
+    faixa = reto.difference(reto.buffer(-14, join_style=2))   # só a beirada do quarteirão
+    minx, miny, maxx, maxy = reto.bounds
+    y = miny
+    while y < maxy:
+        x = minx
+        while x < maxx:
+            frente = rnd.uniform(6, 11)
+            lote = box(x + 0.4, y + 0.4, x + frente - 0.4, y + 14 - 0.4).intersection(faixa)
+            if not lote.is_empty and lote.area > 18:
+                lote = affinity.rotate(lote, ang, origin=(0, 0), use_radians=True)
+                h = rnd.choice([3.5, 3.5, 4, 4.5, 6.5, 7, 9])   # térreo, alguns sobrados
+                for a in aneis(lote):
+                    quarteiroes.append({"h": h, "a": a})
+            x += frente
+        y += 14
 cena["quarteiroes"] = quarteiroes
 # Lugares do dia a dia (OSM, classe do POI -> categoria do mapa)
 CATEGORIAS = {

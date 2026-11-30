@@ -206,21 +206,20 @@ function montar(dados) {
   };
   cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !r.p.some(naPiramide))));
   // casas baixas: paredes claras, telhado de barro, janelas pequenas
-  cena3d.add(V.construcoes(dados.quarteiroes, {
-    cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6], telhados: [0xc0603c, 0xb0533a, 0xcf7a4a, 0xa94f36],
-    colunas: 6, linhas: 3, chance: 0.08, metrosX: 24, metrosY: 9, forma, bairro: true }));
+  // quarteirões: casario baixo, paredes claras e teto de laje/telha em tons quentes, sem janelas
+  const CASARIO = { cores: [0xf4e7d2, 0xefdcc0, 0xf6ead9, 0xe9d5bd, 0xf2e1cf],
+                    telhados: [0xd98f6a, 0xcf8461, 0xe2a37f, 0xc9a58c, 0xe6cdb5] };
+  cena3d.add(V.construcoes(dados.quarteiroes, { ...CASARIO, forma }));
   // (sem o contorno da própria Pirâmide que vem do OSM: ela é modelada à parte)
   const pirOsm = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   const longeDaPiramide = (p) => !pirOsm || p.a[0].reduce((acc, [x, z]) => acc + Math.hypot(x - pirOsm.x, z - pirOsm.z), 0) / p.a[0].length > 30;
   const construcoesOsm = dados.predios.filter(longeDaPiramide);
-  // casas e lojas baixas (a maioria no OSM vem sem altura, com 5 m): telhado de barro, pouca luz
-  cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h < 10), {
-    cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6, 0xe7d3c0], telhados: [0xb8664a, 0xa65a42, 0xc98a62, 0x8f8a99],
-    colunas: 4, linhas: 2, chance: 0.12, metrosX: 14, metrosY: 6, forma }));
-  // prédios altos de verdade: cobertura cinza, algumas janelas acesas
+  // casas e lojas baixas: mesmo casario, sem janelas
+  cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h < 10), { ...CASARIO, forma }));
+  // prédios altos: tons pastel, grade de janelas com poucas acesas
   cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h >= 10), {
-    cores: CORES.predios, telhados: [0x8a8496, 0x9a90a8, 0x7d7890],
-    colunas: 8, linhas: 8, chance: 0.28, metrosX: 28, metrosY: 26, forma }));
+    cores: [0xdfe6f2, 0xf0dfe6, 0xe6efe0, 0xf3ead8, 0xe4def0], telhados: [0xb9b6c4, 0xc4c0cc],
+    colunas: 8, linhas: 8, chance: 0.2, metrosX: 24, metrosY: 24, forma, janelas: true }));
   cena3d.add(arvores(dados.verdes));
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) {
