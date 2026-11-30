@@ -622,8 +622,6 @@ body.home .conteudo { margin-top: 1rem; gap: 1.1rem; }
 .placar-home { font: 800 1.15rem var(--f-titulo); margin-top: .35rem; color: rgba(255,255,255,.85); }
 .placar-home strong { font-size: 2.1rem; color: #fff; }
 .titulo-home { font-size: .82rem; color: rgba(255,255,255,.75); margin-top: .1rem; }
-.chama { color: var(--milho); }
-.chama .ic { width: 30px; height: 30px; }
 .trilho-home { height: 7px; border-radius: 99px; background: rgba(255,255,255,.22); margin: .9rem 0 .75rem; overflow: hidden; }
 .trilho-home i { display: block; height: 100%; background: var(--milho); border-radius: 99px; }
 .contador-home-acoes { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .3rem .6rem; }
@@ -1191,6 +1189,8 @@ body.conta-junina {
 .conta-junina .conteudo > .auth-rodape a { color: var(--milho); }
 .conta-fogueira { display: grid; place-items: center; justify-self: center; margin-top: .5rem; }
 .conta-fogueira svg { width: 96px; height: 72px; overflow: visible; }
+.contador-home-topo .conta-fogueira { flex: 0 0 auto; margin: 0; }
+.contador-home-topo .conta-fogueira svg { width: 60px; height: 45px; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .conta-fogueira svg { transform-origin: 50% 88%; transition: transform .7s ease-in-out; }
   .conta-fogueira:hover svg { transform: scale(1.3); }

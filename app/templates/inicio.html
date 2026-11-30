@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_conta.html" import fogueira %}
 {% block classe_body %}home{% endblock %}
 {% block head_extra %}
 {% if not logado %}
@@ -29,7 +30,7 @@
       <p class="placar-home"><strong>{{ contador.qtd }}</strong>/{{ contador.total }}</p>
       <p class="titulo-home">{{ contador.titulo or 'Bora estrear no PP?' }}</p>
     </div>
-    <span class="chama">{{ icone('fogo') }}</span>
+    {{ fogueira() }}
   </div>
   <div class="trilho-home"><i style="width: {{ contador.pct }}%"></i></div>
   <div class="contador-home-acoes">
