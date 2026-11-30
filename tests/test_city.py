@@ -24,7 +24,7 @@ def test_mapa_abre_pra_todo_mundo_e_so_moderacao_marca(app):
     visita = app.test_client()
     pagina = visita.get("/pp-city").get_data(as_text=True)
     assert "pp-city-mapa" in pagina and "vendor/three-0.170.0/three.module.min.js" in pagina and "pp-city/cena.json" in pagina
-    assert "Modo moderação" not in pagina
+    assert "Modo moderação" not in pagina and "Mostrar no mapa" in pagina
     assert visita.get("/pp-city/pontos.json").json == {"pontos": []}
     ana = pessoa(app, "Ana", "ana@e.com", passe=False)
     assert ana.post("/pp-city/pontos", json=PALCO, headers=token(ana)).status_code == 404

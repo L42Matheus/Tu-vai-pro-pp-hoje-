@@ -21,7 +21,8 @@
          data-base="{{ url_for('city.mapa') }}/pontos"
          data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
-         data-motivos='{{ motivos | tojson }}'>
+         data-motivos='{{ motivos | tojson }}'
+         data-tipos='{{ tipos | tojson }}'>
   <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
     <div class="pp-city-botoes">
       <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">⛶</button>
@@ -33,9 +34,10 @@
   </div>
   <p class="pp-city-aviso" hidden>Não deu pra abrir a maquete. Teu navegador precisa de WebGL; tenta atualizar a página.</p>
   <p class="pp-city-credito">Formas do mapa: © colaboradores do OpenStreetMap</p>
-  <nav class="filtros pp-city-legenda" aria-label="Tipos de ponto">
-    {% for id, emoji, nome in tipos %}<button type="button" class="pp-city-filtro" data-tipo="{{ id }}" aria-pressed="true">{{ emoji }} {{ nome }}</button>{% endfor %}
-  </nav>
+  <div class="pp-city-filtros" hidden>
+    <p class="pp-city-filtros-titulo">Mostrar no mapa <small>· toca pra esconder ou mostrar</small></p>
+    <nav class="filtros pp-city-legenda" aria-label="Mostrar no mapa"></nav>
+  </div>
   {% if logado %}
   <div class="cartao pp-city-admin">
     <b>{{ icone('pin') }} {{ 'Modo moderação' if admin else 'Ajuda a montar o mapa' }}</b>
