@@ -25,6 +25,11 @@ const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmaci
                   servicos: ['🅿️', 'Serviços'] };
 const escondidos = new Set(['servicos']);
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+// O pátio do Parque do Povo é mais baixo que a rua; tudo que fica nele vai num grupo rebaixado
+const PATIO_Y = -3.2;
+const patioPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PATIO_Y);
+let noPatio = () => false;
+let rebaixo = null;
 
 function forma(anel, buracos = []) {
   const s = new THREE.Shape(anel.map(([x, z]) => new THREE.Vector2(x, -z)));
@@ -190,12 +195,31 @@ function montar(dados) {
   const pirB = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   const buraco = pirB ? contornoBuraco(pirB.x, pirB.z) : null;
   const temBuraco = (anel) => buraco && buraco.every(p => dentro(p, anel));
-  const chao = plano([[[[-r, -r], [r, -r], [r, r], [-r, r]], ...(buraco ? [buraco] : [])]], CORES.chao, 0);
+  const patioAnel = dados.patios?.[0]?.[0];
+  noPatio = (pt) => !!patioAnel && dentro(pt, patioAnel);
+  const chao = plano([[[[-r, -r], [r, -r], [r, r], [-r, r]], ...(patioAnel ? [patioAnel] : buraco ? [buraco] : [])]], CORES.chao, 0);
   cena3d.add(chao);
+  rebaixo = new THREE.Group();
+  rebaixo.position.y = PATIO_Y;
+  cena3d.add(rebaixo);
   const patios = (dados.patios || []).map(([anel, ...furos]) => temBuraco(anel) ? [anel, ...furos, buraco] : [anel, ...furos]);
-  [plano(dados.quadras, 0x8a7a6a, 0.03), plano(dados.verdes, CORES.verde, 0.06), V.agua(dados.agua, forma, 0.09),
-   V.pisoPatio(patios, forma, 0.07)]
+  [plano(dados.quadras, 0x8a7a6a, 0.03), plano(dados.verdes, CORES.verde, 0.06), V.agua(dados.agua, forma, 0.09)]
     .filter(Boolean).forEach(m => cena3d.add(m));
+  { const piso = V.pisoPatio(patios, forma, 0.07); if (piso) rebaixo.add(piso); }
+  if (patioAnel) {
+    // beira do pátio: laje com pilares onde encosta na avenida, muro de arrimo no resto
+    // só a avenida entre o pátio e o Evaldo Cruz (Av. Mal. Floriano Peixoto) tem a laje com pilares
+    const ev0 = dados.nomes.find(n => n.nome === 'Parque Evaldo Cruz');
+    const avenidas = dados.ruas.filter(r => (r.c === 'primary' || r.c === 'trunk') && ev0
+      && r.p.some(([x, z]) => Math.hypot(x - ev0.x, z - ev0.z) < 160));
+    const pertoAvenida = (x, z) => avenidas.some(r => r.p.some((pt, i) => {
+      if (!i) return false;
+      const [ax, az] = r.p[i - 1], [bx, bz] = pt, dx = bx - ax, dz = bz - az;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      return Math.hypot(ax + dx * t - x, az + dz * t - z) < r.l / 2 + 6;
+    }));
+    cena3d.add(V.beiraPatio(patioAnel, PATIO_Y, pertoAvenida));
+  }
   // caminhos do OSM que caem dentro do salão rebaixado ficariam flutuando: saem
   // (inclui a faixa da escada até a rua, onde o OSM desenha os degraus como linha)
   const naPiramide = ([wx, wz]) => {
@@ -216,8 +240,8 @@ function montar(dados) {
   }));
   { const ilhas = plano(dados.asfalto_extra || [], 0x3a3452, 0.12); if (ilhas) cena3d.add(ilhas); }
   // no trecho do viaduto a avenida passa por cima: o pedaço dela no chão (embaixo do tabuleiro e das rampas) sai
-  // o viaduto fica no meio, entre os dois cruzamentos (as ruas emendam na avenida no chão, antes e depois dele)
-  const VIA = { vao: 16, rampa: 8, alto: 3.2, larg: 15, desloc: 15 };
+  // viaduto comprido na beira do pátio, do cruzamento da esquerda até antes da rua que sobe pro norte (que emenda no chão)
+  const VIA = { vao: 58, rampa: 6, alto: 3.2, larg: 15, desloc: -41 };
   let sobViaduto = () => false;
   let VC = null;
   if (passagens.length) {
@@ -242,9 +266,12 @@ function montar(dados) {
     if (atual.length > 1) pedacos.push(atual);
     return pedacos.map(p => ({ ...r, p }));
   };
-  cena3d.add(V.ruas(dados.ruas
+  const listaRuas = dados.ruas
     .filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))
-    .flatMap(r => (r.c === 'path' || r.c === 'track' || !r.p.some(sobViaduto)) ? [r] : recortar(r))));
+    .flatMap(r => (r.c === 'path' || r.c === 'track' || !r.p.some(sobViaduto)) ? [r] : recortar(r));
+  const doPatio = (r) => (r.c === 'path' || r.c === 'track' || r.c === 'service') && r.p.filter(noPatio).length > r.p.length / 2;
+  cena3d.add(V.ruas(listaRuas.filter(r => !doPatio(r))));
+  rebaixo.add(V.ruas(listaRuas.filter(doPatio)));
   if (VC) {
     const mx = VC.x, mz = VC.z;
     // de que lado do viaduto fica o Evaldo Cruz (é ali que a grade passa por cima)
@@ -286,7 +313,9 @@ function montar(dados) {
   // (sem o contorno da própria Pirâmide que vem do OSM: ela é modelada à parte)
   const pirOsm = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   const longeDaPiramide = (p) => !pirOsm || p.a[0].reduce((acc, [x, z]) => acc + Math.hypot(x - pirOsm.x, z - pirOsm.z), 0) / p.a[0].length > 30;
-  const construcoesOsm = dados.predios.filter(longeDaPiramide);
+  const centro = (p) => [p.a[0].reduce((a, q) => a + q[0], 0) / p.a[0].length, p.a[0].reduce((a, q) => a + q[1], 0) / p.a[0].length];
+  rebaixo.add(V.construcoes(dados.predios.filter(longeDaPiramide).filter(p => noPatio(centro(p))), { cores: [0xf4e7d2], telhados: [0xc9a58c], forma }));
+  const construcoesOsm = dados.predios.filter(longeDaPiramide).filter(p => !noPatio(centro(p)));
   // casas e lojas baixas: mesmo casario, sem janelas
   cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h < 10), { ...CASARIO, forma }));
   // prédios altos: tons pastel, grade de janelas com poucas acesas
@@ -318,10 +347,10 @@ function montar(dados) {
     const p3d = piramide(pir.x, pir.z);
     p3d.userData = { painel: 'noite' };
     clicaveis.push(p3d);
-    cena3d.add(p3d);
+    rebaixo.add(p3d);
   }
-  cena3d.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
-  cena3d.add(V.baloes(patios));
+  rebaixo.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
+  rebaixo.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
   const nomes = {
     'Pirâmide do Parque do Povo': ['Pirâmide', 32], 'Parque do Povo': ['Parque do Povo', 26],
@@ -381,7 +410,7 @@ const v = new THREE.Vector3();
 function posicionarPinos() {
   const w = caixa.clientWidth, h = caixa.clientHeight;
   for (const m of marcadores.values()) {
-    v.set(m.x, 6, m.z).project(camera);
+    v.set(m.x, (m.y || 0) + 6, m.z).project(camera);
     const visivel = v.z < 1 && !escondidos.has(m.p.tipo) && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
     m.el.hidden = !visivel;
     if (visivel) {
@@ -475,9 +504,10 @@ function adicionar(p) {
   const emoji = document.createElement('span');
   emoji.textContent = p.emoji;
   el.append(emoji);
-  const m = { p, x, z, el };
+  const m = { p, x, z, el, y: noPatio([x, z]) ? PATIO_Y : 0 };
   if (p.tipo === 'palco' && cena3d) {
     m.objeto = V.palco(x, z);
+    m.objeto.position.y = m.y;
     m.objeto.userData = { painel: 'palco', nome: p.nome };
     clicaveis.push(m.objeto);
     cena3d.add(m.objeto);
@@ -564,9 +594,10 @@ if (logado) {
     raio.setFromCamera(ponteiro, camera);
     const ponto = new THREE.Vector3();
     if (!raio.ray.intersectPlane(chaoPlano, ponto)) return;
+    if (noPatio([ponto.x, ponto.z])) raio.ray.intersectPlane(patioPlano, ponto);  // pátio é mais baixo
     local = conv.paraLatLon(ponto.x, ponto.z);
     previa?.el.remove();
-    previa = { p: { tipo: 'outro' }, x: ponto.x, z: ponto.z, el: Object.assign(document.createElement('span'), { className: 'pp-city-pino previa', textContent: '＋' }) };
+    previa = { p: { tipo: 'outro' }, x: ponto.x, z: ponto.z, y: noPatio([ponto.x, ponto.z]) ? PATIO_Y : 0, el: Object.assign(document.createElement('span'), { className: 'pp-city-pino previa', textContent: '＋' }) };
     camadaPinos.append(previa.el);
     marcadores.set('previa', previa);
     form.hidden = false;

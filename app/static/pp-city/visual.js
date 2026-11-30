@@ -512,6 +512,16 @@ export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, la
     }
   }
   // o vão é aberto dos dois lados: é por ele que se passa a pé do pátio pro Evaldo Cruz
+  // luz quente embaixo do tabuleiro, entre os pilares
+  const luz = new THREE.MeshBasicMaterial({ color: 0xffc46b });
+  for (let d = -vao / 2 + 7; d <= vao / 2 - 7; d += 6) {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 0.5), luz);
+    lamp.position.set(d, alto - 1.3, 0);
+    g.add(lamp);
+  }
+  const brilho = new THREE.PointLight(0xffb25c, 260, 2 * vao, 1.6);
+  brilho.position.set(0, alto - 1.6, 0);
+  g.add(brilho);
   g.rotation.y = -THREE.MathUtils.degToRad(angAvenida);
   g.position.set(x, 0, z);
   return g;
@@ -578,4 +588,67 @@ export function grade(anel, portoes = [], { altura = 2, passo = 2.4, fechado = t
   g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(barras),
     new THREE.LineBasicMaterial({ color: 0x2f5a3f })));
   return g;
+}
+
+// ---------- beira do pátio rebaixado do Parque do Povo
+// Na beira encostada na avenida, a laje dela avança sobre o pátio com pilares e luz quente embaixo;
+// no resto da volta, muro de arrimo com guarda-corpo. fundo < 0 é o nível do pátio.
+export function beiraPatio(anel, fundo, ehAvenida, { balanco = 5.5 } = {}) {
+  const g = new THREE.Group();
+  const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
+  const laje = new THREE.MeshLambertMaterial({ color: 0xcfc6b8 });
+  const ferro = new THREE.MeshLambertMaterial({ color: 0x8c8aa0 });
+  const luz = new THREE.MeshBasicMaterial({ color: 0xffc46b });
+  const H = -fundo;
+  const pilar = new THREE.BoxGeometry(1, H - 0.6, 1);
+  let luzes = 0;
+  for (let i = 0; i < anel.length; i++) {
+    const [x1, z1] = anel[i], [x2, z2] = anel[(i + 1) % anel.length];
+    const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+    if (len < 0.5) continue;
+    const ux = dx / len, uz = dz / len;
+    // normal apontando pra dentro do pátio
+    let nx = -uz, nz = ux;
+    const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+    if (!dentroAnel([mx + nx, mz + nz], anel)) { nx = -nx; nz = -nz; }
+    const ang = Math.atan2(dz, dx);
+    const peca = (geo, mat, cx, cy, cz) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(cx, cy, cz); m.rotation.y = -ang; m.castShadow = true; m.receiveShadow = true; g.add(m); return m;
+    };
+    if (ehAvenida(mx, mz)) {
+      // laje em balanço sobre o pátio
+      peca(new THREE.BoxGeometry(len + 0.4, 0.6, balanco), laje, mx + nx * balanco / 2, -0.3, mz + nz * balanco / 2);
+      // mureta na beira da laje
+      peca(new THREE.BoxGeometry(len + 0.4, 0.9, 0.35), concreto, mx + nx * (balanco - 0.2), 0.45, mz + nz * (balanco - 0.2));
+      // pilares e luzes embaixo
+      const n = Math.max(1, Math.floor(len / 6));
+      for (let k = 0; k <= n; k++) {
+        const t = n ? k / n : 0.5, px = x1 + dx * t + nx * (balanco - 0.8), pz = z1 + dz * t + nz * (balanco - 0.8);
+        peca(pilar, concreto, px, fundo + (H - 0.6) / 2, pz);
+        if (k < n) {
+          const lx = x1 + dx * (t + 0.5 / n) + nx * balanco / 2, lz = z1 + dz * (t + 0.5 / n) + nz * balanco / 2;
+          peca(new THREE.BoxGeometry(2, 0.08, 0.5), luz, lx, -0.65, lz);
+          if (luzes++ % 4 === 0) {
+            const p = new THREE.PointLight(0xffb25c, 90, 22, 1.6); p.position.set(lx, -1.2, lz); g.add(p);
+          }
+        }
+      }
+      // parede de fundo, recuada embaixo da avenida
+      peca(new THREE.BoxGeometry(len + 0.4, H, 0.4), concreto, mx, fundo / 2, mz);
+    } else {
+      // muro de arrimo e guarda-corpo
+      peca(new THREE.BoxGeometry(len + 0.4, H, 0.5), concreto, mx, fundo / 2, mz);
+      peca(new THREE.BoxGeometry(len, 0.1, 0.1), ferro, mx, 1, mz);
+    }
+  }
+  return g;
+}
+
+function dentroAnel([x, z], anel) {
+  let d = false;
+  for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) {
+    const [xi, zi] = anel[i], [xj, zj] = anel[j];
+    if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d;
+  }
+  return d;
 }
