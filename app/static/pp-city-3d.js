@@ -217,7 +217,11 @@ function montar(dados) {
   if (passagens.length) {
     const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
     const VIA = { vao: 24, rampa: 14, alto: 3.2, larg: 15 };
-    cena3d.add(V.viaduto(mx, mz, passagens[0].ang, VIA));
+    // de que lado do viaduto fica o Evaldo Cruz (é ali que a grade passa por cima)
+    const ev = dados.nomes.find(n => n.nome === 'Parque Evaldo Cruz');
+    const th = -THREE.MathUtils.degToRad(passagens[0].ang);
+    const ladoGrade = ev ? Math.sign((ev.x - mx) * Math.sin(th) + (ev.z - mz) * Math.cos(th)) : 0;
+    cena3d.add(V.viaduto(mx, mz, passagens[0].ang, { ...VIA, ladoGrade }));
     // ruas que encontram a avenida no trecho do viaduto chegam por cima, não passam por baixo
     const ang = THREE.MathUtils.degToRad(passagens[0].ang), ux = Math.cos(ang), uz = Math.sin(ang);
     const feitos = new Set();

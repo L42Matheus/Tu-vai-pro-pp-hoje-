@@ -193,12 +193,24 @@ cena["passagens"] = [{"x": round(metros(lat, lon)[0], 1), "z": round(metros(lat,
                      for lat, lon in PASSAGENS]
 cena["nomes"] = [n for n in nomes if n["classe"] in ("park", "attraction", "theatre", "museum", "place_of_worship", "garden")
                  or n["nome"] == "Quadrilhódromo"]
-# Ilhas de grama pequenas encostadas no viaduto viram asfalto: a rua do Evaldo emenda direto na avenida
-_vc = Point(sum(p["x"] for p in cena["passagens"]) / len(cena["passagens"]),
-            sum(p["z"] for p in cena["passagens"]) / len(cena["passagens"]))
-_ilhas = [v for v in cena["verdes"] if Polygon(v[0]).area < 300 and Polygon(v[0]).centroid.distance(_vc) < 60]
-cena["verdes"] = [v for v in cena["verdes"] if v not in _ilhas]
-cena["asfalto_extra"] = _ilhas
+# A ilha de grama entre a rua do Evaldo e a avenida fica, mas menor: some só o pedaço
+# encostado no viaduto (até ~11 m do eixo da avenida), pra rua emendar direto nele.
+from shapely.geometry import LineString as _LS
+_ang = math.radians(cena["passagens"][0]["ang"])
+_cx = sum(p["x"] for p in cena["passagens"]) / len(cena["passagens"])
+_cz = sum(p["z"] for p in cena["passagens"]) / len(cena["passagens"])
+_eixo = _LS([(_cx - 40 * math.cos(_ang), _cz - 40 * math.sin(_ang)), (_cx + 40 * math.cos(_ang), _cz + 40 * math.sin(_ang))])
+_corte = _eixo.buffer(11, cap_style=2)
+_novos = []
+for v in cena["verdes"]:
+    P = Polygon(v[0], v[1:])
+    if P.area < 300 and P.intersects(_corte):
+        P = P.difference(_corte)
+        _novos += aneis(P) if not P.is_empty else []
+    else:
+        _novos.append(v)
+cena["verdes"] = _novos
+cena["asfalto_extra"] = []
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")

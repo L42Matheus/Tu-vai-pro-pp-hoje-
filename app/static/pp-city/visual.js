@@ -446,7 +446,7 @@ export function palco(x, z) {
 
 // ---------- viaduto: a avenida sobe por cima e, embaixo, no nível do pátio, um vão coberto com pilares
 // liga a pé o Parque do Povo ao Parque Evaldo Cruz
-export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, larg = 15 } = {}) {
+export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, larg = 15, ladoGrade = 0 } = {}) {
   const g = new THREE.Group();
   const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
   const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
@@ -485,8 +485,12 @@ export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, la
   for (let d = -vao / 2 + 2; d < vao / 2 - 2; d += 7) {
     const t = new THREE.Mesh(new THREE.BoxGeometry(3, 0.06, 0.35), faixa); t.position.set(d, alto + 0.07, 0); g.add(t);
   }
-  // muretas de concreto nas beiradas do viaduto (como na foto, vistas do pátio)
+  // beiradas do viaduto: mureta de concreto; do lado do parque cercado, a grade dele continua por cima
   for (const lado of [-1, 1]) {
+    if (lado === ladoGrade) {
+      g.add(grade([[-vao / 2, lado * (larg / 2 - 0.2)], [vao / 2, lado * (larg / 2 - 0.2)]], [], { fechado: false, base: alto }));
+      continue;
+    }
     const mureta = new THREE.Mesh(new THREE.BoxGeometry(vao, 1, 0.35), concreto);
     mureta.position.set(0, alto + 0.5, lado * (larg / 2 - 0.2));
     mureta.castShadow = true;
@@ -546,11 +550,11 @@ export function acessoViaduto(x, z, dx, dz, h, largura, larguraTabuleiro, rampa)
 }
 
 // ---------- grade em volta de um parque (com portão aberto onde um caminho atravessa)
-export function grade(anel, portoes = [], { altura = 2, passo = 2.4 } = {}) {
+export function grade(anel, portoes = [], { altura = 2, passo = 2.4, fechado = true, base = 0 } = {}) {
   const g = new THREE.Group();
   const postes = [], barras = [];
   const livre = (x, z) => portoes.every(([px, pz]) => Math.hypot(x - px, z - pz) > 3);
-  for (let i = 0; i < anel.length; i++) {
+  for (let i = 0; i < (fechado ? anel.length : anel.length - 1); i++) {
     const [x1, z1] = anel[i], [x2, z2] = anel[(i + 1) % anel.length];
     const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(len / passo));
     for (let k = 0; k < n; k++) {
@@ -558,18 +562,18 @@ export function grade(anel, portoes = [], { altura = 2, passo = 2.4 } = {}) {
       const ax = x1 + (x2 - x1) * a, az = z1 + (z2 - z1) * a, bx = x1 + (x2 - x1) * b, bz = z1 + (z2 - z1) * b;
       if (!livre((ax + bx) / 2, (az + bz) / 2)) continue;
       postes.push([ax, az]);
-      for (const y of [0.35, altura - 0.15]) barras.push(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz));
+      for (const y of [base + 0.35, base + altura - 0.15]) barras.push(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz));
       // grades verticais entre os postes
       for (let t = 0.2; t < 1; t += 0.2) {
         const vx = ax + (bx - ax) * t, vz = az + (bz - az) * t;
-        barras.push(new THREE.Vector3(vx, 0.05, vz), new THREE.Vector3(vx, altura - 0.1, vz));
+        barras.push(new THREE.Vector3(vx, base + 0.05, vz), new THREE.Vector3(vx, base + altura - 0.1, vz));
       }
     }
   }
   const ferro = new THREE.MeshLambertMaterial({ color: 0x2f5a3f });
   const poste = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, altura, 0.18), ferro, postes.length);
   const m = new THREE.Matrix4();
-  postes.forEach(([x, z], i) => poste.setMatrixAt(i, m.makeTranslation(x, altura / 2, z)));
+  postes.forEach(([x, z], i) => poste.setMatrixAt(i, m.makeTranslation(x, base + altura / 2, z)));
   g.add(poste);
   g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(barras),
     new THREE.LineBasicMaterial({ color: 0x2f5a3f })));
