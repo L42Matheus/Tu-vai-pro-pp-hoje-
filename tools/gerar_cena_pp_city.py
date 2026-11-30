@@ -211,6 +211,29 @@ for v in cena["verdes"]:
         _novos.append(v)
 cena["verdes"] = _novos
 cena["asfalto_extra"] = []
+# O vão do viaduto liga os dois parques: o Evaldo Cruz vai até a beirada do viaduto (menos onde passa a
+# rua lateral, que sobe pra avenida) e o portão dele fica na saída do vão.
+_ev = next((n for n in cena["nomes"] if n["nome"] == "Parque Evaldo Cruz"), None)
+if _ev:
+    _ux, _uz = math.cos(_ang), math.sin(_ang)
+    def _pt(al, ac):
+        return (_cx + al * _ux - ac * _uz, _cz + al * _uz + ac * _ux)
+    _lado = -1 if (-(_ev["x"] - _cx) * _uz + (_ev["z"] - _cz) * _ux) < 0 else 1
+    _faixa = Polygon([_pt(-12, _lado * 7.5), _pt(12, _lado * 7.5), _pt(12, _lado * 16), _pt(-12, _lado * 16)])
+    _vias = unary_union([LineString(r["p"]).buffer(r["l"] / 2 + 1.6) for r in cena["ruas"]
+                         if r["c"] not in ("path", "track") and len(r["p"]) > 1])
+    _novos = []
+    for v in cena["verdes"]:
+        P = Polygon(v[0], v[1:])
+        if P.contains(Point(_ev["x"], _ev["z"])):
+            P = unary_union([P, _faixa.difference(_vias)]).buffer(0.3).buffer(-0.3)
+            P = max(getattr(P, "geoms", [P]), key=lambda g: g.area)
+            _novos += aneis(P)
+        else:
+            _novos.append(v)
+    cena["verdes"] = _novos
+    _px, _pz = _pt(-4, _lado * 7.5)
+    cena["portoes_evaldo"] = [[round(_px, 1), round(_pz, 1)]]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})
 import os; print(os.path.getsize("cena.json") // 1024, "KB")

@@ -213,7 +213,32 @@ function montar(dados) {
     return Math.hypot(ax + dx * t - v.x, az + dz * t - v.z) < 4;
   }));
   { const ilhas = plano(dados.asfalto_extra || [], 0x3a3452, 0.12); if (ilhas) cena3d.add(ilhas); }
-  cena3d.add(V.ruas(dados.ruas.filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))));
+  // no trecho do viaduto a avenida passa por cima: o pedaço dela no chão (embaixo do tabuleiro e das rampas) sai
+  const VIA = { vao: 24, rampa: 14, alto: 3.2, larg: 15 };
+  let sobViaduto = () => false;
+  if (passagens.length) {
+    const vx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, vz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
+    const va = THREE.MathUtils.degToRad(passagens[0].ang), ux = Math.cos(va), uz = Math.sin(va);
+    sobViaduto = ([x, z]) => Math.abs((x - vx) * ux + (z - vz) * uz) < VIA.vao / 2 + VIA.rampa
+                          && Math.abs(-(x - vx) * uz + (z - vz) * ux) < VIA.larg / 2;
+  }
+  const recortar = (r) => {   // divide a rua em pedaços fora do viaduto (amostra a cada 1 m)
+    const pedacos = [];
+    let atual = [];
+    for (let i = 0; i < r.p.length - 1; i++) {
+      const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+      for (let k = 0; k <= n; k++) {
+        if (k === 0 && i > 0) continue;
+        const pt = [ax + (bx - ax) * k / n, az + (bz - az) * k / n];
+        if (sobViaduto(pt)) { if (atual.length > 1) pedacos.push(atual); atual = []; } else atual.push(pt);
+      }
+    }
+    if (atual.length > 1) pedacos.push(atual);
+    return pedacos.map(p => ({ ...r, p }));
+  };
+  cena3d.add(V.ruas(dados.ruas
+    .filter(r => !(r.c === 'path' || r.c === 'track') || !(r.p.some(naPiramide) || pertoDoViaduto(r)))
+    .flatMap(r => (r.c === 'path' || r.c === 'track' || !r.p.some(sobViaduto)) ? [r] : recortar(r))));
   if (passagens.length) {
     const mx = passagens.reduce((a, v) => a + v.x, 0) / passagens.length, mz = passagens.reduce((a, v) => a + v.z, 0) / passagens.length;
     const VIA = { vao: 24, rampa: 14, alto: 3.2, larg: 15 };
@@ -275,7 +300,7 @@ function montar(dados) {
         if (dA !== dB) portoes.push([(r.p[i - 1][0] + r.p[i][0]) / 2, (r.p[i - 1][1] + r.p[i][1]) / 2]);
       }
     }
-    cena3d.add(V.grade(cerca, portoes));
+    cena3d.add(V.grade(cerca, [...portoes, ...(dados.portoes_evaldo || [])]));
   }
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) {
