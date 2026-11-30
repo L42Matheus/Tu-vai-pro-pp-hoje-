@@ -219,7 +219,8 @@ if _ev:
     def _pt(al, ac):
         return (_cx + al * _ux - ac * _uz, _cz + al * _uz + ac * _ux)
     _lado = -1 if (-(_ev["x"] - _cx) * _uz + (_ev["z"] - _cz) * _ux) < 0 else 1
-    _faixa = Polygon([_pt(-12, _lado * 7.5), _pt(12, _lado * 7.5), _pt(12, _lado * 16), _pt(-12, _lado * 16)])
+    _D = 15  # o viaduto fica 15 m adiante do meio das passagens, entre os dois cruzamentos (igual ao app)
+    _faixa = Polygon([_pt(_D - 8, _lado * 7.5), _pt(_D + 8, _lado * 7.5), _pt(_D + 8, _lado * 16), _pt(_D - 8, _lado * 16)])
     _vias = unary_union([LineString(r["p"]).buffer(r["l"] / 2 + 1.6) for r in cena["ruas"]
                          if r["c"] not in ("path", "track") and len(r["p"]) > 1])
     _novos = []
@@ -232,7 +233,7 @@ if _ev:
         else:
             _novos.append(v)
     cena["verdes"] = _novos
-    _px, _pz = _pt(-4, _lado * 7.5)
+    _px, _pz = _pt(_D, _lado * 7.5)
     cena["portoes_evaldo"] = [[round(_px, 1), round(_pz, 1)]]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print({k: len(v) for k, v in cena.items() if isinstance(v, list)})

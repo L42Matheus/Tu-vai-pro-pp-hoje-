@@ -519,11 +519,11 @@ export function viaduto(x, z, angAvenida, { vao = 24, rampa = 14, alto = 3.2, la
 
 // ---------- rua que chega no viaduto por cima: sobe numa rampa maciça até o nível da avenida
 // (x, z) = onde a rua encontra a avenida; (dx, dz) = direção da rua saindo dali; h = altura da avenida nesse ponto
-export function acessoViaduto(x, z, dx, dz, h, largura, larguraTabuleiro, rampa) {
+export function acessoViaduto(x, z, dx, dz, h, largura, borda, rampa) {
   const g = new THREE.Group();
   const concreto = new THREE.MeshLambertMaterial({ color: 0xd9d2c6 });
   const asfalto = new THREE.MeshLambertMaterial({ color: 0x3a3452 });
-  const borda = larguraTabuleiro / 2;                // do eixo da avenida até a beira do tabuleiro
+  // borda: distância, ao longo da rua, do eixo da avenida até a beira do tabuleiro
   const desce = rampa * h;                           // mesmo caimento das rampas da avenida
   // perfil: maciço até a beira do tabuleiro e depois a rampa até o chão
   const perfil = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(borda + desce, 0),
@@ -550,7 +550,7 @@ export function acessoViaduto(x, z, dx, dz, h, largura, larguraTabuleiro, rampa)
 }
 
 // ---------- grade em volta de um parque (com portão aberto onde um caminho atravessa)
-export function grade(anel, portoes = [], { altura = 2, passo = 2.4, fechado = true, base = 0 } = {}) {
+export function grade(anel, portoes = [], { altura = 2, passo = 2.4, fechado = true, base = 0, pular = () => false } = {}) {
   const g = new THREE.Group();
   const postes = [], barras = [];
   const livre = (x, z) => portoes.every(([px, pz]) => Math.hypot(x - px, z - pz) > 3);
@@ -560,7 +560,7 @@ export function grade(anel, portoes = [], { altura = 2, passo = 2.4, fechado = t
     for (let k = 0; k < n; k++) {
       const a = k / n, b = (k + 1) / n;
       const ax = x1 + (x2 - x1) * a, az = z1 + (z2 - z1) * a, bx = x1 + (x2 - x1) * b, bz = z1 + (z2 - z1) * b;
-      if (!livre((ax + bx) / 2, (az + bz) / 2)) continue;
+      if (!livre((ax + bx) / 2, (az + bz) / 2) || pular((ax + bx) / 2, (az + bz) / 2)) continue;
       postes.push([ax, az]);
       for (const y of [base + 0.35, base + altura - 0.15]) barras.push(new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz));
       // grades verticais entre os postes
