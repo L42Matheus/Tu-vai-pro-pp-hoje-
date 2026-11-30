@@ -16,7 +16,7 @@ const CORES = {
   predios: [0xf2d7a6, 0xe9b97a, 0xd9a0c0, 0xa7c7e7, 0xf0c987, 0xc5e1a5],
 };
 
-let cena3d, camera, renderer, controles, conv;
+let cena3d, camera, renderer, controles, conv, inicial;
 const marcadores = new Map();
 const escondidos = new Set();
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -175,9 +175,10 @@ function rotulo(texto, x, z, alto = false, altura = null) {
   ctx.fillText(texto, 20, 38);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  const escala = alto ? 0.27 : 0.2;
-  s.scale.set(w * escala, 72 * escala, 1);
+  // tamanho fixo na tela (não cresce de perto nem some de longe)
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  const altura_tela = alto ? 0.026 : 0.021;
+  s.scale.set(altura_tela * w / 72, altura_tela, 1);
   s.position.set(x, altura ?? (alto ? 34 : 22), z);
   s.renderOrder = 10;
   return s;
@@ -226,8 +227,9 @@ function montar(dados) {
   cena3d.add(sol);
 
   camera = new THREE.PerspectiveCamera(45, caixa.clientWidth / caixa.clientHeight, 2, 3000);
-  const alvo = pir ? new THREE.Vector3(pir.x - 60, 0, pir.z - 40) : new THREE.Vector3();
-  camera.position.set(alvo.x + 260, 320, alvo.z + 360);
+  const alvo = pir ? new THREE.Vector3(pir.x - 10, 0, pir.z - 10) : new THREE.Vector3();
+  inicial = { alvo: alvo.clone(), camera: new THREE.Vector3(alvo.x + 150, 300, alvo.z + 280) };
+  camera.position.copy(inicial.camera);
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(caixa.clientWidth, caixa.clientHeight);
@@ -239,9 +241,12 @@ function montar(dados) {
   controles.target.copy(alvo);
   controles.enableDamping = true;
   controles.screenSpacePanning = false;
-  controles.maxPolarAngle = 1.32;
-  controles.minDistance = 50;
-  controles.maxDistance = 1100;
+  controles.maxPolarAngle = 1.25;
+  controles.minDistance = 45;
+  controles.maxDistance = 750;
+  controles.panSpeed = 1.4;
+  controles.rotateSpeed = 0.7;
+  controles.zoomSpeed = 1.2;
   controles.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   controles.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controles.addEventListener('change', () => {
@@ -441,3 +446,44 @@ if (logado) {
   });
 }
 document.addEventListener('click', (ev) => { if (aberto && !ev.target.closest('.pp-city-balao, .pp-city-pino')) fecharBalao(); });
+
+// ---------- botões e gestos pensados pro celular
+const dica = caixa.querySelector('.pp-city-dica-gesto');
+caixa.addEventListener('pointerdown', () => dica?.classList.add('sumir'), { once: true });
+
+let animacao = null;
+function voar(alvo, posicao, ms = 450) {
+  if (!controles) return;
+  const a0 = controles.target.clone(), p0 = camera.position.clone(), t0 = performance.now();
+  cancelAnimationFrame(animacao);
+  const passo = (t) => {
+    const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    controles.target.lerpVectors(a0, alvo, e);
+    camera.position.lerpVectors(p0, posicao, e);
+    if (k < 1) animacao = requestAnimationFrame(passo);
+  };
+  animacao = requestAnimationFrame(passo);
+}
+function zoom(fator) {
+  if (!controles) return;
+  const dir = camera.position.clone().sub(controles.target);
+  const dist = THREE.MathUtils.clamp(dir.length() * fator, controles.minDistance, controles.maxDistance);
+  voar(controles.target.clone(), controles.target.clone().add(dir.setLength(dist)), 250);
+}
+function telaCheia(ligar) {
+  caixa.classList.toggle('tela-cheia', ligar);
+  document.body.classList.toggle('pp-city-tela-cheia', ligar);
+  const b = caixa.querySelector('[data-acao=tela]');
+  b.textContent = ligar ? '✕' : '⛶';
+  b.setAttribute('aria-label', ligar ? 'Sair da tela cheia' : 'Tela cheia');
+}
+caixa.querySelector('.pp-city-botoes').addEventListener('click', (ev) => {
+  const acao = ev.target.closest('button')?.dataset.acao;
+  if (acao === 'mais') zoom(0.7);
+  else if (acao === 'menos') zoom(1.45);
+  else if (acao === 'centro' && inicial) voar(inicial.alvo, inicial.camera);
+  else if (acao === 'tela') telaCheia(!caixa.classList.contains('tela-cheia'));
+});
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && caixa.classList.contains('tela-cheia')) telaCheia(false); });
+// marcar ponto precisa do formulário embaixo do mapa: sai da tela cheia
+area.querySelector('.pp-city-marcar')?.addEventListener('click', () => telaCheia(false));
