@@ -25,8 +25,10 @@ const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmaci
                   servicos: ['🅿️', 'Serviços'] };
 const escondidos = new Set(['servicos']);
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-// O pátio do Parque do Povo é mais baixo que a rua; tudo que fica nele vai num grupo rebaixado
-const PATIO_Y = -3.2;
+// Pátio rebaixado (com laje da avenida na beira): desligado. Com PATIO_Y = 0 o pátio fica no nível
+// da rua e os caminhos dele emendam direto no Evaldo Cruz pela faixa de pedestre.
+const PATIO_REBAIXADO = false;
+const PATIO_Y = PATIO_REBAIXADO ? -3.2 : 0;
 const patioPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -PATIO_Y);
 let noPatio = () => false;
 let rebaixo = null;
@@ -197,7 +199,7 @@ function montar(dados) {
   const temBuraco = (anel) => buraco && buraco.every(p => dentro(p, anel));
   const patioAnel = dados.patios?.[0]?.[0];
   noPatio = (pt) => !!patioAnel && dentro(pt, patioAnel);
-  const chao = plano([[[[-r, -r], [r, -r], [r, r], [-r, r]], ...(patioAnel ? [patioAnel] : buraco ? [buraco] : [])]], CORES.chao, 0);
+  const chao = plano([[[[-r, -r], [r, -r], [r, r], [-r, r]], ...(patioAnel && PATIO_REBAIXADO ? [patioAnel] : buraco ? [buraco] : [])]], CORES.chao, 0);
   cena3d.add(chao);
   rebaixo = new THREE.Group();
   rebaixo.position.y = PATIO_Y;
@@ -206,7 +208,7 @@ function montar(dados) {
   [plano(dados.quadras, 0x8a7a6a, 0.03), plano(dados.verdes, CORES.verde, 0.06), V.agua(dados.agua, forma, 0.09)]
     .filter(Boolean).forEach(m => cena3d.add(m));
   { const piso = V.pisoPatio(patios, forma, 0.07); if (piso) rebaixo.add(piso); }
-  if (patioAnel) {
+  if (patioAnel && PATIO_REBAIXADO) {
     // beira do pátio: laje com pilares onde encosta na avenida, muro de arrimo no resto
     // só a avenida entre o pátio e o Evaldo Cruz (Av. Mal. Floriano Peixoto) tem a laje com pilares
     const ev0 = dados.nomes.find(n => n.nome === 'Parque Evaldo Cruz');
