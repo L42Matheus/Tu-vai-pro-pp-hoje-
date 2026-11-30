@@ -1728,3 +1728,11 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .pp-city-evento, .pp-city-turma { display: grid; gap: .1rem; padding: .6rem .75rem; margin-bottom: .7rem; border-radius: 12px; background: #fff4e8; color: var(--tinta); text-decoration: none; }
 .pp-city-turma { background: #eef4ff; margin: .2rem 0 0; }
 .pp-city-evento small, .pp-city-turma small { color: var(--tinta-2); font-size: .8rem; }
+/* lugares do OSM: pino menor e discreto, pra não brigar com os pontos do PP */
+.pp-city-pino.lugar { width: 28px; height: 28px; font-size: .8rem; background: rgba(255, 255, 255, .92); border-width: 1.5px; border-color: #fff; margin-bottom: 6px; }
+.pp-city-pino.lugar::after { border-width: 4px; border-top-width: 6px; bottom: -7px; }
+.pp-city-pino.lugar.tipo-comer { background: #fff1e0; }
+.pp-city-pino.lugar.tipo-beber { background: #fff6cf; }
+.pp-city-pino.lugar.tipo-farmacia { background: #ffe3e8; }
+.pp-city-pino.lugar.tipo-cultura { background: #efe6ff; }
+.pp-city-fonte { color: var(--tinta-2); font-size: .72rem; }

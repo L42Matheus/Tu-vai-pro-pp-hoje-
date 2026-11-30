@@ -20,7 +20,10 @@ const CORES = {
 let cena3d, camera, renderer, controles, conv, inicial;
 const clicaveis = [];
 const marcadores = new Map();
-const escondidos = new Set();
+// lugares do dia a dia que vêm do OSM (categoria -> emoji, nome); serviços começa escondido pra não poluir
+const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmacia: ['💊', 'Farmácia e clínica'], cultura: ['🎭', 'Cultura'],
+                  servicos: ['🅿️', 'Serviços'] };
+const escondidos = new Set(['servicos']);
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
 function forma(anel, buracos = []) {
@@ -205,14 +208,19 @@ function montar(dados) {
   // casas baixas: paredes claras, telhado de barro, janelas pequenas
   cena3d.add(V.construcoes(dados.quarteiroes, {
     cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6], telhados: [0xc0603c, 0xb0533a, 0xcf7a4a, 0xa94f36],
-    colunas: 6, linhas: 3, chance: 0.35, metrosX: 24, metrosY: 9, forma, bairro: true }));
-  // prédios: cores juninas suaves, cobertura cinza, muitas janelas acesas
+    colunas: 6, linhas: 3, chance: 0.08, metrosX: 24, metrosY: 9, forma, bairro: true }));
   // (sem o contorno da própria Pirâmide que vem do OSM: ela é modelada à parte)
   const pirOsm = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   const longeDaPiramide = (p) => !pirOsm || p.a[0].reduce((acc, [x, z]) => acc + Math.hypot(x - pirOsm.x, z - pirOsm.z), 0) / p.a[0].length > 30;
-  cena3d.add(V.construcoes(dados.predios.filter(longeDaPiramide), {
+  const construcoesOsm = dados.predios.filter(longeDaPiramide);
+  // casas e lojas baixas (a maioria no OSM vem sem altura, com 5 m): telhado de barro, pouca luz
+  cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h < 10), {
+    cores: [0xf3e6cd, 0xf0d9b5, 0xe8cfa8, 0xf6e9d6, 0xe7d3c0], telhados: [0xb8664a, 0xa65a42, 0xc98a62, 0x8f8a99],
+    colunas: 4, linhas: 2, chance: 0.12, metrosX: 14, metrosY: 6, forma }));
+  // prédios altos de verdade: cobertura cinza, algumas janelas acesas
+  cena3d.add(V.construcoes(construcoesOsm.filter(p => p.h >= 10), {
     cores: CORES.predios, telhados: [0x8a8496, 0x9a90a8, 0x7d7890],
-    colunas: 8, linhas: 8, chance: 0.5, metrosX: 28, metrosY: 26, forma }));
+    colunas: 8, linhas: 8, chance: 0.28, metrosX: 28, metrosY: 26, forma }));
   cena3d.add(arvores(dados.verdes));
   const pir = dados.nomes.find(n => n.nome === 'Pirâmide do Parque do Povo');
   if (pir) {
@@ -325,7 +333,9 @@ function balao(m) {
     const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
     div.append(zap);
   }
-  if (admin || p.meu) {
+  if (p.lugar) {
+    div.append(Object.assign(document.createElement('small'), { className: 'pp-city-fonte', textContent: 'Lugar do OpenStreetMap' }));
+  } else if (admin || p.meu) {
     const apagar = document.createElement('button');
     apagar.type = 'button';
     apagar.className = 'botao fantasma mini';
@@ -369,7 +379,7 @@ function adicionar(p) {
   const [x, z] = conv.paraCena(p.lat, p.lon);
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `pp-city-pino tipo-${p.tipo}`;
+  el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}`;
   el.setAttribute('aria-label', `${p.tipo_nome}: ${p.nome}`);
   const emoji = document.createElement('span');
   emoji.textContent = p.emoji;
@@ -394,6 +404,13 @@ async function iniciar() {
     ]);
     montar(cena);
     pontos.pontos.forEach(adicionar);
+    (cena.lugares || []).forEach((l, i) => {
+      const tipo = l.cat === 'saude' ? 'farmacia' : l.cat;  // não mistura com o 'Saúde e segurança' do PP
+      const cat = LUGARES[tipo];
+      const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
+      adicionar({ id: `lugar-${i}`, nome: l.nome, tipo, emoji: cat[0], tipo_nome: cat[1], descricao: '',
+                  lat, lon, lugar: true });
+    });
     montarLegenda();
   } catch (e) {
     aviso.hidden = false;
@@ -409,7 +426,7 @@ function montarLegenda() {
   const contagem = {};
   for (const [id, m] of marcadores) if (id !== 'previa') contagem[m.p.tipo] = (contagem[m.p.tipo] || 0) + 1;
   legenda.replaceChildren();
-  for (const [tipo, emoji, nome] of TIPOS) {
+  for (const [tipo, emoji, nome] of [...TIPOS, ...Object.entries(LUGARES).map(([id, [e, n]]) => [id, e, n])]) {
     if (!contagem[tipo]) continue;
     const botao = document.createElement('button');
     botao.type = 'button';

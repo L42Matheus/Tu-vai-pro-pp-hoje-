@@ -152,6 +152,20 @@ for bloco in polygonize(todas):
     for a in aneis(miolo):
         quarteiroes.append({"h": h, "a": a})
 cena["quarteiroes"] = quarteiroes
+# Lugares do dia a dia (OSM, classe do POI -> categoria do mapa)
+CATEGORIAS = {
+    "comer": {"restaurant", "fast_food", "cafe", "bakery", "ice_cream", "food_court"},
+    "beber": {"bar", "pub", "beer", "biergarten", "alcohol_shop"},
+    "saude": {"pharmacy", "hospital", "clinic", "doctors"},
+    "cultura": {"theatre", "cinema", "museum", "art_gallery", "arts_centre"},
+    "servicos": {"fuel", "parking", "bank", "atm", "bus", "bus_stop", "taxi"},
+}
+lugares = []
+for n in nomes:
+    cat = next((k for k, cls in CATEGORIAS.items() if n["classe"] in cls), None)
+    if cat and n["nome"] not in ("Quadrilhódromo",):
+        lugares.append({**n, "cat": cat})
+cena["lugares"] = lugares
 cena["nomes"] = [n for n in nomes if n["classe"] in ("park", "attraction", "theatre", "museum", "place_of_worship", "garden")
                  or n["nome"] == "Quadrilhódromo"]
 json.dump(cena, open("cena.json", "w"), ensure_ascii=False, separators=(",", ":"))
