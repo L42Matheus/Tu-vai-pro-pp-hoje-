@@ -316,7 +316,7 @@ function balao(m) {
     apagar.addEventListener('click', async () => {
       if (!confirm(`Apagar "${p.nome}" do mapa?`)) return;
       const r = await fetch(`${area.dataset.base}/${p.id}/apagar`, { method: 'POST', headers: { 'X-CSRF': area.dataset.csrf } });
-      if (r.ok) { m.el.remove(); marcadores.delete(p.id); fecharBalao(); }
+      if (r.ok) { m.el.remove(); marcadores.delete(p.id); fecharBalao(); montarLegenda(); }
     });
     div.append(apagar);
   } else if (logado && p.da_galera) {
@@ -334,7 +334,7 @@ function balao(m) {
       if (!r.ok) return;
       const { escondida } = await r.json();
       denuncia.replaceWith(Object.assign(document.createElement('small'), { textContent: escondida ? 'Valeu! O ponto saiu do ar até a moderação conferir.' : 'Valeu! A moderação vai conferir.' }));
-      if (escondida) { m.el.remove(); marcadores.delete(p.id); }
+      if (escondida) { m.el.remove(); marcadores.delete(p.id); montarLegenda(); }
     });
     denuncia.append(sel, enviar);
     div.append(denuncia);
@@ -367,6 +367,7 @@ async function iniciar() {
     ]);
     montar(cena);
     pontos.pontos.forEach(adicionar);
+    montarLegenda();
   } catch (e) {
     aviso.hidden = false;
     console.error(e);
@@ -374,13 +375,29 @@ async function iniciar() {
 }
 iniciar();
 
-for (const botao of area.querySelectorAll('.pp-city-filtro')) {
-  botao.addEventListener('click', () => {
-    const tipo = botao.dataset.tipo;
-    const mostrar = escondidos.has(tipo);
-    mostrar ? escondidos.delete(tipo) : escondidos.add(tipo);
-    botao.setAttribute('aria-pressed', String(mostrar));
-  });
+// Legenda/filtro: só os tipos que têm pino, com quantos tem de cada
+const TIPOS = JSON.parse(area.dataset.tipos || '[]');
+const legenda = area.querySelector('.pp-city-legenda');
+function montarLegenda() {
+  const contagem = {};
+  for (const [id, m] of marcadores) if (id !== 'previa') contagem[m.p.tipo] = (contagem[m.p.tipo] || 0) + 1;
+  legenda.replaceChildren();
+  for (const [tipo, emoji, nome] of TIPOS) {
+    if (!contagem[tipo]) continue;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'pp-city-filtro';
+    botao.setAttribute('aria-pressed', String(!escondidos.has(tipo)));
+    botao.innerHTML = `<span>${emoji}</span> `;
+    botao.append(nome, Object.assign(document.createElement('b'), { textContent: contagem[tipo] }));
+    botao.addEventListener('click', () => {
+      const mostrar = escondidos.has(tipo);
+      mostrar ? escondidos.delete(tipo) : escondidos.add(tipo);
+      botao.setAttribute('aria-pressed', String(mostrar));
+    });
+    legenda.append(botao);
+  }
+  area.querySelector('.pp-city-filtros').hidden = !legenda.children.length;
 }
 
 // ---------- marcar ponto tocando na maquete (moderação = oficial; galera = aparece na hora e pode ser denunciado)
@@ -441,6 +458,7 @@ if (logado) {
     erro.hidden = true;
     limparPrevia();
     adicionar((await r.json()).ponto);
+    montarLegenda();
     form.reset();
     parar();
   });
