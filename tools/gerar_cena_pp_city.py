@@ -136,6 +136,12 @@ for bloco in polygonize(todas):
         continue
     if livres is not None and bloco.intersection(livres).area > 0.35 * bloco.area:
         continue
+    # pedaço pequeno e fino (cunha entre ruas) ou grudado num parque/pátio é rua/calçada, não quarteirão
+    compacto = 4 * math.pi * bloco.area / (bloco.length ** 2)
+    if bloco.area < 4000 and compacto < 0.6:
+        continue
+    if livres is not None and bloco.area < 6000 and bloco.distance(livres) < 12:
+        continue
     miolo = bloco.buffer(-5, join_style=2)   # recuo da calçada
     if miolo.is_empty or miolo.area < 60:
         continue

@@ -12,7 +12,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('pin') }} PP City</p>
   <h1>O mapa do <em>PP</em></h1>
-  <p class="lead">A maquete do Parque do Povo e do Evaldo Cruz, montada pela galera. Arrasta com um dedo; gira e dá zoom com dois.</p>
+  <p class="lead">A maquete do Parque do Povo, montada pela galera.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -22,7 +22,15 @@
          data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
          data-motivos='{{ motivos | tojson }}'>
-  <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City"></div>
+  <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
+    <div class="pp-city-botoes">
+      <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">⛶</button>
+      <button type="button" data-acao="mais" aria-label="Aproximar" title="Aproximar">＋</button>
+      <button type="button" data-acao="menos" aria-label="Afastar" title="Afastar">−</button>
+      <button type="button" data-acao="centro" aria-label="Voltar pro Parque do Povo" title="Voltar pro Parque do Povo">🎯</button>
+    </div>
+    <p class="pp-city-dica-gesto">☝️ Arrasta pra andar · ✌️ dois dedos giram e dão zoom</p>
+  </div>
   <p class="pp-city-aviso" hidden>Não deu pra abrir a maquete. Teu navegador precisa de WebGL; tenta atualizar a página.</p>
   <p class="pp-city-credito">Formas do mapa: © colaboradores do OpenStreetMap</p>
   <nav class="filtros pp-city-legenda" aria-label="Tipos de ponto">
