@@ -19,7 +19,7 @@
   <span class="lojista-cartao-corpo">
     <b>{{ b.nome }}</b>
     <small>{{ b.plano_info.nome }} · <span class="market-status {{ b.status }}">{{ b.status_nome }}</span></small>
-    {% if b.status == 'aprovada' %}<small class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} pedidos no WhatsApp</small>{% endif %}
+    {% if b.status == 'aprovada' %}<small class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} contatos no WhatsApp</small>{% endif %}
   </span>
   {{ icone('seta') }}
 </a>

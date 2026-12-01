@@ -19,23 +19,23 @@
     {% else %}<span class="lojista-logo grande vazio" aria-hidden="true">{{ b.categoria_info.emoji }}</span>{% endif %}
     <p>{{ b.descricao }}</p>
   </div>
+  {% if b.itens %}
   <h2>Cardápio</h2>
   <ul class="cardapio">
     {% for i in b.itens %}
     <li class="{{ 'esgotado' if i.esgotado }}">
-      <a href="{{ url_for('lojista.pedir', bid=b.id, item=i.id) if b.status == 'aprovada' and not i.esgotado else '#' }}"
-         {% if b.status == 'aprovada' and not i.esgotado %}target="_blank" rel="noopener noreferrer"{% else %}aria-disabled="true"{% endif %}>
-        <span><b>{{ '⭐ ' if i.destaque }}{{ i.nome }}</b>{% if i.descricao %}<small>{{ i.descricao }}</small>{% endif %}</span>
-        <span class="cardapio-lado">{% if i.esgotado %}<i>Esgotado</i>{% else %}{% if i.preco %}<b>{{ i.preco }}</b>{% endif %}<small>Pedir ›</small>{% endif %}</span>
-      </a>
+      <span><b>{{ '⭐ ' if i.destaque }}{{ i.nome }}</b>{% if i.descricao %}<small>{{ i.descricao }}</small>{% endif %}</span>
+      <span class="cardapio-lado">{% if i.esgotado %}<i>Esgotado</i>{% elif i.preco %}<b>{{ i.preco }}</b>{% endif %}</span>
     </li>
     {% endfor %}
   </ul>
-  {% if b.status == 'aprovada' %}
-  <a class="botao cheio" href="{{ url_for('lojista.pedir', bid=b.id) }}" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>
   {% endif %}
-  {% if b.link_instagram %}<a class="botao secundario cheio" href="{{ b.link_instagram }}" target="_blank" rel="noopener noreferrer">Ver no Instagram @{{ b.instagram }}</a>{% endif %}
-  <p class="nota">Tocando num item, abre o WhatsApp da loja com o pedido pronto. O pagamento é combinado direto com a loja.</p>
+  <div class="lojista-contatos">
+    {% if b.lat is not none %}<a class="botao ceu cheio" href="{{ url_for('city.mapa', ver='loja-' ~ b.id) }}#pp-city-mapa">{{ icone('pin') }} Ver no mapa do PP</a>{% endif %}
+    {% if b.status == 'aprovada' and b.whatsapp %}<a class="botao cheio" href="{{ url_for('lojista.contato', bid=b.id) }}" target="_blank" rel="noopener noreferrer">Chamar no WhatsApp</a>{% endif %}
+    {% if b.link_instagram %}<a class="botao secundario cheio" href="{{ b.link_instagram }}" target="_blank" rel="noopener noreferrer">Ver no Instagram @{{ b.instagram }}</a>{% endif %}
+  </div>
+  <p class="nota">Compra e pagamento são combinados direto com a loja, lá na barraca ou no WhatsApp.</p>
 </section>
 <a class="botao fantasma" href="{{ url_for('market.vitrine') }}">Ver todas as lojas</a>
 {% endblock %}

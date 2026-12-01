@@ -455,7 +455,7 @@ function posicionarPinos() {
 }
 
 let aberto = null;
-function fecharBalao() { aberto?.balao.remove(); aberto = null; }
+function fecharBalao() { aberto?.balao.remove(); aberto = null; caixa.classList.remove('com-balao'); }
 
 function balao(m) {
   fecharBalao();
@@ -468,18 +468,23 @@ function balao(m) {
   tipo.textContent = p.tipo_nome;
   div.append(titulo, tipo);
   if (p.da_galera) tipo.textContent += ' • marcado pela galera';
+  if (p.verificada) div.append(Object.assign(document.createElement('span'), { className: 'market-selo-verificada', textContent: '✔ loja verificada' }));
   if (p.tipo === 'palco') {
     const prog = Object.assign(document.createElement('button'), { type: 'button', className: 'botao mini', textContent: 'Ver a programação' });
     prog.addEventListener('click', () => { fecharBalao(); abrirPainel('palco', p.nome); });
     div.append(prog);
   }
   if (p.descricao) { const d = document.createElement('p'); d.textContent = p.descricao; div.append(d); }
-  if (p.whatsapp) {
-    const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
-    div.append(zap);
-  }
+  const acoes = document.createElement('div');
+  acoes.className = 'pp-city-balao-acoes';
+  if (p.url) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini ceu', href: p.url, textContent: 'Ver cardápio' }));
+  if (p.whatsapp) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'WhatsApp' }));
+  if (p.instagram) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini secundario', href: p.instagram, target: '_blank', rel: 'noopener noreferrer', textContent: 'Instagram' }));
+  if (acoes.children.length) div.append(acoes);
   if (p.lugar) {
     div.append(Object.assign(document.createElement('small'), { className: 'pp-city-fonte', textContent: 'Lugar do OpenStreetMap' }));
+  } else if (p.verificada) {
+    // pino de loja: quem cuida é a própria loja, pela Área da loja
   } else if (admin || p.meu) {
     const apagar = document.createElement('button');
     apagar.type = 'button';
@@ -517,6 +522,7 @@ function balao(m) {
   }
   camadaPinos.append(div);
   aberto = { m, el: m.el, balao: div };
+  caixa.classList.add('com-balao');  // o balão não briga com o cartão Hoje no PP
 }
 
 function adicionar(p) {
@@ -524,7 +530,7 @@ function adicionar(p) {
   const [x, z] = conv.paraCena(p.lat, p.lon);
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}`;
+  el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}${p.verificada ? " verificada" : ""}`;
   el.setAttribute('aria-label', `${p.tipo_nome}: ${p.nome}`);
   const emoji = document.createElement('span');
   emoji.textContent = p.emoji;
@@ -558,6 +564,7 @@ async function iniciar() {
                   lat, lon, lugar: true });
     });
     montarLegenda();
+    focarPedido();
   } catch (e) {
     aviso.hidden = false;
     console.error(e);
@@ -591,7 +598,7 @@ function montarLegenda() {
 }
 
 // ---------- marcar ponto tocando na maquete (moderação = oficial; galera = aparece na hora e pode ser denunciado)
-if (logado) {
+if (logado && area.querySelector('.pp-city-marcar')) {
   const marcar = area.querySelector('.pp-city-marcar');
   const form = area.querySelector('.pp-city-form');
   let local = null, previa = null, inicio = null;
@@ -655,6 +662,77 @@ if (logado) {
   });
 }
 document.addEventListener('click', (ev) => { if (aberto && !ev.target.closest('.pp-city-balao, .pp-city-pino')) fecharBalao(); });
+
+// ---------- ir direto pra um pino (?ver=loja-3, vindo da página da barraca)
+function focar(x, z, y = 0) {
+  if (!controles) return;
+  const dir = camera.position.clone().sub(controles.target);
+  dir.setLength(Math.min(dir.length(), 140));
+  // mira um pouco além do pino: ele fica na parte de baixo da tela e o balão cabe em cima
+  const frente = new THREE.Vector3(-dir.x, 0, -dir.z).normalize().multiplyScalar(dir.length() * 0.22);
+  const alvo = new THREE.Vector3(x, y, z).add(frente);
+  voar(alvo, alvo.clone().add(dir), 700);
+}
+function focarPedido() {
+  if (lojaMarcar) return lojaMarcar.comecar();
+  const m = marcadores.get(new URLSearchParams(location.search).get('ver'));
+  if (!m) return;
+  focar(m.x, m.z, m.y);
+  setTimeout(() => balao(m), 750);
+}
+
+// ---------- a loja marca onde fica a barraca (só a dona, vindo da Área da loja)
+const lojaMarcar = area.dataset.loja ? (() => {
+  const loja = JSON.parse(area.dataset.loja);
+  const cartao = area.querySelector('.pp-city-loja');
+  const salvar = cartao.querySelector('.pp-city-loja-salvar');
+  const erro = cartao.querySelector('.pp-city-erro');
+  let local = null, previa = null, inicio = null;
+  const marcarEm = (x, z) => {
+    previa?.el.remove();
+    previa = { p: { tipo: 'barraca' }, x, z, y: 0,
+               el: Object.assign(document.createElement('span'), { className: 'pp-city-pino verificada previa', textContent: '🛖' }) };
+    camadaPinos.append(previa.el);
+    marcadores.set('previa', previa);
+  };
+  caixa.addEventListener('pointerdown', (ev) => { inicio = [ev.clientX, ev.clientY]; });
+  caixa.addEventListener('pointerup', (ev) => {
+    if (!inicio || !conv || ev.target.closest('button, .pp-city-balao')) return;
+    if (Math.hypot(ev.clientX - inicio[0], ev.clientY - inicio[1]) > 6) return;  // foi arrasto, não toque
+    const r = renderer.domElement.getBoundingClientRect();
+    const raio = new THREE.Raycaster();
+    raio.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1), camera);
+    const ponto = new THREE.Vector3();
+    if (!raio.ray.intersectPlane(chaoPlano, ponto)) return;
+    local = conv.paraLatLon(ponto.x, ponto.z);
+    marcarEm(ponto.x, ponto.z);
+    salvar.disabled = false;
+    erro.hidden = true;
+  });
+  salvar.addEventListener('click', async () => {
+    if (!local) return;
+    salvar.disabled = true;
+    const corpo = new FormData();
+    corpo.append('csrf', area.dataset.lojaCsrf);
+    corpo.append('lat', local.lat);
+    corpo.append('lon', local.lon);
+    const r = await fetch(loja.salvar, { method: 'POST', body: corpo, headers: { Accept: 'application/json' } });
+    if (r.ok) { location.href = (await r.json()).voltar; return; }
+    erro.textContent = 'Não deu pra salvar. Marca dentro da maquete, perto do Parque do Povo.';
+    erro.hidden = false;
+    salvar.disabled = false;
+  });
+  return {
+    comecar() {
+      const atual = marcadores.get(`loja-${loja.id}`);
+      if (atual) { atual.el.remove(); marcadores.delete(`loja-${loja.id}`); }  // a prévia ocupa o lugar dele
+      if (loja.lat == null) return;
+      const [x, z] = conv.paraCena(loja.lat, loja.lon);
+      marcarEm(x, z);
+      focar(x, z);
+    },
+  };
+})() : null;
 
 // ---------- botões e gestos pensados pro celular
 const dica = caixa.querySelector('.pp-city-dica-gesto');

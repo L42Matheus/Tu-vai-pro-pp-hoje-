@@ -80,13 +80,13 @@
 {% if not logado %}
 <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=url_for('main.meu_par')) }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!</b><p>Entra pra ver quem tá no PP e puxar alguém pro forró.</p></div>
+  <div class="corpo"><b>{% if reais %}{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!{% else %}A roda tá se formando!{% endif %}</b><p>Entra pra ver quem tá no PP e puxar alguém pro forró.</p></div>
   {{ icone('seta') }}
 </a>
 {% elif not tem_passe %}
 <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
   <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-  <div class="corpo"><b>{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!</b><p>Libera nomes, fotos, convites pro forró e conversas com o Passe do PP.</p></div>
+  <div class="corpo"><b>{% if reais %}{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!{% else %}A roda tá se formando!{% endif %}</b><p>Libera nomes, fotos, convites pro forró e conversas com o Passe do PP.</p></div>
   {{ icone('seta') }}
 </a>
 {% elif not ativo %}

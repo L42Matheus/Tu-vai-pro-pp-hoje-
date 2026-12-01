@@ -8,7 +8,7 @@ Pontos:
 - qualquer pessoa logada marca o que achar (barraca, banheiro, comida, ponto de encontro...).
   Aparece na hora; a moderação confere depois e, com DENUNCIAS_PARA_ESCONDER denúncias de pessoas
   diferentes, o ponto sai do ar até a revisão. Assim o mapa fica vivo e com os lugares certos.
-- No futuro, lojas do PP Market (perfil pago) terão o ponto ligado à loja, com selo de verificada.
+- Barracas da Área da loja (perfil pago e aprovado) marcam o próprio lugar e viram pino com selo de verificada.
 """
 from __future__ import annotations
 
@@ -80,14 +80,17 @@ def _texto(dados, campo, limite):
 
 @bp.get("/pp-city")
 def mapa():
+    from .lojista import barraca_para_marcar
     return render_template("city.html", tipos=TIPOS, admin=_admin(), logado=esta_logado(),
-                           motivos=MOTIVOS, max_marcacoes=MAX_MARCACOES_POR_PESSOA)
+                           motivos=MOTIVOS, max_marcacoes=MAX_MARCACOES_POR_PESSOA,
+                           loja_marcar=barraca_para_marcar(request.args.get("barraca", type=int)))
 
 
 @bp.get("/pp-city/pontos.json")
 def pontos():
+    from .lojista import pontos_no_mapa
     rows = get_db().execute("SELECT * FROM city_pontos WHERE oculto = 0 ORDER BY id")
-    return jsonify(pontos=[_ponto(r) for r in rows]), 200, {"Cache-Control": "no-store"}
+    return jsonify(pontos=[_ponto(r) for r in rows] + pontos_no_mapa()), 200, {"Cache-Control": "no-store"}
 
 
 @bp.post("/pp-city/pontos")

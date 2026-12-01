@@ -498,22 +498,74 @@ def publica(bid):
     return render_template("lojista/publica.html", b=b)
 
 
-@bp.get("/market/b/<int:bid>/pedir")
-def pedir(bid):
-    """Conta o clique e manda pro WhatsApp da loja com a mensagem pronta."""
+@bp.get("/market/b/<int:bid>/whatsapp")
+def contato(bid):
+    """Conta o contato e abre o WhatsApp da loja. O app não faz pedido: a conversa é direto com a loja."""
     db = get_db()
     r = db.execute("SELECT * FROM barracas WHERE id = ?", (bid,)).fetchone()
     if r is None or r["status"] != "aprovada" or not r["whatsapp"]:
         abort(404)
-    it = db.execute("SELECT * FROM barraca_itens WHERE id = ? AND barraca_id = ?",
-                    (request.args.get("item", type=int), bid)).fetchone()
-    if it:
-        texto = f"Oi! Quero {it['nome']}" + (f" ({it['preco']})" if it["preco"] else "") + " que vi no aPPZeiros."
-    else:
-        texto = f"Oi! Vi a {r['nome']} no aPPZeiros e queria fazer um pedido."
+    texto = f"Oi! Vi a {r['nome']} no aPPZeiros."
     db.execute("UPDATE barracas SET cliques = cliques + 1 WHERE id = ?", (bid,))
     db.commit()
     return redirect(f"https://wa.me/{r['whatsapp']}?text={quote(texto)}")
+
+
+# ------------------------------------------------------------------ lugar da barraca no PP City
+@bp.post("/lojista/barraca/<int:bid>/local")
+@requer_lojista
+def salvar_local(bid):
+    """A loja toca no mapa onde fica a barraca. Barraca já no ar continua no ar; a moderação confere o lugar."""
+    from .city import LIMITES as AREA
+    r = _barraca_minha(bid)
+    validar_formulario()
+    if request.form.get("remover") == "sim":
+        lat = lon = None
+    else:
+        try:
+            lat, lon = float(request.form.get("lat")), float(request.form.get("lon"))
+        except (TypeError, ValueError):
+            abort(400)
+        if not (AREA["lat"][0] <= lat <= AREA["lat"][1] and AREA["lon"][0] <= lon <= AREA["lon"][1]):
+            abort(400)
+    db = get_db()
+    conferir = 0 if lat is None else 1
+    db.execute("""UPDATE barracas SET lat = ?, lon = ?, atualizado_em = ?,
+                      revisar = CASE WHEN status = 'aprovada' AND ? = 1 THEN 1 ELSE revisar END
+                  WHERE id = ?""", (lat, lon, _agora(), conferir, bid))
+    db.commit()
+    destino = url_for("lojista.barraca", bid=r["id"]) + "#lugar"
+    if request.accept_mimetypes.best == "application/json":
+        return jsonify(ok=True, voltar=destino)
+    flash("Lugar tirado do mapa." if lat is None else "Lugar da barraca salvo no mapa.")
+    return redirect(destino)
+
+
+def barraca_para_marcar(bid):
+    """Usado pelo PP City quando a loja abre o mapa pra marcar a barraca (só a dona)."""
+    if not bid or lojista_atual() is None:
+        return None
+    r = get_db().execute("SELECT * FROM barracas WHERE id = ? AND lojista_id = ?", (bid, lojista_atual()["id"])).fetchone()
+    if r is None:
+        return None
+    return {"id": r["id"], "nome": r["nome"], "lat": r["lat"], "lon": r["lon"],
+            "salvar": url_for("lojista.salvar_local", bid=r["id"]), "voltar": url_for("lojista.barraca", bid=r["id"]) + "#lugar"}
+
+
+def pontos_no_mapa() -> list:
+    """Barracas no ar com lugar marcado viram pinos verificados no PP City."""
+    out = []
+    for r in get_db().execute("SELECT * FROM barracas WHERE status = 'aprovada' AND lat IS NOT NULL AND lon IS NOT NULL"):
+        cat = CATEGORIAS_POR_ID.get(r["categoria"], CATEGORIAS_POR_ID["outros"])
+        itens = [i["nome"] for i in get_db().execute(
+            "SELECT nome FROM barraca_itens WHERE barraca_id = ? AND esgotado = 0 ORDER BY destaque DESC, ordem, id LIMIT 3", (r["id"],))]
+        out.append({"id": f"loja-{r['id']}", "nome": r["nome"], "tipo": "barraca", "emoji": cat["emoji"],
+                    "tipo_nome": cat["nome"], "descricao": " • ".join(itens) or (r["onde"] or ""),
+                    "lat": r["lat"], "lon": r["lon"], "da_galera": False, "meu": False, "verificada": True,
+                    "url": url_for("lojista.publica", bid=r["id"]),
+                    "whatsapp": url_for("lojista.contato", bid=r["id"]) if r["whatsapp"] else None,
+                    "instagram": f"https://instagram.com/{r['instagram']}" if r["instagram"] else None})
+    return out
 
 
 @bp.get("/market/b/<int:bid>/logo")

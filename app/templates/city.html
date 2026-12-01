@@ -23,7 +23,8 @@
          data-turma="{{ url_for('turmas.turma', gid=0) }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
          data-motivos='{{ motivos | tojson }}'
-         data-tipos='{{ tipos | tojson }}'>
+         data-tipos='{{ tipos | tojson }}'{% if loja_marcar %}
+         data-loja='{{ loja_marcar | tojson }}' data-loja-csrf="{{ csrf_conta() }}"{% endif %}>
   <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
     <div class="pp-city-botoes">
       <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">⛶</button>
@@ -44,7 +45,17 @@
     <p class="pp-city-filtros-titulo">Mostrar no mapa <small>· toca pra esconder ou mostrar</small></p>
     <nav class="filtros pp-city-legenda" aria-label="Mostrar no mapa"></nav>
   </div>
-  {% if logado %}
+  {% if loja_marcar %}
+  <div class="cartao pp-city-loja" aria-live="polite">
+    <b>{{ icone('pin') }} Onde fica a {{ loja_marcar.nome }}?</b>
+    <p class="muted pp-city-loja-dica">{{ 'Toca no novo lugar da maquete pra mudar o pino.' if loja_marcar.lat is not none else 'Arrasta e dá zoom até achar o lugar, depois toca bem onde fica tua barraca.' }}</p>
+    <p class="nota pp-city-erro" role="alert" hidden></p>
+    <div class="acoes">
+      <button type="button" class="botao pp-city-loja-salvar" disabled>Salvar lugar</button>
+      <a class="botao fantasma" href="{{ loja_marcar.voltar }}">Voltar pra Área da loja</a>
+    </div>
+  </div>
+  {% elif logado %}
   <div class="cartao pp-city-admin">
     <b>{{ icone('pin') }} {{ 'Modo moderação' if admin else 'Ajuda a montar o mapa' }}</b>
     <p class="muted">{% if admin %}Os pontos que tu marca já saem como oficiais. Toca num ponto pra apagar.

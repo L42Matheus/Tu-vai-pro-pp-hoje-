@@ -57,7 +57,8 @@
 <section class="cartao vazio-feed market-vazio">
   <p class="emoji-grande">🛍️</p>
   <b>{{ 'Nenhuma loja nessa categoria ainda.' if categoria else 'O PP Market tá abrindo as portas!' }}</b>
-  <p class="muted">Vende comida, roupa, chapéu, artesanato ou algum serviço no São João? Cadastra tua loja de graça e aparece aqui pra galera.</p>
+  {% if categoria %}<a class="botao secundario" href="{{ url_for('market.vitrine') }}">Ver todas as lojas</a>
+  {% else %}<p class="muted">Logo, logo as barracas do PP aparecem aqui.</p>{% endif %}
 </section>
 {% endif %}
 

@@ -17,8 +17,9 @@
     <ol class="lojista-passos">
       <li class="{{ 'feito' }}">✔ Perfil criado</li>
       <li class="{{ 'feito' if b.itens }}">{{ '✔' if b.itens else '2.' }} Cardápio com pelo menos 1 item</li>
-      <li>3. Pagar o plano por Pix</li>
-      <li>4. A equipe confere e publica</li>
+      <li class="{{ 'feito' if b.lat is not none }}">{{ '✔' if b.lat is not none else '3.' }} Lugar marcado no mapa <small class="muted">(recomendado)</small></li>
+      <li>4. Pagar o plano por Pix</li>
+      <li>5. A equipe confere e publica</li>
     </ol>
   {% elif b.status == 'em_analise' %}
     <b>✔ Pagamento confirmado.</b>
@@ -28,11 +29,35 @@
     <p class="muted">{{ ('Motivo: ' ~ b.motivo) if b.motivo else '' }} Ajusta o perfil e salva que volta pra análise. Se preferir desistir, fala com a gente pra devolver o Pix.</p>
   {% else %}
     <b>✔ Tua barraca tá no ar.</b>
-    <p class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} pedidos no WhatsApp</p>
+    <p class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} contatos no WhatsApp</p>
   {% endif %}
   <div class="acoes">
     <a class="botao secundario mini" href="{{ url_for('lojista.editar_perfil', bid=b.id) }}">Editar perfil</a>
     <a class="botao fantasma mini" href="{{ url_for('lojista.publica', bid=b.id) }}">Ver como o cliente vê</a>
+  </div>
+</section>
+
+{# ---------------- lugar no mapa #}
+<div class="secao-titulo" id="lugar"><h2>Onde fica tua barraca</h2></div>
+<section class="cartao lojista-lugar">
+  <span class="chip-icone cor-ceu">{{ icone('pin') }}</span>
+  <div class="corpo">
+    {% if b.lat is not none %}
+      <b>✔ Marcada no mapa do PP</b>
+      <p class="muted">{{ 'A galera já te acha no PP City pelo pino com selo de verificada.' if b.status == 'aprovada' else 'O pino aparece no PP City assim que a barraca for aprovada.' }}</p>
+    {% else %}
+      <b>Marca tua barraca no Parque do Povo</b>
+      <p class="muted">Toca no lugar certo da maquete e a galera chega fácil em ti.{% if b.onde %} Tu escreveu: “{{ b.onde }}”.{% endif %}</p>
+    {% endif %}
+  </div>
+  <div class="acoes">
+    <a class="botao {{ 'secundario' if b.lat is not none else 'ceu' }} mini" href="{{ url_for('city.mapa', barraca=b.id) }}#pp-city-mapa">{{ 'Mudar o lugar' if b.lat is not none else 'Marcar no mapa' }}</a>
+    {% if b.lat is not none %}
+    <form method="post" action="{{ url_for('lojista.salvar_local', bid=b.id) }}" onsubmit="return confirm('Tirar a barraca do mapa?')">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}"><input type="hidden" name="remover" value="sim">
+      <button class="botao fantasma mini" type="submit">Tirar do mapa</button>
+    </form>
+    {% endif %}
   </div>
 </section>
 

@@ -224,7 +224,7 @@ def test_turma_de_exemplo_existente_e_atualizada(tmp_path):
 def test_meu_par_mostra_compativeis(client):
     client.post("/meu-par/interesses", data={"interesse": ["Encontrar um xodó", "invalido"]})
     html = client.get("/meu-par").get_data(as_text=True)
-    assert "/static/perfis-correio/" in html and "na tua roda agora" in html
+    assert "/static/perfis-correio/" in html and "A roda tá se formando!" in html and "0 pessoas" not in html
     assert "demonstração" not in html and "Perfil de exemplo" not in html
 
 

@@ -135,6 +135,9 @@ a.cartao:active, .atalho:active, .missao:active, .opcao:active { transform: scal
   animation: surgir .35s ease-out;
 }
 .aviso .ic { color: var(--milho); }
+/* Nas telas de conta o fundo já é noite: o aviso vira cartão claro pra não sumir. */
+.conta-junina .aviso { background: #fff3d6; color: #3d2600; box-shadow: 0 10px 24px -12px rgba(0,0,0,.5); }
+.conta-junina .aviso .ic { color: var(--brasa); }
 @keyframes surgir { from { transform: translateY(-6px); opacity: 0; } }
 
 /* ------------------------------------------------------------ botões */
@@ -1512,6 +1515,8 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
   .inicio-painel .contador-home { grid-area: contador; }
   .inicio-painel #resenha { grid-area: resenha; }
   .inicio-painel .enquete-evento { grid-area: enquete; }
+  /* Sem enquete a Resenha sobe pra faixa roxa do topo: título claro pra não sumir. */
+  .inicio-painel:not(.com-enquete) #resenha .titulo-bloco { color: #fff; }
   .grade-boa { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grade-boa:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   body.home .carrossel > .oferta { flex-basis: calc((100% - 1.4rem) / 3); }
@@ -1775,7 +1780,7 @@ body.pp-city-tela-cheia { overflow: hidden; }
   padding: .5rem .75rem; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .95); color: var(--tinta);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .28); cursor: pointer; font-family: var(--f-texto);
 }
-.pp-city-hoje[hidden] { display: none; }
+.pp-city-hoje[hidden], .com-balao .pp-city-hoje { display: none; }
 .pp-city-hoje small { color: var(--brasa); font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 .pp-city-hoje b { font-size: .95rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-city-hoje-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; }
@@ -1853,11 +1858,25 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .lojista-publica-topo p { margin: 0; overflow-wrap: anywhere; }
 .lojista-publica h2 { margin: .2rem 0 0; font-size: 1.05rem; }
 .cardapio { list-style: none; margin: 0; padding: 0; display: grid; }
-.cardapio a { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem 0; border-bottom: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
+.cardapio li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem 0; border-bottom: 1px solid var(--linha); color: var(--tinta); }
 .cardapio small { display: block; color: var(--tinta-2); font-size: .8rem; }
 .cardapio-lado { display: grid; justify-items: end; flex-shrink: 0; }
-.cardapio-lado small { color: var(--brasa); font-weight: 700; }
-.cardapio .esgotado a { opacity: .5; pointer-events: none; }
+.cardapio li.esgotado { opacity: .5; }
+.lojista-contatos { display: grid; gap: .55rem; margin-top: 1rem; }
+.lojista-lugar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .4rem .8rem; align-items: start; }
+.lojista-lugar .corpo b { display: block; }
+.lojista-lugar .corpo p { margin: .2rem 0 0; }
+.lojista-lugar .acoes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.lojista-lugar .acoes form { margin: 0; }
+/* PP City: pino de loja verificada e modo "marcar minha barraca" */
+.pp-city-pino.verificada { background: var(--fogueira); box-shadow: 0 0 0 3px #fff, 0 6px 14px -4px rgba(0,0,0,.5); }
+.pp-city-pino.verificada::before { content: "✔"; position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%;
+  background: #1fa67a; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
+.pp-city-balao .market-selo-verificada { align-self: flex-start; }
+.pp-city-balao .pp-city-balao-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+.pp-city-loja { display: grid; gap: .6rem; border: 2px solid var(--ceu); }
+.pp-city-loja p { margin: 0; }
+.pp-city-loja .acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
 .market-selo-verificada { display: inline-block; padding: .05rem .45rem; border-radius: 99px; background: #e3f4e6; color: #1e6b2c; font-size: .68rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .market-card-destaque { box-shadow: 0 0 0 2px var(--milho), var(--sombra); }
 .market-status.rascunho { background: #efeaf5; color: #4a4060; }

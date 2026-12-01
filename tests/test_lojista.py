@@ -126,12 +126,13 @@ def test_fluxo_completo_cardapio_pagamento_aprovacao_e_pedido(app):
     # vitrine e Chega mais (plano Destaque)
     assert f"/market/b/{bid}" in html(visita, "/market")
     assert f"/market/b/{bid}" in html(visita, "/")
-    # pedir um item: conta o clique e vai pro WhatsApp com o pedido pronto
+    # sem pedido pelo app: cardápio só pra ver; o contato conta o clique e abre o WhatsApp da loja
     with app.app_context():
         iid = get_db().execute("SELECT id FROM barraca_itens WHERE nome = 'Canjica'").fetchone()[0]
-    r = visita.get(f"/market/b/{bid}/pedir?item={iid}")
+    assert "Pedir" not in publica and "/pedir" not in publica
+    r = visita.get(f"/market/b/{bid}/whatsapp")
     assert r.location.startswith("https://wa.me/5583999991234?text=")
-    assert "Quero Canjica (R$ 5)" in unquote(r.location)
+    assert "Vi a Pamonha da Maria no aPPZeiros" in unquote(r.location)
     # esgotado
     loja.post(f"/lojista/barraca/{bid}/itens/{iid}/esgotado", data={"csrf": tok(loja)})
     assert "Esgotado" in html(visita, f"/market/b/{bid}")
@@ -164,3 +165,40 @@ def test_preco_de_fundador_e_outra_loja_nao_mexe(app):
 
 def test_explorar_tem_area_da_loja(app):
     assert "Área da loja" in html(app.test_client(), "/explorar")
+
+
+def test_loja_marca_lugar_no_mapa(app):
+    loja = lojista(app)
+    bid = criar_barraca(loja)
+    item(loja, bid, "Pamonha")
+    visita = app.test_client()
+    # o mapa abre em modo "marcar minha barraca" só pra dona
+    assert "Onde fica a Pamonha da Maria?" in html(loja, f"/pp-city?barraca={bid}")
+    assert "Onde fica a" not in html(visita, f"/pp-city?barraca={bid}")
+    outra = lojista(app, "outra@e.com")
+    assert "Onde fica a" not in html(outra, f"/pp-city?barraca={bid}")
+    assert outra.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(outra), "lat": -7.223, "lon": -35.888}).status_code == 404
+    # fora da maquete ou sem csrf: não salva
+    assert loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "lat": -8, "lon": -35.888}).status_code == 400
+    assert loja.post(f"/lojista/barraca/{bid}/local", data={"lat": -7.223, "lon": -35.888}).status_code == 400
+    r = loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "lat": -7.223, "lon": -35.888},
+                  headers={"Accept": "application/json"})
+    assert r.get_json()["voltar"].endswith(f"/lojista/barraca/{bid}#lugar")
+    assert "Marcada no mapa do PP" in html(loja, f"/lojista/barraca/{bid}")
+    # antes de aprovar não vira pino
+    assert not [p for p in visita.get("/pp-city/pontos.json").get_json()["pontos"] if p.get("verificada")]
+    pagar(loja, bid)
+    mod = moderador(app)
+    mod.post(f"/moderacao/barraca-loja/{bid}/aprovar", data={"csrf": tok(mod)})
+    pinos = [p for p in visita.get("/pp-city/pontos.json").get_json()["pontos"] if p.get("verificada")]
+    assert len(pinos) == 1 and pinos[0]["id"] == f"loja-{bid}" and pinos[0]["url"] == f"/market/b/{bid}"
+    assert pinos[0]["descricao"] == "Pamonha" and pinos[0]["whatsapp"] == f"/market/b/{bid}/whatsapp"
+    assert f"/pp-city?ver=loja-{bid}" in html(visita, f"/market/b/{bid}")
+    # mudar o lugar depois de no ar: continua no ar, moderação confere
+    loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "lat": -7.224, "lon": -35.887})
+    with app.app_context():
+        b = get_db().execute("SELECT status, revisar, lat FROM barracas WHERE id = ?", (bid,)).fetchone()
+        assert b["status"] == "aprovada" and b["revisar"] == 1 and b["lat"] == -7.224
+    # tirar do mapa
+    loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "remover": "sim"})
+    assert not [p for p in visita.get("/pp-city/pontos.json").get_json()["pontos"] if p.get("verificada")]
