@@ -39,6 +39,33 @@ EXEMPLOS = [
 ]
 
 
+# Lojas de exemplo (inventadas) pra vitrine não ficar vazia no começo. Sempre com selo "Exemplo",
+# sem WhatsApp/Instagram, e somem sozinhas quando a vitrine tiver MIN_LOJAS_REAIS lojas de verdade.
+MIN_LOJAS_REAIS = 4
+LOJAS_EXEMPLO = [
+    {"slug": "sao-joao-drinks", "nome": "São João Drinks", "categoria": "bebida", "emoji": "🥤", "cor": "#ffc73a",
+     "descricao": "Bebidas geladas e combinações especiais pro PP.",
+     "itens": [("Quentão", "R$ 8"), ("Batida de maracujá", "R$ 12"), ("Água de coco", "R$ 6")]},
+    {"slug": "cantinho-do-artesao", "nome": "Cantinho do Artesão", "categoria": "artesanato", "emoji": "🌵", "cor": "#f1e4cc",
+     "descricao": "Artesanato regional, peças decorativas e lembranças do PP.",
+     "itens": [("Cacto de feltro", "R$ 25"), ("Chaveiro de couro", "R$ 15"), ("Bandeirinha de chita", "R$ 10")]},
+    {"slug": "look-do-pp", "nome": "Look do PP", "categoria": "look", "emoji": "👒", "cor": "#3a2168",
+     "descricao": "Roupas e acessórios com a cara do São João.",
+     "itens": [("Chapéu de palha", "R$ 30"), ("Camisa xadrez", "R$ 70"), ("Lenço de chita", "R$ 20")]},
+]
+ACAO_POR_CATEGORIA = {"comida": "Ver cardápio", "bebida": "Ver cardápio", "look": "Ver coleção",
+                      "acessorios": "Ver coleção"}
+
+
+def acao_da_categoria(categoria: str) -> str:
+    return ACAO_POR_CATEGORIA.get(categoria, "Ver produtos")
+
+
+def _exemplo(e) -> dict:
+    return {**e, "exemplo": True, "categoria_info": CATEGORIAS_POR_ID[e["categoria"]],
+            "url": url_for("market.loja_exemplo", slug=e["slug"])}
+
+
 def _fixa(e) -> dict:
     texto = f"Oi! Vi a {e['nome']} no PP Market e queria saber mais."
     return {**e, "status": "aprovada", "status_nome": STATUS["aprovada"], "preco_desde": None, "tem_foto": False,
@@ -115,8 +142,20 @@ def vitrine():
     exemplos = [_fixa(e) for e in EXEMPLOS if not categoria or e["categoria"] == categoria]
     from .lojista import no_ar
     barracas = no_ar(categoria)
+    de_exemplo = []
+    if len(lojas) + len(no_ar()) < MIN_LOJAS_REAIS:
+        de_exemplo = [_exemplo(e) for e in LOJAS_EXEMPLO if not categoria or e["categoria"] == categoria]
     return render_template("market/vitrine.html", lojas=lojas, categorias=CATEGORIAS, categoria=categoria,
-                           minha=_minha_loja(), exemplos=exemplos, barracas=barracas)
+                           minha=_minha_loja(), exemplos=exemplos, barracas=barracas, de_exemplo=de_exemplo,
+                           acao=acao_da_categoria)
+
+
+@bp.get("/market/exemplo/<slug>")
+def loja_exemplo(slug):
+    e = next((e for e in LOJAS_EXEMPLO if e["slug"] == slug), None)
+    if e is None:
+        abort(404)
+    return render_template("market/exemplo.html", loja=_exemplo(e))
 
 
 @bp.get("/market/loja/<int:lid>")

@@ -1,13 +1,46 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "lojista/_arte.html" import barraquinha %}
 {% block titulo %}PP Market • aPPZeiros{% endblock %}
 {% block appbar %}PP Market{% endblock %}
 
 {% block hero %}
-  <p class="kicker">{{ icone('presente') }} PP Market</p>
-  <h1>O que a galera <em>vende</em> no PP</h1>
-  <p class="lead">Comida, look, artesanato e mais. Tu combina direto com quem vende.</p>
+<div class="market-hero">
+  <div>
+    <p class="kicker">{{ icone('presente') }} PP Market</p>
+    <h1>O que a galera <em>vende</em> no PP</h1>
+    <p class="lead">Comida, look, artesanato e mais. Tu combina direto com quem vende.</p>
+  </div>
+  {# balão junino desenhado #}
+  <svg class="market-hero-balao" viewBox="0 0 60 110" aria-hidden="true">
+    <path d="M30 2v10" stroke="#ffd35a" stroke-width="2"/>
+    <path d="M30 12 52 40 30 78 8 40z" fill="#e8461e"/>
+    <path d="M30 12 41 40 30 78 19 40z" fill="#ff7a3d"/>
+    <path d="M30 12v66" stroke="#ffc73a" stroke-width="2.5"/>
+    <path d="M8 40h44" stroke="#ffc73a" stroke-width="3"/>
+    <path d="M22 78h16v6H22z" fill="#ffc73a"/>
+    <g stroke="#ff7a3d" stroke-width="2.5" stroke-linecap="round"><path d="M24 86v18"/><path d="M30 86v22"/><path d="M36 86v18"/></g>
+    <g stroke="#ffd35a" stroke-width="2.5" stroke-linecap="round"><path d="M2 56l-6 2"/><path d="M4 66l-6 5"/></g>
+  </svg>
+</div>
 {% endblock %}
+
+{% macro cartao(href, nome, cat, desc, rotulo, logo_img=none, emoji=none, cor=none, classe='', selo=none, preco=none) %}
+<a class="cartao market-card market-card-vitrine {{ classe }}" href="{{ href }}">
+  {% if selo %}<span class="market-card-selo">{{ selo }}</span>{% endif %}
+  <span class="market-card-logo">
+    {% if logo_img %}<img src="{{ logo_img }}" alt="Logo {{ nome }}" loading="lazy">
+    {% else %}<span class="market-card-emoji" style="background: {{ cor or 'var(--papel)' }}" aria-hidden="true">{{ emoji }}</span>{% endif %}
+  </span>
+  <span class="market-card-corpo">
+    <small>{{ cat.emoji }} {{ cat.nome }}{{ caller() if caller }}</small>
+    <b>{{ nome }}</b>
+    <span class="market-desc">{{ desc }}</span>
+    {% if preco %}<span class="market-preco">A partir de {{ preco }}</span>{% endif %}
+  </span>
+  <span class="market-card-botao">{{ rotulo }} {{ icone('seta') }}</span>
+</a>
+{% endmacro %}
 
 {% block conteudo %}
 <nav class="filtros market-categorias" aria-label="Categorias do PP Market">
@@ -17,40 +50,23 @@
   {% endfor %}
 </nav>
 
-{% if exemplos or lojas or barracas %}
+{% if exemplos or lojas or barracas or de_exemplo %}
 <section class="market-grade">
   {% for b in barracas %}
-  <a class="cartao market-card {{ 'market-card-destaque' if b.plano == 'destaque' }}" href="{{ b.url }}">
-    {% if b.tem_logo %}<span class="market-logo"><img src="{{ url_for('lojista.logo', bid=b.id) }}" alt="Logo {{ b.nome }}" loading="lazy"></span>
-    {% else %}<span class="market-sem-foto" aria-hidden="true">{{ b.categoria_info.emoji }}</span>{% endif %}
-    <span class="market-card-corpo">
-      <small>{{ b.categoria_info.emoji }} {{ b.categoria_info.nome }} <span class="market-selo-verificada" title="Loja verificada">✔ verificada</span></small>
-      <b>{{ b.nome }}</b>
-      <span class="market-desc">{{ b.itens[:3] | map(attribute='nome') | join(' • ') or b.descricao }}</span>
-    </span>
-  </a>
+    {% call cartao(b.url, b.nome, b.categoria_info, b.itens[:3] | map(attribute='nome') | join(' • ') or b.descricao, acao(b.categoria),
+                   logo_img=url_for('lojista.logo', bid=b.id) if b.tem_logo else none, emoji=b.categoria_info.emoji,
+                   classe='market-card-destaque' if b.plano == 'destaque' else '') %} <span class="market-selo-verificada" title="Loja verificada">✔</span>{% endcall %}
   {% endfor %}
   {% for e in exemplos %}
-  <a class="cartao market-card" href="{{ url_for('market.loja_fixa', slug=e.slug) }}">
-    <span class="market-logo"><img src="{{ url_for('static', filename=e.logo) }}" alt="Logo {{ e.nome }}" loading="lazy"></span>
-    <span class="market-card-corpo">
-      <small>{{ e.categoria_info.emoji }} {{ e.categoria_info.nome }}</small>
-      <b>{{ e.nome }}</b>
-      <span class="market-desc">{{ e.descricao }}</span>
-    </span>
-  </a>
+    {{ cartao(url_for('market.loja_fixa', slug=e.slug), e.nome, e.categoria_info, e.descricao, acao(e.categoria),
+              logo_img=url_for('static', filename=e.logo)) }}
   {% endfor %}
   {% for l in lojas %}
-  <a class="cartao market-card" href="{{ url_for('market.loja', lid=l.id) }}">
-    {% if l.tem_foto %}<img src="{{ url_for('market.foto', lid=l.id) }}" alt="" loading="lazy">
-    {% else %}<span class="market-sem-foto" aria-hidden="true">{{ l.categoria_info.emoji }}</span>{% endif %}
-    <span class="market-card-corpo">
-      <small>{{ l.categoria_info.emoji }} {{ l.categoria_info.nome }}</small>
-      <b>{{ l.nome }}</b>
-      <span class="market-desc">{{ l.descricao }}</span>
-      {% if l.preco_desde %}<span class="market-preco">A partir de {{ l.preco_desde }}</span>{% endif %}
-    </span>
-  </a>
+    {{ cartao(url_for('market.loja', lid=l.id), l.nome, l.categoria_info, l.descricao, acao(l.categoria),
+              logo_img=url_for('market.foto', lid=l.id) if l.tem_foto else none, emoji=l.categoria_info.emoji, preco=l.preco_desde) }}
+  {% endfor %}
+  {% for e in de_exemplo %}
+    {{ cartao(e.url, e.nome, e.categoria_info, e.descricao, acao(e.categoria), emoji=e.emoji, cor=e.cor, selo='👀 Exemplo') }}
   {% endfor %}
 </section>
 {% else %}
@@ -62,19 +78,22 @@
 </section>
 {% endif %}
 
+{% if minha %}
 <section class="cartao market-chamada">
-  {% if minha %}
   <div>
     <b>Tua loja: {{ minha.nome }}</b>
     <p class="muted">Situação: <span class="market-status {{ minha.status }}">{{ minha.status_nome }}</span></p>
   </div>
   <a class="botao secundario" href="{{ url_for('market.minha_loja') }}">Ver minha loja</a>
-  {% else %}
+</section>
+{% else %}
+<section class="cartao market-chamada-loja">
+  <span class="market-chamada-arte">{{ barraquinha() }}</span>
   <div>
     <b>Tem barraca no PP?</b>
-    <p class="muted">Cadastra tua loja, monta o cardápio e aparece aqui e no mapa. A galera pede direto no teu WhatsApp.</p>
+    <p class="muted">Coloca tua barraca no mapa e mostra teus produtos pra todos os PPzeiros.</p>
+    <a class="botao ceu" href="{{ url_for('lojista.entrar') }}">{{ icone('ticket') }} Área da loja</a>
   </div>
-  <a class="botao ceu" href="{{ url_for('lojista.entrar') }}">{{ icone('ticket') }} Área da loja</a>
-  {% endif %}
 </section>
+{% endif %}
 {% endblock %}

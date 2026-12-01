@@ -50,7 +50,9 @@ def test_loja_so_aparece_depois_de_aprovada(app):
     ana = pessoa(app, "Ana", "ana@e.com", passe=False)
     visita = app.test_client()
     vazio = html(visita, "/market")
-    assert "Área da loja" in vazio and "/lojista/entrar" in vazio and "Aféto Confeitaria" in vazio and "Exemplo" not in vazio
+    assert "Área da loja" in vazio and "/lojista/entrar" in vazio and "Aféto Confeitaria" in vazio
+    # só as 3 lojas inventadas levam o selo Exemplo (a Aféto é de verdade)
+    assert vazio.count("👀 Exemplo") == 3 and "São João Drinks" in vazio
     # visitante precisa entrar pra abrir loja
     assert visita.get("/market/minha-loja").status_code == 302
     foto = BytesIO()
@@ -113,3 +115,19 @@ def test_explorar_tem_pp_market_e_afeto_como_loja(app):
     assert "Aféto Confeitaria" in pagina and "https://wa.me/5583994092092?text=" in pagina
     assert "https://instagram.com/afetocg" in pagina and "Só tu" not in pagina
     assert visita.get("/market/nao-existe").status_code == 404
+
+
+def test_lojas_de_exemplo_marcadas_e_somem_com_lojas_reais(app):
+    from app import market
+    visita = app.test_client()
+    pagina = html(visita, "/market/exemplo/sao-joao-drinks")
+    assert "Esta loja é um exemplo" in pagina and "Quentão" in pagina and "wa.me" not in pagina
+    assert visita.get("/market/exemplo/nao-existe").status_code == 404
+    assert "Look do PP" in html(visita, "/market?categoria=look") and "Look do PP" not in html(visita, "/market?categoria=comida")
+    # com lojas reais suficientes, os exemplos saem da vitrine
+    antes = market.MIN_LOJAS_REAIS
+    market.MIN_LOJAS_REAIS = 0
+    try:
+        assert "👀 Exemplo" not in html(visita, "/market")
+    finally:
+        market.MIN_LOJAS_REAIS = antes

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ loja.nome }} (exemplo) • PP Market{% endblock %}
+{% block appbar %}PP Market{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ loja.categoria_info.emoji }} {{ loja.categoria_info.nome }} · <span class="par-selo-exemplo">👀 Exemplo</span></p>
+  <h1>{{ loja.nome }}</h1>
+  <p class="lead">{{ loja.descricao }}</p>
+{% endblock %}
+
+{% block conteudo %}
+<p class="demo-aviso">{{ icone('info') }} Esta loja é um exemplo, pra mostrar como uma barraca aparece no PP Market. Ela não existe de verdade.</p>
+<section class="cartao lojista-publica">
+  <div class="lojista-publica-topo">
+    <span class="lojista-logo grande market-card-emoji" style="background: {{ loja.cor }}" aria-hidden="true">{{ loja.emoji }}</span>
+    <p>{{ loja.descricao }}</p>
+  </div>
+  <h2>{{ 'Cardápio' if loja.categoria in ('comida', 'bebida') else 'Produtos' }}</h2>
+  <ul class="cardapio">
+    {% for nome, preco in loja.itens %}
+    <li><span><b>{{ nome }}</b></span><span class="cardapio-lado"><b>{{ preco }}</b></span></li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="cartao market-chamada">
+  <div>
+    <b>Quer tua barraca assim?</b>
+    <p class="muted">Cadastra tua loja, monta o cardápio e marca teu lugar no mapa do PP.</p>
+  </div>
+  <a class="botao ceu" href="{{ url_for('lojista.entrar') }}">{{ icone('ticket') }} Área da loja</a>
+</section>
+<a class="botao fantasma" href="{{ url_for('market.vitrine') }}">Ver todas as lojas</a>
+{% endblock %}

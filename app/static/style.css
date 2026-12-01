@@ -2036,3 +2036,30 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .lojista-campo-rotulo b { font-weight: 700; }
 .par-selo-exemplo { display: inline-flex; width: fit-content; justify-self: start; align-items: center; gap: .3rem; margin-bottom: .6rem; padding: .2rem .6rem; border-radius: 999px;
   background: #f4ecdf; color: var(--tinta-2); font-size: .75rem; font-weight: 700; }
+/* PP Market: vitrine com logo em círculo, botão de ver e chamada da loja */
+.market-hero { position: relative; }
+.market-hero > div { position: relative; z-index: 1; max-width: 80%; }
+.market-hero-balao { position: absolute; right: .2rem; top: -.6rem; width: 3.2rem; height: auto; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); }
+.market-card-vitrine { position: relative; padding: .9rem .8rem .8rem; gap: .55rem; }
+.market-card-vitrine .market-card-logo { display: grid; place-items: center; }
+.market-card-vitrine .market-card-logo img, .market-card-emoji { width: 5.5rem; height: 5.5rem; aspect-ratio: 1; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px var(--linha); }
+.market-card-emoji { display: grid; place-items: center; font-size: 2.6rem; }
+.market-card-vitrine .market-card-corpo { padding: 0; flex: 1; align-content: start; }
+.market-card-vitrine .market-card-corpo b { font-size: 1rem; }
+.market-card-botao { display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .5rem .6rem; border-radius: 999px;
+  background: #f1ecf7; color: var(--tinta); font-size: .82rem; font-weight: 700; }
+.market-card-botao .ic { width: 1em; height: 1em; }
+.market-card-vitrine:hover .market-card-botao { background: #e7def3; }
+.market-card-selo { position: absolute; top: .6rem; left: .6rem; padding: .15rem .5rem; border-radius: 999px; background: #f4ecdf;
+  color: var(--tinta-2); font-size: .7rem; font-weight: 700; }
+.market-card-vitrine .market-selo-verificada { font-size: .7rem; }
+.market-chamada-loja { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .9rem; align-items: center; }
+.market-chamada-loja > div { display: grid; gap: .35rem; padding-left: .9rem; border-left: 1.5px solid var(--linha); justify-items: start; }
+.market-chamada-loja .muted { margin: 0; font-size: .85rem; }
+.market-chamada-arte svg { width: 100%; height: auto; }
+.lojista-logo.market-card-emoji { font-size: 2rem; }
+.market-chamada-arte .lojista-hero-arte { position: static; width: 100%; margin: 0; filter: none; }
+.market-card-vitrine:has(.market-card-selo) .market-card-logo { margin-top: 1.2rem; }
+.market-hero > div { max-width: 86%; }
+.market-hero-balao { width: 2.6rem; }
