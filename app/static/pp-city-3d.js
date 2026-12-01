@@ -23,8 +23,9 @@ const VELOCIDADE_ARRASTE = 1.4;
 const marcadores = new Map();
 // lugares do dia a dia que vêm do OSM (categoria -> emoji, nome); serviços começa escondido pra não poluir
 const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmacia: ['💊', 'Farmácia e clínica'], cultura: ['🎭', 'Cultura'],
-                  servicos: ['🅿️', 'Serviços'] };
-const escondidos = new Set(['servicos']);
+                  servicos: ['🅿️', 'Serviços'], saude: ['⛑️', 'Saúde'],
+                  transporte: ['🚌', 'Parada de transporte'] };
+let tiposSelecionados = [];
 const TERMINAL = 'Terminal de Integração';
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 // Pátio rebaixado (com laje da avenida na beira): desligado. Com PATIO_Y = 0 o pátio fica no nível
@@ -437,9 +438,9 @@ const v = new THREE.Vector3();
 
 function posicionarPinos() {
   const w = caixa.clientWidth, h = caixa.clientHeight;
-  for (const m of marcadores.values()) {
+  for (const [id, m] of marcadores) {
     v.set(m.x, (m.y || 0) + 6, m.z).project(camera);
-    const visivel = v.z < 1 && !escondidos.has(m.p.tipo) && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
+    const visivel = v.z < 1 && (id === 'previa' || passaFiltro(m.p)) && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
     m.el.hidden = !visivel;
     if (visivel) {
       m.sx = (v.x + 1) / 2 * w;
@@ -452,7 +453,14 @@ function posicionarPinos() {
     aberto.balao.hidden = aberto.m.el.hidden;
     if (!aberto.balao.hidden) {
       const base = camadaPinos.getBoundingClientRect(), pino = aberto.m.el.getBoundingClientRect();
-      aberto.balao.style.transform = `translate(${pino.left + pino.width / 2 - base.left}px, ${pino.top - base.top - 8}px) translate(-50%, -100%)`;
+      const margem = 8;
+      const largura = aberto.balao.offsetWidth, altura = aberto.balao.offsetHeight;
+      const centroX = pino.left + pino.width / 2 - base.left;
+      const acima = pino.top - base.top - altura - margem;
+      const abaixo = pino.bottom - base.top + margem;
+      const x = THREE.MathUtils.clamp(centroX - largura / 2, margem, Math.max(margem, w - largura - margem));
+      const y = THREE.MathUtils.clamp(acima >= margem ? acima : abaixo, margem, Math.max(margem, h - altura - margem));
+      aberto.balao.style.transform = `translate(${x}px, ${y}px)`;
     }
   }
 }
@@ -491,6 +499,9 @@ function balao(m) {
   const p = m.p;
   if (p.verificada) {
     const div = balaoLoja(p);
+    const fechar = el('button', { type: 'button', className: 'balao-ponto-fechar', ariaLabel: 'Fechar' }, '✕');
+    fechar.addEventListener('click', () => { fecharBalao(); m.el.focus({ preventScroll: true }); });
+    div.querySelector('header').append(fechar);
     camadaPinos.append(div);
     aberto = { m, el: m.el, balao: div };
     caixa.classList.add('com-balao');
@@ -569,6 +580,7 @@ function adicionar(p) {
   if (p.icone) emoji.innerHTML = ICONES[p.icone];
   else if (p.destaque && p.logo) { emoji.append(Object.assign(document.createElement('img'), { src: p.logo, alt: '' })); el.classList.add('destaque'); }
   else emoji.textContent = p.emoji;
+  emoji.setAttribute('aria-hidden', 'true');
   el.append(emoji);
   const m = { p, x, z, el, y: noPatio([x, z]) ? PATIO_Y : 0 };
   if (p.tipo === 'palco' && cena3d) {
@@ -598,7 +610,10 @@ async function iniciar() {
                     descricao: 'Onde chegam e saem os ônibus da cidade.', lat, lon, lugar: true, fixo: true });
         return;
       }
-      const tipo = l.cat === 'saude' ? 'farmacia' : l.cat;  // não mistura com o 'Saúde e segurança' do PP
+      // As plataformas internas já estão representadas pelo pino do Terminal.
+      if (l.classe === 'bus' && /^(?:TIC - Plataforma |\d+$)/i.test(l.nome)) return;
+      const tipo = ['bus', 'bus_stop', 'taxi'].includes(l.classe) ? 'transporte'
+        : l.classe === 'pharmacy' ? 'farmacia' : l.cat;
       const cat = LUGARES[tipo];
       adicionar({ id: `lugar-${i}`, nome: l.nome, tipo, emoji: cat[0], tipo_nome: cat[1], descricao: '',
                   lat, lon, lugar: true });
@@ -617,29 +632,28 @@ async function iniciar() {
 }
 iniciar();
 
-// Legenda/filtro: só os tipos que têm pino, com quantos tem de cada
-const TIPOS = JSON.parse(area.dataset.tipos || '[]');
-const legenda = area.querySelector('.pp-city-legenda');
+// Um grupo por vez deixa mais fácil encontrar o que se procura na maquete.
+const filtros = area.querySelector('.pp-city-filtros');
+const botoesFiltro = [...filtros.querySelectorAll('.pp-city-filtro')];
+const filtroStatus = filtros.querySelector('.pp-city-filtro-status');
+function passaFiltro(ponto) {
+  return !tiposSelecionados.length || tiposSelecionados.includes(ponto.tipo);
+}
 function montarLegenda() {
-  const contagem = {};
-  for (const [id, m] of marcadores) if (id !== 'previa') contagem[m.p.tipo] = (contagem[m.p.tipo] || 0) + 1;
-  legenda.replaceChildren();
-  for (const [tipo, emoji, nome] of [...TIPOS, ...Object.entries(LUGARES).map(([id, [e, n]]) => [id, e, n])]) {
-    if (!contagem[tipo]) continue;
-    const botao = document.createElement('button');
-    botao.type = 'button';
-    botao.className = 'pp-city-filtro';
-    botao.setAttribute('aria-pressed', String(!escondidos.has(tipo)));
-    botao.innerHTML = `<span>${emoji}</span> `;
-    botao.append(nome, Object.assign(document.createElement('b'), { textContent: contagem[tipo] }));
-    botao.addEventListener('click', () => {
-      const mostrar = escondidos.has(tipo);
-      mostrar ? escondidos.delete(tipo) : escondidos.add(tipo);
-      botao.setAttribute('aria-pressed', String(mostrar));
-    });
-    legenda.append(botao);
-  }
-  area.querySelector('.pp-city-filtros').hidden = !legenda.children.length;
+  filtros.hidden = false;
+  const semResultados = tiposSelecionados.length > 0 && ![...marcadores]
+    .some(([id, m]) => id !== 'previa' && passaFiltro(m.p));
+  filtroStatus.textContent = semResultados ? 'Ainda não há pontos nessa categoria.' : '';
+  filtroStatus.hidden = !semResultados;
+}
+function selecionarFiltro(botao) {
+  tiposSelecionados = botao.dataset.tipos.split(' ').filter(Boolean);
+  for (const b of botoesFiltro) b.setAttribute('aria-pressed', String(b === botao));
+  if (aberto && !passaFiltro(aberto.m.p)) fecharBalao();
+  montarLegenda();
+}
+for (const botao of botoesFiltro) {
+  botao.addEventListener('click', () => selecionarFiltro(botao));
 }
 
 // ---------- marcar ponto tocando na maquete (moderação = oficial; galera = aparece na hora e pode ser denunciado)
@@ -737,8 +751,10 @@ if (logado && area.querySelector('.pp-city-marcar')) {
         erro.hidden = false;
         return;
       }
-      adicionar((await r.json()).ponto);
-      montarLegenda();
+      const { ponto } = await r.json();
+      adicionar(ponto);
+      if (!passaFiltro(ponto)) selecionarFiltro(botoesFiltro[0]);
+      else montarLegenda();
       parar();
     } catch {
       erro.textContent = 'Não deu pra salvar agora. Confere tua conexão e tenta de novo.';
@@ -848,8 +864,8 @@ function telaCheia(ligar) {
   caixa.classList.toggle('tela-cheia', ligar);
   document.body.classList.toggle('pp-city-tela-cheia', ligar);
   const b = caixa.querySelector('[data-acao=tela]');
-  b.textContent = ligar ? '✕' : '⛶';
-  b.setAttribute('aria-label', ligar ? 'Sair da tela cheia' : 'Tela cheia');
+  b.title = ligar ? 'Sair da tela cheia' : 'Tela cheia';
+  b.setAttribute('aria-label', b.title);
 }
 caixa.querySelector('.pp-city-botoes').addEventListener('click', (ev) => {
   const botao = ev.target.closest('button');
@@ -882,17 +898,13 @@ function falta(min) {
 
 function desenharHoje() {
   if (!vivo) return;
-  const linha1 = vivo.agora ? ['🎶 Agora', vivo.agora.nome] : vivo.proximo ? [`⏱ ${vivo.hoje ? 'Próximo' : vivo.dia}`, `${vivo.proximo.nome} · ${vivo.proximo.hora}`] : ['🌙 Hoje', 'A noite acabou'];
-  const chips = [];
-  if (vivo.agora && vivo.proximo) chips.push(`depois: ${vivo.proximo.hora}`);
-  else if (vivo.proximo) chips.push(falta(vivo.proximo.falta_min));
-  if (vivo.evento?.vao != null) chips.push(`🙋 ${vivo.evento.vao} vão`);
-  if (vivo.barracas) chips.push(`🛖 ${vivo.barracas}`);
-  cartaoHoje.replaceChildren(
-    el('small', { textContent: linha1[0] }),
-    el('b', { textContent: linha1[1] }),
-    el('span', { className: 'pp-city-hoje-chips' }, ...chips.map(c => el('i', { textContent: c }))),
-  );
+  const destaque = vivo.agora || vivo.proximo;
+  cartaoHoje.querySelector('b').textContent = destaque?.nome || 'Programação';
+  const legenda = cartaoHoje.querySelector('small');
+  legenda.hidden = !destaque;
+  legenda.textContent = destaque
+    ? [vivo.agora ? 'Agora' : vivo.hoje ? 'Hoje' : vivo.dia, destaque.hora].filter(Boolean).join(' · ')
+    : '';
   cartaoHoje.hidden = false;
   if (painelAberto) abrirPainel(painelAberto.tipo, painelAberto.nome);
 }
@@ -933,11 +945,20 @@ function abrirPainel(tipo, nome = '') {
     }
   }
   painel.hidden = false;
+  cartaoHoje.setAttribute('aria-expanded', 'true');
   caixa.querySelector('.pp-city-dica-gesto')?.classList.add('sumir');
 }
 
-painel.querySelector('.pp-city-painel-fechar').addEventListener('click', () => { painel.hidden = true; painelAberto = null; });
-cartaoHoje.addEventListener('click', () => (painelAberto?.tipo === 'noite' && !painel.hidden) ? (painel.hidden = true, painelAberto = null) : abrirPainel('noite'));
+function fecharPainel() {
+  painel.hidden = true;
+  painelAberto = null;
+  cartaoHoje.setAttribute('aria-expanded', 'false');
+}
+painel.querySelector('.pp-city-painel-fechar').addEventListener('click', () => {
+  fecharPainel();
+  if (!cartaoHoje.hidden && !caixa.classList.contains('com-balao')) cartaoHoje.focus({ preventScroll: true });
+});
+cartaoHoje.addEventListener('click', () => painelAberto?.tipo === 'noite' ? fecharPainel() : abrirPainel('noite'));
 
 async function atualizarVivo() {
   if (document.hidden) return;

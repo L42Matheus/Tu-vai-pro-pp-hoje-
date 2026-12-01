@@ -2,6 +2,7 @@
 {% from "_icones.html" import icone %}
 {% block titulo %}PP City • aPPZeiros{% endblock %}
 {% block appbar %}PP City{% endblock %}
+{% block classe_body %}pagina-pp-city{% endblock %}
 {% block head_extra %}
 <script type="importmap">{"imports": {
   "three": "{{ url_for('static', filename='vendor/three-0.170.0/three.module.min.js') }}",
@@ -12,7 +13,7 @@
 {% block hero %}
   <p class="kicker">{{ icone('pin') }} PP City</p>
   <h1>O mapa do <em>PP</em></h1>
-  <p class="lead">A maquete do Parque do Povo, montada pela galera.</p>
+  <p class="lead">Explora o Parque do Povo e encontra barracas, serviços e como chegar.</p>
 {% endblock %}
 
 {% block conteudo %}
@@ -22,12 +23,11 @@
          data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-agora="{{ url_for('city.agora_json') }}"
          data-turma="{{ url_for('turmas.turma', gid=0) }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
-         data-motivos='{{ motivos | tojson }}'
-         data-tipos='{{ tipos | tojson }}'{% if loja_marcar %}
+         data-motivos='{{ motivos | tojson }}'{% if loja_marcar %}
          data-loja='{{ loja_marcar | tojson }}' data-loja-csrf="{{ csrf_conta() }}"{% endif %}>
   <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
     <div class="pp-city-botoes">
-      <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">⛶</button>
+      <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">{{ icone('tela-cheia') }}<span aria-hidden="true">×</span></button>
       <button type="button" data-acao="mais" aria-label="Aproximar" title="Aproximar">＋</button>
       <button type="button" data-acao="menos" aria-label="Afastar" title="Afastar">−</button>
       <button type="button" data-acao="mao" aria-label="Modo mão: arrastar o mapa mais rápido" aria-pressed="false"
@@ -36,21 +36,37 @@
       <button type="button" data-acao="marcar" aria-label="Marcar local no mapa" aria-pressed="false"
               title="Marcar local no mapa">{{ icone('pin') }}</button>
       {% endif %}
-      <button type="button" data-acao="centro" aria-label="Voltar pro Parque do Povo" title="Voltar pro Parque do Povo">🎯</button>
+      <button type="button" data-acao="centro" aria-label="Voltar pro Parque do Povo" title="Voltar pro Parque do Povo">{{ icone('centralizar') }}</button>
     </div>
     {% if logado and not loja_marcar %}<p class="pp-city-marcacao-status" role="status" hidden></p>{% endif %}
     <p class="pp-city-dica-gesto">☝️ Arrasta pra andar · ✌️ dois dedos giram e dão zoom</p>
-    <button type="button" class="pp-city-hoje" hidden aria-label="Ver a programação da noite"></button>
-    <section class="pp-city-painel" hidden aria-live="polite">
+    <button type="button" class="pp-city-hoje" hidden aria-expanded="false" aria-controls="pp-city-programacao">
+      {{ icone('calendario') }}
+      <span class="pp-city-hoje-texto"><b>Programação</b><small hidden></small></span>
+      {{ icone('seta') }}
+    </button>
+    <section class="pp-city-painel" id="pp-city-programacao" hidden aria-live="polite">
       <header><b class="pp-city-painel-titulo"></b><button type="button" class="pp-city-painel-fechar" aria-label="Fechar">✕</button></header>
       <div class="pp-city-painel-corpo"></div>
     </section>
   </div>
   <p class="pp-city-aviso" hidden>Não deu pra abrir a maquete. Teu navegador precisa de WebGL; tenta atualizar a página.</p>
-  <p class="pp-city-credito">Formas do mapa: © colaboradores do OpenStreetMap</p>
   <div class="pp-city-filtros" hidden>
-    <p class="pp-city-filtros-titulo">Mostrar no mapa <small>· toca pra esconder ou mostrar</small></p>
-    <nav class="filtros pp-city-legenda" aria-label="Mostrar no mapa"></nav>
+    <h2 class="pp-city-filtros-titulo">Explorar por categoria</h2>
+    <div class="pp-city-legenda" role="group" aria-label="Filtrar pontos do mapa">
+      {% for nome, simbolo, tipos_do_filtro in [
+        ('Todos', 'grade', ''),
+        ('Comer', 'talheres', 'comida comer beber'),
+        ('Barracas', 'barraca', 'barraca'),
+        ('Serviços', 'pessoas', 'banheiro saude farmacia servicos'),
+        ('Transporte', 'onibus', 'transporte')
+      ] %}
+      <button type="button" class="pp-city-filtro" data-tipos="{{ tipos_do_filtro }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+        {{ icone(simbolo) }} {{ nome }}
+      </button>
+      {% endfor %}
+    </div>
+    <p class="pp-city-filtro-status" role="status" hidden></p>
   </div>
   {% if loja_marcar %}
   <div class="cartao pp-city-loja" aria-live="polite">
@@ -86,12 +102,13 @@
     </form>
   </dialog>
   {% else %}
-  <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) }}">
-    <span class="chip-icone cor-ceu">{{ icone('pin') }}</span>
+  <a class="cartao bloqueio pp-city-convite" href="{{ url_for('auth.entrar', proximo=request.path) }}">
+    <span class="chip-icone cor-mato pp-city-convite-mapa" aria-hidden="true">{{ icone('pin') }}</span>
     <div class="corpo"><b>Tem barraca ou sabe onde fica algo?</b><p>Entra na tua conta pra marcar no mapa.</p></div>
-    {{ icone('seta') }}
+    <span class="pp-city-convite-seta">{{ icone('seta') }}</span>
   </a>
   {% endif %}
+  <p class="pp-city-credito">Formas do mapa: © colaboradores do OpenStreetMap</p>
 </section>
 {% endblock %}
 
