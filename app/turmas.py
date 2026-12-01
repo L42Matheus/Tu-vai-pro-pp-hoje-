@@ -383,8 +383,9 @@ def criar():
     if not nome:
         flash("Dá um nome pra turma.")
         return redirect(url_for("turmas.lista"))
-    privado = int(f.get("privado") == "sim")
-    aprovacao = int(not privado and f.get("acesso", "aprovacao") == "aprovacao")
+    acesso = f.get("acesso", "aprovacao")
+    privado = int(acesso == "convite" or f.get("privado") == "sim")
+    aprovacao = int(not privado and acesso == "aprovacao")
     perguntas = [q.strip()[:120] for q in f.getlist("pergunta") if q.strip()][:MAX_PERGUNTAS] if aprovacao else []
     db = get_db()
     cur = db.execute(

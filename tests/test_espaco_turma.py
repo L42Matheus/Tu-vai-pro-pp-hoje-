@@ -38,10 +38,11 @@ def test_encontro_recado_e_confirmacao(app):
     assert "0 pessoas confirmaram" in html(ana, base)
 
 
-def test_convite_restrito_rotacao_e_saida(app):
+@pytest.mark.parametrize("acesso", [{"acesso": "convite"}, {"privado": "sim"}], ids=["formulario", "legado"])
+def test_convite_restrito_rotacao_e_saida(app, acesso):
     ana = pessoa(app, "Ana", "ana@e.com")
     bia = pessoa(app, "Bia", "bia@e.com")
-    base = ana.post("/bora-junto/criar", data={"nome": "Roda de forró reservada", "privado": "sim"}).location
+    base = ana.post("/bora-junto/criar", data={"nome": "Roda de forró reservada", **acesso}).location
     assert "Roda de forró reservada" not in html(bia, "/bora-junto")
     for aba in ["hoje", "chat", "mural", "memorias"]:
         assert bia.get(base + "?aba=" + aba).status_code == 404
