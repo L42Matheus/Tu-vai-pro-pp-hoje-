@@ -24,6 +24,7 @@ const marcadores = new Map();
 const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmacia: ['💊', 'Farmácia e clínica'], cultura: ['🎭', 'Cultura'],
                   servicos: ['🅿️', 'Serviços'] };
 const escondidos = new Set(['servicos']);
+const TERMINAL = 'Terminal de Integração';
 const chaoPlano = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 // Pátio rebaixado (com laje da avenida na beira): desligado. Com PATIO_Y = 0 o pátio fica no nível
 // da rua e os caminhos dele emendam direto no Evaldo Cruz pela faixa de pedestre.
@@ -388,6 +389,8 @@ function montar(dados) {
     const pos = n.nome === 'Parque do Povo' ? [n.x, n.z + 70] : [n.x, n.z];  // o nome do parque fica no meio do pátio
     cena3d.add(rotulo(texto, pos[0], pos[1], texto !== 'Teatro Severino Cabral', altura));
   }
+  const terminal = (dados.lugares || []).find(l => l.nome === TERMINAL);
+  if (terminal) cena3d.add(rotulo('Terminal de Integração', terminal.x, terminal.z, true, 22));
   V.luzes(cena3d, r, pir);
 
   camera = new THREE.PerspectiveCamera(45, caixa.clientWidth / caixa.clientHeight, 2, 5000);
@@ -580,9 +583,14 @@ async function iniciar() {
     montar(cena);
     pontos.pontos.forEach(adicionar);
     (cena.lugares || []).forEach((l, i) => {
+      const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
+      if (l.nome === TERMINAL) {  // o terminal de ônibus é referência pra quem chega: pino de transporte, sempre à vista
+        adicionar({ id: `lugar-${i}`, nome: l.nome, tipo: 'transporte', emoji: '🚌', tipo_nome: 'Ônibus e táxi',
+                    descricao: 'Terminal de ônibus de Campina Grande.', lat, lon, lugar: true });
+        return;
+      }
       const tipo = l.cat === 'saude' ? 'farmacia' : l.cat;  // não mistura com o 'Saúde e segurança' do PP
       const cat = LUGARES[tipo];
-      const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
       adicionar({ id: `lugar-${i}`, nome: l.nome, tipo, emoji: cat[0], tipo_nome: cat[1], descricao: '',
                   lat, lon, lugar: true });
     });
