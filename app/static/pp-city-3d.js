@@ -375,7 +375,6 @@ function montar(dados) {
     clicaveis.push(p3d);
     rebaixo.add(p3d);
   }
-  if (dados.tunel) cena3d.add(rotulo('↓ Túnel por baixo', dados.tunel.x, dados.tunel.z, true, 7, 1.6));
   rebaixo.add(V.bandeirinhas(patios, pir ? [[pir.x, pir.z, 45]] : []));
   rebaixo.add(V.baloes(patios));
   // Só os nomes que ajudam a se achar; cada um numa altura pra não encavalar
@@ -461,6 +460,11 @@ function posicionarPinos() {
 let aberto = null;
 function fecharBalao() { aberto?.balao.remove(); aberto = null; caixa.classList.remove('com-balao'); }
 
+// Figurinhas desenhadas dos pinos de referência (no lugar do emoji)
+const ICONES = {
+  tunel: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20v-8a9 9 0 0 1 18 0v8"/><path d="M7 20v-7a5 5 0 0 1 10 0v7"/><path d="M12 15v5"/></svg>',
+  onibus: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 3v8M16 3v8"/><path d="M7 18v2M17 18v2"/><circle cx="8" cy="14.5" r=".6" fill="currentColor"/><circle cx="16" cy="14.5" r=".6" fill="currentColor"/></svg>',
+};
 const SVG_ZAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3c.2-.6.2-1.1.2-1.3l-.3-.2Z"/></svg>';
 const SVG_INSTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
 
@@ -493,13 +497,13 @@ function balao(m) {
     return;
   }
   const div = document.createElement('div');
-  div.className = 'pp-city-popup pp-city-balao';
-  const titulo = document.createElement('b');
-  titulo.textContent = `${p.emoji} ${p.nome}`;
-  const tipo = document.createElement('small');
-  tipo.textContent = p.tipo_nome;
-  div.append(titulo, tipo);
-  if (p.da_galera) tipo.textContent += ' • marcado pela galera';
+  div.className = 'pp-city-popup pp-city-balao balao-ponto';
+  const figura = el('span', { className: 'balao-ponto-figura' });
+  if (p.icone) figura.innerHTML = ICONES[p.icone]; else figura.textContent = p.emoji;
+  const tipo = el('small', {}, p.tipo_nome + (p.da_galera ? ' · marcado pela galera' : ''));
+  const fechar = el('button', { type: 'button', className: 'balao-ponto-fechar', ariaLabel: 'Fechar' }, '✕');
+  fechar.addEventListener('click', fecharBalao);
+  div.append(el('header', {}, figura, el('div', {}, el('b', {}, p.nome), tipo), fechar));
   if (p.tipo === 'palco') {
     const prog = Object.assign(document.createElement('button'), { type: 'button', className: 'botao mini', textContent: 'Ver a programação' });
     prog.addEventListener('click', () => { fecharBalao(); abrirPainel('palco', p.nome); });
@@ -510,7 +514,9 @@ function balao(m) {
     const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
     div.append(zap);
   }
-  if (p.lugar) {
+  if (p.fixo) {
+    // referência fixa do PP (túnel, terminal): sem fonte e sem apagar
+  } else if (p.lugar) {
     div.append(Object.assign(document.createElement('small'), { className: 'pp-city-fonte', textContent: 'Lugar do OpenStreetMap' }));
   } else if (admin || p.meu) {
     const apagar = document.createElement('button');
@@ -557,10 +563,10 @@ function adicionar(p) {
   const [x, z] = conv.paraCena(p.lat, p.lon);
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}${p.verificada ? " verificada" : ""}`;
+  el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}${p.verificada ? " verificada" : ""}${p.icone ? " com-icone" : ""}`;
   el.setAttribute('aria-label', `${p.tipo_nome}: ${p.nome}`);
   const emoji = document.createElement('span');
-  emoji.textContent = p.emoji;
+  if (p.icone) emoji.innerHTML = ICONES[p.icone]; else emoji.textContent = p.emoji;
   el.append(emoji);
   const m = { p, x, z, el, y: noPatio([x, z]) ? PATIO_Y : 0 };
   if (p.tipo === 'palco' && cena3d) {
@@ -586,8 +592,8 @@ async function iniciar() {
     (cena.lugares || []).forEach((l, i) => {
       const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
       if (l.nome === TERMINAL) {  // o terminal de ônibus é referência pra quem chega: pino de transporte, sempre à vista
-        adicionar({ id: `lugar-${i}`, nome: l.nome, tipo: 'transporte', emoji: '🚌', tipo_nome: 'Ônibus e táxi',
-                    descricao: 'Terminal de ônibus de Campina Grande.', lat, lon, lugar: true });
+        adicionar({ id: 'terminal', nome: l.nome, tipo: 'transporte', emoji: '🚌', icone: 'onibus', tipo_nome: 'Terminal de ônibus',
+                    descricao: 'Onde chegam e saem os ônibus da cidade.', lat, lon, lugar: true, fixo: true });
         return;
       }
       const tipo = l.cat === 'saude' ? 'farmacia' : l.cat;  // não mistura com o 'Saúde e segurança' do PP
@@ -595,6 +601,11 @@ async function iniciar() {
       adicionar({ id: `lugar-${i}`, nome: l.nome, tipo, emoji: cat[0], tipo_nome: cat[1], descricao: '',
                   lat, lon, lugar: true });
     });
+    if (cena.tunel) {
+      const [lat, lon] = [cena.centro.lat - cena.tunel.z / cena.kz, cena.centro.lon + cena.tunel.x / cena.kx];
+      adicionar({ id: 'tunel', nome: 'Túnel de acesso', tipo: 'tunel', emoji: '🚇', icone: 'tunel', tipo_nome: 'Passagem subterrânea',
+                  descricao: 'Liga o Parque do Povo ao Parque Evaldo Cruz por baixo da avenida.', lat, lon, lugar: true, fixo: true });
+    }
     montarLegenda();
     focarPedido();
   } catch (e) {

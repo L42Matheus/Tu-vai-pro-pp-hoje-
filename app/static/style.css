@@ -1800,7 +1800,7 @@ body.pp-city-tela-cheia { overflow: hidden; }
   padding: .5rem .75rem; border: 0; border-radius: 14px; background: rgba(255, 255, 255, .95); color: var(--tinta);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .28); cursor: pointer; font-family: var(--f-texto);
 }
-.pp-city-hoje[hidden], .com-balao .pp-city-hoje { display: none; }
+.pp-city-hoje[hidden], .com-balao .pp-city-hoje, .com-balao .pp-city-dica-gesto { display: none; }
 .pp-city-hoje small { color: var(--brasa); font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; }
 .pp-city-hoje b { font-size: .95rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pp-city-hoje-chips { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .2rem; }
@@ -1917,3 +1917,20 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .market-card-destaque { box-shadow: 0 0 0 2px var(--milho), var(--sombra); }
 .market-status.rascunho { background: #efeaf5; color: #4a4060; }
 .market-status.em_analise { background: #fff3d6; color: #8a5a00; }
+
+/* PP City: balão dos pontos (figurinha + título + fechar) e pinos com ícone desenhado */
+.pp-city-balao.balao-ponto { width: 16rem; max-width: calc(100vw - 3rem); padding: .75rem .8rem .8rem; gap: .45rem; border-radius: 16px; }
+.balao-ponto header { display: flex; align-items: center; gap: .65rem; }
+.balao-ponto header > div { flex: 1; min-width: 0; display: grid; gap: .05rem; }
+.balao-ponto header b { font-size: .98rem; line-height: 1.2; }
+.balao-ponto header small { font-size: .78rem; }
+.balao-ponto-figura { flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: #f4ecdf; color: var(--tinta);
+  display: grid; place-items: center; font-size: 1.25rem; }
+.balao-ponto-figura svg { width: 22px; height: 22px; }
+.balao-ponto-fechar { flex-shrink: 0; align-self: flex-start; width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: #f4ecdf; color: var(--tinta-2); font-size: .85rem; cursor: pointer; display: grid; place-items: center; }
+.balao-ponto-fechar:hover { color: var(--tinta); }
+.balao-ponto p { margin: .1rem 0 0; font-size: .88rem; line-height: 1.45; color: var(--tinta); }
+.pp-city-pino.com-icone { background: #fff; color: var(--tinta); border-color: #fff; }
+.pp-city-pino.com-icone svg { width: 20px; height: 20px; display: block; }
+.pp-city-pino.com-icone.tipo-transporte { color: #2a5fd6; }
