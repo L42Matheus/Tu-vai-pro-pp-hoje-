@@ -229,33 +229,39 @@ def entregar(de: str, para: str, mensagem: str):
 def demonstrar_interesse(de: str, para: str) -> tuple:
     """'Tenho interesse' silencioso. Se for mútuo, vira match. Devolve (resultado, carta_id)."""
     db = get_db()
-    if not par_ativo(de):
-        raise ErroCarta("Ativa teu Meu par primeiro.")
-    if para not in {p["id"] for p in pessoas_reais(de)}:
-        raise ErroCarta("Essa pessoa não tá disponível.")
-    desde = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
-    hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
-    limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
-    if hoje >= limite:
-        raise ErroCarta(f"Limite de {limite} puxadas pro forró por dia. Volta amanhã!")
-    db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
-    mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
-    if not mutuo:
+    # Divide a trava de escrita com o Correio para que o interesse recíproco abra um único chat.
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        if not par_ativo(de):
+            raise ErroCarta("Ativa teu Meu par primeiro.")
+        if para not in {p["id"] for p in pessoas_reais(de)}:
+            raise ErroCarta("Essa pessoa não tá disponível.")
+        desde = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+        hoje = db.execute("SELECT COUNT(*) FROM par_interesses WHERE de_user = ? AND criado_em >= ?", (de, desde)).fetchone()[0]
+        limite = LIMITE_INTERESSES_DIA_CONTA_NOVA if conta_nova(de) else LIMITE_INTERESSES_DIA
+        if hoje >= limite:
+            raise ErroCarta(f"Limite de {limite} puxadas pro forró por dia. Volta amanhã!")
+        db.execute("INSERT OR IGNORE INTO par_interesses (de_user, para_user) VALUES (?, ?)", (de, para))
+        mutuo = db.execute("SELECT 1 FROM par_interesses WHERE de_user = ? AND para_user = ?", (para, de)).fetchone()
+        if not mutuo:
+            db.commit()
+            return "enviado", None
+        existente = db.execute(
+            """SELECT * FROM cartas WHERE ((de_user = ? AND para_user = ?) OR (de_user = ? AND para_user = ?))
+               AND status IN ('pendente', 'match') ORDER BY status = 'match' DESC, id LIMIT 1""",
+            (de, para, para, de)).fetchone()
+        if existente:
+            if existente["status"] != "match":
+                db.execute("UPDATE cartas SET status = 'match', respondido_em = ? WHERE id = ?", (_agora(), existente["id"]))
+            cid = existente["id"]
+        else:
+            cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
+                             (para, de, "🎶 Um puxou o outro pro forró: deu match no Meu par de forró!", _agora())).lastrowid
         db.commit()
-        return "enviado", None
-    existente = db.execute(
-        """SELECT * FROM cartas WHERE ((de_user = ? AND para_user = ?) OR (de_user = ? AND para_user = ?))
-           AND status IN ('pendente', 'match') ORDER BY status = 'match' DESC, id LIMIT 1""",
-        (de, para, para, de)).fetchone()
-    if existente:
-        if existente["status"] != "match":
-            db.execute("UPDATE cartas SET status = 'match', respondido_em = ? WHERE id = ?", (_agora(), existente["id"]))
-        cid = existente["id"]
-    else:
-        cid = db.execute("INSERT INTO cartas (de_user, para_user, mensagem, status, respondido_em) VALUES (?, ?, ?, 'match', ?)",
-                         (para, de, "🎶 Um puxou o outro pro forró: deu match no Meu par de forró!", _agora())).lastrowid
-    db.commit()
-    return "match", cid
+        return "match", cid
+    except Exception:
+        db.rollback()
+        raise
 
 
 @bp.post("/carta/<int:cid>/responder")

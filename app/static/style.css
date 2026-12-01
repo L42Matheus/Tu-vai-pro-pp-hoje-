@@ -285,6 +285,39 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--fogu
 .escolha input:checked + span { border-color: var(--chita); background: #fff0f5; }
 .escolha input:focus-visible + span { outline: 3px solid var(--ceu); }
 
+.turma-acessos {
+  display: grid; gap: .55rem; min-width: 0; margin: 0; padding: 0; border: 0;
+}
+.turma-acessos legend { padding: 0; margin-bottom: .45rem; font-size: .85rem; font-weight: 700; }
+.turma-acesso { position: relative; min-width: 0; }
+.turma-acesso-aprovacao { --acesso-cor: #a22c53; --acesso-fundo: #fff4f7; --acesso-borda: #efc3d1; }
+.turma-acesso-aberta { --acesso-cor: #087251; --acesso-fundo: #eefaf4; --acesso-borda: #b8decf; }
+.turma-acesso-convite { --acesso-cor: #544098; --acesso-fundo: #f4f0ff; --acesso-borda: #d6caef; }
+.turma-acesso input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.turma-acesso-cartao {
+  display: grid; grid-template-columns: 2.35rem minmax(0, 1fr) 1.2rem; gap: .7rem; align-items: center;
+  padding: .72rem .8rem; border: 1.5px solid var(--acesso-borda); border-radius: var(--raio-p);
+  background: var(--acesso-fundo); cursor: pointer;
+}
+.turma-acesso-icone {
+  display: grid; place-items: center; aspect-ratio: 1; border-radius: 10px;
+  color: #fff; background: var(--acesso-cor);
+}
+.turma-acesso-icone .ic { width: 1.15rem; height: 1.15rem; }
+.turma-acesso-texto { display: grid; gap: .15rem; overflow-wrap: anywhere; }
+.turma-acesso-texto small { color: var(--tinta-2); font-size: .78rem; line-height: 1.35; }
+.turma-acesso-marcador {
+  display: grid; place-items: center; aspect-ratio: 1; border: 1.5px solid var(--acesso-cor);
+  border-radius: 50%; background: #fff;
+}
+.turma-acesso input:checked + .turma-acesso-cartao {
+  border-color: var(--acesso-cor); box-shadow: inset 0 0 0 1px var(--acesso-cor);
+}
+.turma-acesso input:checked + .turma-acesso-cartao .turma-acesso-marcador::before {
+  content: ''; width: .53rem; height: .53rem; border-radius: 50%; background: var(--acesso-cor);
+}
+.turma-acesso input:focus-visible + .turma-acesso-cartao { outline: 2px solid var(--ceu); outline-offset: 2px; }
+
 /* chips */
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
 .chip input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -817,6 +850,27 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .pedido { padding: .8rem 0 1rem; border-bottom: 1px solid var(--linha-2); }
 .pedido:last-child { border-bottom: 0; }
 .pedido .pessoa { padding-top: 0; }
+.pedido-foto {
+  position: relative; flex-shrink: 0; padding: 0; border: 0; border-radius: 16px;
+  background: none; cursor: zoom-in;
+}
+.pedido-foto:focus-visible { outline: 2px solid var(--ceu); outline-offset: 3px; }
+.pedido-foto-ampliar {
+  position: absolute; right: -4px; bottom: -4px; width: 21px; height: 21px;
+  display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%;
+  background: var(--noite); color: var(--milho); pointer-events: none;
+}
+.pedido-foto-ampliar .ic { width: 13px; height: 13px; }
+.pedido-foto-dialogo {
+  position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem); padding: 1rem; border: 1px solid var(--linha);
+  border-radius: var(--raio); background: #fff; color: var(--tinta); box-shadow: var(--sombra-forte);
+}
+.pedido-foto-dialogo::backdrop { background: rgba(22,15,51,.72); }
+.pedido-foto-topo { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.pedido-foto-topo h2 { overflow-wrap: anywhere; }
+.pedido-foto-topo form { flex-shrink: 0; }
+.pedido-foto-grande { display: block; width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 14px; }
 .respostas { margin: .4rem 0 0; background: var(--papel); border-radius: var(--raio-p); padding: .7rem .9rem; }
 .respostas dt { font-size: .75rem; font-weight: 700; color: var(--vinho, #7a2546); text-transform: uppercase; letter-spacing: .04em; margin-top: .5rem; }
 .respostas dt:first-child { margin-top: 0; }

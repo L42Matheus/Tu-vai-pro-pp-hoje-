@@ -7,7 +7,7 @@ from flask import (Blueprint, Response, abort, flash, g, redirect, render_templa
 from markupsafe import escape
 
 from . import core, data, enquetes
-from .db import get_db
+from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 from . import cartas, feed, market, pedidos_correio
 from .auth import EMAIL_RE, IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
 from .passe import iniciar_pix_correio, provedor, tem_passe
@@ -150,7 +150,10 @@ def inicio():
         vao_ao_show=len(comparecem),
         resenha_posts=resenha_posts,
         market_lojas=market.destaques_home(),
-        turmas_abertas=db.execute("SELECT COUNT(*) FROM grupos WHERE privado = 0").fetchone()[0],
+        turmas_abertas=db.execute(
+            f"SELECT COUNT(*) FROM grupos gr WHERE gr.privado = 0 AND (? = 0 OR {TURMA_DA_COMUNIDADE_SQL})",
+            (int(esta_logado()),),
+        ).fetchone()[0],
         destaque_programacao=f"{primeiro_dia['dia']} {primeiro_dia['atracoes'][0][0]} • {primeiro_dia['atracoes'][0][1]}",
     )
 
@@ -184,10 +187,11 @@ def conexoes():
     db = get_db()
     reais = cartas.resumo(g.uid) if logado else {"recebidas": [], "enviadas": [], "conversas": []}
     turmas = db.execute(
-        """SELECT gr.id, gr.nome, gr.quando, gr.onde,
+        f"""SELECT gr.id, gr.nome, gr.quando, gr.onde,
                   (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id) AS membros
            FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
-           WHERE m.user_id = ? ORDER BY gr.id DESC""", (g.uid,)).fetchall()
+           WHERE m.user_id = ? AND {TURMA_DA_COMUNIDADE_SQL}
+           ORDER BY gr.id DESC""", (g.uid,)).fetchall()
     # quantas pessoas visíveis procuram cada coisa (o que já passou ou deu match não conta)
     pessoas = cartas.pessoas_reais(g.uid)
     if logado:

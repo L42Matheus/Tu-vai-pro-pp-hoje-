@@ -139,28 +139,60 @@ def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
 
 def test_grupos_entrar_sair_criar(client):
     comprar_passe(client)
-    html = client.get("/bora-junto").get_data(as_text=True)
-    assert "Turistando no PP" in html and "Turma das quadrilhas" in html
-    assert "Seja o primeiro" not in html and "Rota gastronômica" not in html
-    assert "Partiu Feira da Prata" in html and "Pós-show de sábado" in html
-    assert "35 pessoas" in html and "400 pessoas" in html
-    r = client.post("/bora-junto/1/entrar")
-    assert r.headers["Location"].endswith("/bora-junto/1")
-    assert "Tu tá dentro" in client.get("/bora-junto").get_data(as_text=True)
-    client.post("/bora-junto/1/entrar")  # de novo = sair
-    assert "Tu tá dentro" not in client.get("/bora-junto").get_data(as_text=True)
-    r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal", "quando": "Sábado 21h"}, follow_redirects=True)
-    assert "Turma de Natal" in r.get_data(as_text=True) and "Sábado 21h" in r.get_data(as_text=True)
+    r = client.post("/bora-junto/criar", data={"nome": "Turma de Natal", "quando": "Sábado 21h", "acesso": "aberta"})
+    caminho_turma = r.headers["Location"]
+    participante = client.application.test_client()
+    entrar(participante, email="participante@exemplo.com", nascimento=None)
+    assert "Turma de Natal" in participante.get("/bora-junto").get_data(as_text=True)
+    pagina = participante.get(caminho_turma).get_data(as_text=True)
+    assert "Sábado 21h" in pagina
+    assert "Ativa teu Passe do PP pra participar" in pagina
+    assert participante.post(f"{caminho_turma}/entrar").headers["Location"].endswith("/passe")
+
+    # O segundo cliente compra seu próprio Passe.
+    pagamento = participante.post("/passe/comprar", data={"aceite": "sim"}).headers["Location"]
+    participante.post(f"{pagamento}/simular")
+    pagina = participante.get(caminho_turma).get_data(as_text=True)
+    assert "Confirma tua data de nascimento" in pagina
+    assert "Ativa teu Passe do PP pra participar" not in pagina
+
+    participante.post("/perfil", data={"nome": "Participante", "nascimento": "1995-06-24"})
+    assert "Entrar na turma</button>" in participante.get(caminho_turma).get_data(as_text=True)
+    assert participante.post(f"{caminho_turma}/entrar").headers["Location"].endswith(caminho_turma)
+    assert "Tu tá dentro" in participante.get("/bora-junto").get_data(as_text=True)
+    participante.post(f"{caminho_turma}/entrar")  # de novo = sair
+    assert "Tu tá dentro" not in participante.get("/bora-junto").get_data(as_text=True)
 
 
-def test_lista_publica_mostra_apenas_participantes_reais(client):
-    comprar_passe(client)
-    assert client.post("/bora-junto/3/entrar").status_code == 302
-    client.application.config["TESTING"] = False
-
+def test_turmas_de_exemplo_so_aparecem_para_visitantes(client):
     lista = client.get("/bora-junto").get_data(as_text=True)
-    assert "1 pessoa" in lista
-    assert "35 pessoas" not in lista and "400 pessoas" not in lista
+    assert "Solteiros no PP" in lista and "Partiu Feira da Prata" in lista
+    assert "Turistando no PP" in lista and "Turma das quadrilhas" in lista
+    assert "35 pessoas" in lista and "400 pessoas" in lista
+    assert client.get("/bora-junto/3").status_code == 200
+
+    entrar(client)
+    lista = client.get("/bora-junto").get_data(as_text=True)
+    assert "Ainda não tem turmas por aqui" in lista
+    assert "Entra e cria turmas com o Passe do PP" in lista
+    assert "Solteiros no PP" not in lista and "Partiu Feira da Prata" not in lista
+    assert "Cria tua turma" in client.get("/").get_data(as_text=True)
+    exemplo = client.get("/bora-junto/3", follow_redirects=True)
+    assert exemplo.request.path == "/bora-junto"
+    assert exemplo.history[0].status_code == 302
+    assert "Solteiros no PP" not in exemplo.get_data(as_text=True)
+
+    comprar_passe(client)
+    with client.application.app_context():
+        db = get_db()
+        db.execute("INSERT INTO grupo_membros (grupo_id, user_id) SELECT 3, user_id FROM identidades")
+        db.commit()
+
+    assert "Criar uma turma" in client.get("/bora-junto").get_data(as_text=True)
+    assert client.post("/bora-junto/3/entrar").status_code == 404
+    assert "Solteiros no PP" not in client.get("/conexoes").get_data(as_text=True)
+    assert "Solteiros no PP" not in client.get("/perfil").get_data(as_text=True)
+    assert client.get("/pp-city/agora.json").get_json()["turmas"] == []
 
 
 def test_turma_de_exemplo_existente_e_atualizada(tmp_path):

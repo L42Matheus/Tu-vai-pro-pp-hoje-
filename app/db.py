@@ -349,6 +349,10 @@ def usa_postgres() -> bool:
     return bool(current_app.config.get("DATABASE_URL"))
 
 
+# As turmas iniciais não têm criador nem data de criação.
+TURMA_DA_COMUNIDADE_SQL = "(gr.criador IS NOT NULL OR gr.criado_em IS NOT NULL)"
+
+
 def get_db():
     if "db" not in g:
         if usa_postgres():

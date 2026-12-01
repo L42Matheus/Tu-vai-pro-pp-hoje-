@@ -28,6 +28,13 @@
   </div>
   {{ icone('seta') }}
 </a>
+{% else %}
+{% if logado %}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Ainda não tem turmas por aqui</h2>
+  <p class="muted">Cria uma turma pra combinar um show ou juntar a galera pro forró.</p>
+</section>
+{% endif %}
 {% endfor %}
 
 {% if not logado %}
@@ -52,16 +59,24 @@
       <label class="campo">Quando <input name="quando" maxlength="60" placeholder="Sábado, 21h"></label>
       <label class="campo">Onde <input name="onde" maxlength="80" placeholder="Pirâmide do PP"></label>
     </div>
-    <div class="campo">Quem pode entrar?
-      <div class="escolhas">
-        <label class="escolha"><input type="radio" name="acesso" value="aprovacao" checked><span><b>Com aprovação</b><br><small class="muted">A pessoa responde tuas perguntas e tu aprova ou recusa.</small></span></label>
-        <label class="escolha"><input type="radio" name="acesso" value="aberta"><span><b>Aberta</b><br><small class="muted">Quem tem Passe entra direto.</small></span></label>
-      </div>
-    </div>
-    <label class="aceite">
-      <input type="checkbox" name="privado" value="sim">
-      <span>Turma por convite. Ela fica fora da lista e quem recebe o link pode entrar.</span>
-    </label>
+    <fieldset class="turma-acessos">
+      <legend>Quem pode entrar?</legend>
+      {% set acessos = [
+        ('aprovacao', 'balao', 'Com aprovação', 'A pessoa pede pra entrar e tu aprova ou recusa.'),
+        ('aberta', 'pessoas', 'Aberta', 'Quem tem Passe entra direto.'),
+        ('convite', 'carta', 'Por convite', 'Fica fora da lista. Só entra quem recebe o link.')
+      ] %}
+      {% for valor, simbolo, nome, descricao in acessos %}
+      <label class="turma-acesso turma-acesso-{{ valor }}">
+        <input type="radio" name="acesso" value="{{ valor }}"{% if loop.first %} checked{% endif %}>
+        <span class="turma-acesso-cartao">
+          <span class="turma-acesso-icone">{{ icone(simbolo) }}</span>
+          <span class="turma-acesso-texto"><b>{{ nome }}</b><small>{{ descricao }}</small></span>
+          <span class="turma-acesso-marcador" aria-hidden="true"></span>
+        </span>
+      </label>
+      {% endfor %}
+    </fieldset>
     <div class="campo" id="perguntas">Perguntas pra quem quiser entrar (até 3, opcional)
       <input name="pergunta" maxlength="120" placeholder="De onde tu é?">
       <input name="pergunta" maxlength="120" placeholder="Vai em quais dias?">
@@ -80,11 +95,10 @@
   if (formCriar) {
     const bloco = document.getElementById('perguntas');
     const atualizar = () => {
-      const privada = formCriar.privado.checked;
-      for (const radio of formCriar.querySelectorAll('input[name=acesso]')) radio.disabled = privada;
-      bloco.hidden = privada || formCriar.acesso.value !== 'aprovacao';
+      bloco.hidden = formCriar.elements.acesso.value !== 'aprovacao';
     };
-    formCriar.addEventListener('change', atualizar); atualizar();
+    formCriar.addEventListener('change', atualizar);
+    atualizar();
   }
 </script>
 {% endblock %}

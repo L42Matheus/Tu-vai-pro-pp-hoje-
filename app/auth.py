@@ -24,7 +24,7 @@ from flask import (Blueprint, abort, current_app, flash, g, jsonify, redirect, r
                    request, send_from_directory, session, url_for)
 
 from . import data
-from .db import get_db
+from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 
 bp = Blueprint("auth", __name__)
 
@@ -336,8 +336,9 @@ def perfil():
            ORDER BY p.id DESC""", (uid, agora)).fetchall()
     curtidas = db.execute("""SELECT COUNT(*) FROM post_curtidas c JOIN posts p ON p.id = c.post_id
                              WHERE p.autor = ? AND c.user_id != p.autor""", (uid,)).fetchone()[0]
-    turmas = db.execute("""SELECT gr.id, gr.nome, gr.quando, gr.criador = ? AS criei FROM grupos gr
-                           JOIN grupo_membros m ON m.grupo_id = gr.id WHERE m.user_id = ? ORDER BY gr.id DESC""",
+    turmas = db.execute(f"""SELECT gr.id, gr.nome, gr.quando, gr.criador = ? AS criei FROM grupos gr
+                            JOIN grupo_membros m ON m.grupo_id = gr.id
+                            WHERE m.user_id = ? AND {TURMA_DA_COMUNIDADE_SQL} ORDER BY gr.id DESC""",
                         (uid, uid)).fetchall()
     interesses = [r["interesse"] for r in db.execute("SELECT interesse FROM interesses WHERE user_id = ?", (uid,))]
     provedores = [r["provedor"] for r in db.execute("SELECT provedor FROM identidades WHERE user_id = ?", (uid,))]
