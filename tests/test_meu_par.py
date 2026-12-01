@@ -1,5 +1,7 @@
 from tests.banco import executar
 import re
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 import pytest
 
@@ -59,6 +61,59 @@ def test_tenho_interesse_mutuo_vira_match(app):
     assert "Ana" in html(bia, f"/conversa/{cid}") and "Bia" in html(ana, f"/conversa/{cid}")
     assert "Novo match" in html(ana, "/conexoes")
     assert "Bia" not in fila(ana)  # quem deu match sai da lista
+
+
+def test_matches_simultaneos_com_seis_pessoas_e_busca_depois_do_match(app):
+    ana, bia, cris, davi, eli, fabi = [pessoa(app, nome, f"{nome.lower()}@e.com")
+                                      for nome in ("Ana", "Bia", "Cris", "Davi", "Eli", "Fabi")]
+    pares = [(ana, bia), (cris, davi), (eli, fabi)]
+    chamadas = pares + [(segundo, primeiro) for primeiro, segundo in pares]
+    largada = Barrier(len(chamadas))
+
+    def puxar(par):
+        quem, outra = par
+        largada.wait(timeout=10)
+        return quem.post(f"/meu-par/{outra.uid}/interesse")
+
+    with ThreadPoolExecutor(max_workers=len(chamadas)) as executor:
+        respostas = list(executor.map(puxar, chamadas))
+    destinos = [resposta.headers.get("Location", "") for resposta in respostas]
+    assert sum(destino.endswith("/conexoes#conversas") for destino in destinos) == 3
+    assert all(resposta.status_code == 302 for resposta in respostas)
+
+    conversas = []
+    for primeiro, segundo in pares:
+        cid = conversa_id(primeiro)
+        assert conversa_id(segundo) == cid
+        assert html(primeiro, "/conexoes").count("/conversa/") == 1
+        assert html(segundo, "/conexoes").count("/conversa/") == 1
+        conversas.append(cid)
+    assert len(set(conversas)) == 3
+
+    chat_ana_bia = f"/conversa/{conversas[0]}"
+    assert cris.get(chat_ana_bia).status_code == 404
+    assert cris.post(chat_ana_bia, data={"texto": "Oi"}).status_code == 404
+    assert sorted(fila(ana)) == ["Cris", "Davi", "Eli", "Fabi"]
+    assert "Ana" in fila(cris)
+
+    ana.post(f"/meu-par/{cris.uid}/interesse")
+    assert cris.post(f"/meu-par/{ana.uid}/interesse").headers["Location"].endswith("/conexoes#conversas")
+    chats_ana = set(re.findall(r"/conversa/\d+", html(ana, "/conexoes")))
+    chats_cris = set(re.findall(r"/conversa/\d+", html(cris, "/conexoes")))
+    assert len(chats_ana) == len(chats_cris) == 2
+    assert len(chats_ana & chats_cris) == 1
+    assert chat_ana_bia in chats_ana and chat_ana_bia not in chats_cris
+    novo_chat = (chats_ana & chats_cris).pop()
+    assert bia.get(novo_chat).status_code == 404
+
+    for remetente, destinatario, chat, texto in (
+        (ana, bia, chat_ana_bia, "Bora dançar no sábado?"),
+        (cris, ana, novo_chat, "Vamos combinar perto do palco."),
+        (ana, cris, novo_chat, "Pode ser!"),
+    ):
+        assert remetente.post(chat, data={"texto": texto}, headers={"Accept": "application/json"}).get_json() == {"ok": True}
+        mensagens = destinatario.get(f"{chat}/novas?depois=0").get_json()["mensagens"]
+        assert mensagens[-1]["texto"] == texto and not mensagens[-1]["minha"]
 
 
 def test_interesse_com_correio_pendente_vira_match_na_mesma_conversa(app):
