@@ -1262,33 +1262,93 @@ body.apresentacao .conteudo { margin: 0; padding: 0; max-width: none; display: b
 .correio-rapido summary { list-style: none; }
 
 /* ------------------------------------------------------------ Conexões */
-.objetivos-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-.objetivo-atalho { display: grid; justify-items: center; text-align: center; gap: .15rem; padding: .8rem .4rem;
-  border-radius: 16px; border: 1.5px solid var(--linha); background: var(--papel); text-decoration: none; color: var(--tinta); }
+.pagina-conexoes .topo-noite {
+  background: radial-gradient(ellipse at 82% 85%, #6a3353 0%, transparent 55%),
+    linear-gradient(165deg, #331a54, #201549 68%);
+}
+.conexoes-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .35rem;
+}
+.conexoes-hero .lead { max-width: 32ch; }
+.conexoes-hero-arte {
+  width: clamp(5.25rem, 25vw, 10rem);
+  height: auto;
+  filter: drop-shadow(0 6px 14px rgba(14, 6, 30, .55));
+}
+.conexoes-par-topo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .3rem .65rem; margin-bottom: .65rem;
+}
+.conexoes-par-topo h2 {
+  display: flex; align-items: center; gap: .5rem; font-size: 1.15rem;
+}
+.conexoes-par-topo small { color: var(--tinta-2); font-size: .78rem; }
+.conexoes-par-topo a {
+  display: inline-flex; align-items: center; gap: .3rem; min-height: 44px;
+  color: #493078; font-size: .84rem; font-weight: 700; text-decoration: none;
+}
+.conexoes-par-topo a .ic { width: 1rem; height: 1rem; }
+.conexoes-par-topo a:hover { text-decoration: underline; }
+.conexoes-entrar {
+  background: linear-gradient(115deg, #fff6e1, #ffe8b7);
+  border-color: #f4d392;
+}
+.conexoes-entrar-seta {
+  display: grid; place-items: center; flex-shrink: 0;
+  width: 2.4rem; height: 2.4rem; border-radius: .85rem;
+  background: linear-gradient(#ffdc72, #ffbe30);
+}
+.conexoes-conversas { scroll-margin-top: calc(var(--appbar) + .75rem); }
+.conexoes-conversas h2 .ic { color: #493078; }
+.conexoes-conversas .contador-msg { background: #6741b3; }
+.conexoes-conversas .pessoa { gap: .65rem; }
+.conexoes-conversas .avatar { border-radius: 50%; flex-shrink: 0; }
+.conversa-exemplo .bio { white-space: normal; }
+.conexoes-avatar .ic { width: 1.25rem; height: 1.25rem; }
+.conexoes-conversas .pessoa > .ic,
+.conexoes-servicos .linha-conexao > .ic { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.pagina-conexoes .cartao :is(a, button):focus-visible,
+.pagina-conexoes a.cartao:focus-visible {
+  outline: 2px solid #543190; outline-offset: 2px;
+}
+
+.objetivos-grade {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem;
+}
+.objetivo-atalho {
+  display: grid; justify-items: center; align-content: start;
+  text-align: center; gap: .3rem; min-height: 5.25rem; padding: .75rem .25rem;
+  border-radius: 16px; border: 1px solid var(--linha); background: var(--papel);
+  text-decoration: none; color: var(--tinta);
+}
 .objetivo-atalho:active { transform: scale(.97); }
 .objetivo-atalho .emoji { font-size: 1.7rem; line-height: 1.2; }
+.objetivo-turmas .ic { width: 1.9rem; height: 2.04rem; color: #6734b7; }
 .objetivo-atalho b { font-size: .82rem; line-height: 1.2; }
 .objetivo-atalho small { font-size: .72rem; color: var(--tinta-2); }
-.linha-conexao { display: flex; gap: .9rem; align-items: center; text-decoration: none; color: var(--tinta); }
-.linha-conexao .corpo { flex: 1; min-width: 0; display: grid; }
-.linha-conexao small { color: var(--tinta-2); font-size: .82rem; }
 
-.conexoes-turmas { display: grid; gap: .9rem; }
-.conexoes-turmas-topo { display: flex; align-items: center; gap: .75rem; }
-.conexoes-turmas-topo .chip-icone { flex: 0 0 42px; }
-.conexoes-turmas-topo h2 { font-size: 1.15rem; }
-.conexoes-turmas-topo p { color: var(--tinta-2); font-size: .88rem; margin-top: .2rem; }
-.conexoes-turmas-lista h3 { font-size: .82rem; color: var(--tinta-2); }
-.conexoes-turmas-lista ul { display: grid; gap: .4rem; list-style: none; padding: 0; margin: .5rem 0 0; }
-.conexoes-turmas-lista a {
-  display: flex; align-items: center; justify-content: space-between; gap: .6rem;
-  padding: .65rem .8rem; border-radius: var(--raio-p); background: var(--papel);
-  color: var(--tinta); text-decoration: none; overflow-wrap: anywhere;
+.conexoes-servicos,
+.conexoes-turmas-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.linha-conexao { display: flex; gap: .65rem; align-items: center; text-decoration: none; color: var(--tinta); }
+.linha-conexao .corpo { flex: 1; min-width: 0; display: grid; gap: .16rem; }
+.linha-conexao b { line-height: 1.16; overflow-wrap: anywhere; }
+.linha-conexao small { color: var(--tinta-2); font-size: .8rem; line-height: 1.3; }
+.conexoes-servicos .cartao { padding: .85rem; }
+.conexoes-turmas-acoes .botao { min-height: 48px; padding: .55rem .55rem; font-size: .86rem; }
+.conexoes-turmas-acoes .botao .ic { flex-shrink: 0; width: 1.05rem; height: 1.05rem; }
+@media (max-width: 479px) {
+  .pagina-conexoes .conteudo > .cartao { padding: .9rem; }
+  .conexoes-hero .lead { max-width: 26ch; }
+  .objetivos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .conexoes-servicos .linha-conexao {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start;
+  }
+  .conexoes-servicos .linha-conexao .corpo { grid-area: 2 / 1 / 3 / 3; }
+  .conexoes-servicos .linha-conexao > .ic { justify-self: end; }
 }
-.conexoes-turmas-lista b, .conexoes-turmas-lista small { display: block; }
-.conexoes-turmas-lista small { color: var(--tinta-2); font-size: .78rem; }
-.conexoes-turmas-acoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .6rem; }
-.conexoes-turmas-acoes .botao { min-height: 48px; white-space: nowrap; overflow-wrap: normal; }
 
 /* ------------------------------------------------------------ Meu par no visual novo (fila do arrasta-pé) */
 .filtros-emoji a { font-size: 1.05rem; min-width: 52px; text-align: center; }

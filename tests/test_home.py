@@ -1,7 +1,7 @@
 import pytest
 
 from app import create_app
-from tests.test_cartas import pessoa
+from tests.test_cartas import id_carta, mandar, pessoa
 from tests.test_enquetes import agendar_presenca
 
 
@@ -48,14 +48,47 @@ def test_quem_vai_hoje_mostra_reais_so_pra_quem_tem_passe(app):
 
 def test_conexoes_e_programacao(app):
     c = app.test_client()
-    assert "Correio elegante" in html(c, "/conexoes") and "Entra pra conhecer a galera" in html(c, "/conexoes")
+    visitante = html(c, "/conexoes")
+    ordem = ['class="cartao bloqueio conexoes-entrar"', 'id="titulo-meu-par"', 'objetivo-turmas',
+             'id="conversas"', 'class="conexoes-servicos"', 'class="conexoes-turmas-acoes"']
+    posicoes = [visitante.index(secao) for secao in ordem]
+    assert posicoes == sorted(posicoes)
+    previa = visitante.split('id="conversas"', 1)[1].split("</section>", 1)[0]
+    assert "Exemplos" in previa and previa.count("conversa-exemplo") == 3
+    assert "Bora dançar um forró hoje?" in previa and "<a " not in previa
     assert "a confirmar" in html(c, "/programacao")
     ana = pessoa(app, "Ana", "ana@e.com")
     ana.post("/bora-junto/criar", data={"nome": "Turma X", "quando": "Sábado, 21h", "onde": "Pirâmide do PP"})
     com_turma = html(ana, "/conexoes")
-    assert "Minhas turmas" in com_turma and "Turma X" in com_turma and "Pirâmide do PP" in com_turma
-    assert "Explorar turmas" in com_turma and 'href="/bora-junto#criar"' in com_turma
+    conversas = com_turma.split('id="conversas"', 1)[1].split("</section>", 1)[0]
+    assert "Turma X" in conversas and "Pirâmide do PP" in conversas and "?aba=chat" in conversas
+    assert "conversa-exemplo" not in conversas
+    assert "Encontrar uma turma" in com_turma and 'href="/bora-junto#criar"' in com_turma
+    assert "Turma X" not in html(c, "/conexoes")
     assert 'id="criar"' in html(c, "/bora-junto")
+
+
+def test_conexoes_reune_chat_turma_e_bilhete(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    cris = pessoa(app, "Cris", "cris@e.com")
+
+    mandar(bia, ana)
+    cid = id_carta(ana)
+    ana.post(f"/carta/{cid}/responder", data={"acao": "retribuir"})
+    bia.post(f"/conversa/{cid}", data={"texto": "Bora pro PP hoje?"})
+    mandar(cris, ana)
+
+    for nome in ("Turma antiga", "Turma do PP"):
+        ana.post("/bora-junto/criar", data={"nome": nome})
+
+    secao = lambda url: html(ana, url).split('id="conversas"', 1)[1].split("</section>", 1)[0]
+    resumo = secao("/conexoes")
+    assert f'href="/conversa/{cid}"' in resumo and "Bora pro PP hoje?" in resumo
+    assert "Novo bilhete recebido" in resumo and "Cris" not in resumo
+    assert "Turma do PP" in resumo and "Turma antiga" not in resumo
+    assert 'href="/conexoes?conversas=todas#conversas"' in resumo
+    assert "Turma antiga" in secao("/conexoes?conversas=todas")
 
 
 def test_feed_da_resenha_na_home(app):
@@ -88,7 +121,9 @@ def test_conexoes_mostra_objetivos_sem_turma_pra_resenha(app):
     assert "Par pra dançar" in pagina and "Amizade" in pagina and "Um xodó" in pagina
     assert "Turma pra resenha" not in pagina and "Turma pra resenha" not in html(ana, "/meu-par")
     assert "1 pessoa" in pagina and "1 pra conhecer" in pagina
-    assert "Nenhuma conversa ainda" in pagina and "Encontrar uma turma" in pagina
+    assert "Quando o interesse for dos dois, a conversa abre aqui." in pagina
+    assert "Encontrar uma turma" in pagina
+    assert pagina.index("Par pra dançar") < pagina.index('id="conversas"')
     sem_par = pessoa(app, "Sem", "sem@e.com", ativar_par=False)
     assert "Aparece pra galera" in html(sem_par, "/conexoes")
 

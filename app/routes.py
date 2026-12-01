@@ -191,7 +191,7 @@ def conexoes():
                   (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id) AS membros
            FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
            WHERE m.user_id = ? AND {TURMA_DA_COMUNIDADE_SQL}
-           ORDER BY gr.id DESC""", (g.uid,)).fetchall()
+           ORDER BY gr.id DESC""", (g.uid,)).fetchall() if logado else []
     # quantas pessoas visíveis procuram cada coisa (o que já passou ou deu match não conta)
     pessoas = cartas.pessoas_reais(g.uid)
     if logado:
@@ -199,10 +199,22 @@ def conexoes():
         fora |= {r["para_user"] for r in db.execute("SELECT para_user FROM par_interesses WHERE de_user = ?", (g.uid,))}
         pessoas = [p for p in pessoas if p["id"] not in fora]
     por_objetivo = {o[0]: sum(1 for p in pessoas if o[0] in [x["id"] for x in p["objetivos"]]) for o in cartas.OBJETIVOS}
-    return render_template("conexoes.html", reais=reais, pendentes=len(reais["recebidas"]),
-                           turmas=turmas, mencoes=mencoes_para_mim() if logado else {}, objetivos=cartas.OBJETIVOS,
-                           por_objetivo=por_objetivo, total_pessoas=len(pessoas),
-                           enviados=len(reais["enviadas"]))
+    mencoes = mencoes_para_mim() if logado else {}
+    pendentes = len(reais["recebidas"])
+    atividade = [
+        {"tipo": "privada", "dados": conversa, "avisos": conversa["nao_lidas"],
+         "nova": not conversa["ultima"]}
+        for conversa in reais["conversas"]
+    ] + [
+        {"tipo": "turma", "dados": turma, "avisos": mencoes.get(turma["id"], 0), "nova": False}
+        for turma in turmas
+    ]
+    if pendentes:
+        atividade.append({"tipo": "correio", "avisos": pendentes, "nova": False})
+    atividade.sort(key=lambda item: bool(item["avisos"] or item["nova"]), reverse=True)
+    return render_template("conexoes.html", atividade=atividade, todas=request.args.get("conversas") == "todas",
+                           pendentes=pendentes, objetivos=cartas.OBJETIVOS, por_objetivo=por_objetivo,
+                           total_pessoas=len(pessoas), enviados=len(reais["enviadas"]))
 
 
 @bp.get("/programacao")
