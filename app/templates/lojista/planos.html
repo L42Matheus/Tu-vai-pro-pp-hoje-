@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "lojista/_arte.html" import barraquinha %}
+{% block titulo %}Planos da loja • aPPZeiros{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+<div class="lojista-hero">
+  <div>
+    <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+    <h1>Escolhe teu <em>plano</em></h1>
+    <p class="lead">Divulga tua barraca no app durante toda a temporada.</p>
+  </div>
+  {{ barraquinha() }}
+</div>
+{% endblock %}
+
+{% block conteudo %}
+{% if vagas %}
+<p class="lojista-fundador"><span aria-hidden="true">🎉</span> <span><b>Lote de fundadores:</b> as primeiras lojas pagam <b>{{ preco_fundador }}</b> no plano Barraca. Restam <b>{{ vagas }}</b> vaga{{ 's' if vagas != 1 }}.</span></p>
+{% endif %}
+<section class="lojista-planos">
+  {% for id, p in planos.items() %}
+  <article class="cartao lojista-plano {{ 'destaque' if id == 'destaque' }}">
+    <h3>{{ p.nome }}</h3>
+    <p class="lojista-preco">
+      {% if p.agora != p.preco %}<s>{{ p.preco }}</s> {% endif %}<b>{{ p.agora }}</b> <small>pela temporada</small>
+    </p>
+    <ul>{% for item in p.beneficios %}<li>{{ icone('check') }} {{ item }}</li>{% endfor %}</ul>
+  </article>
+  {% endfor %}
+</section>
+<div class="acoes-par lojista-acoes">
+  <a class="botao cheio" href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>
+  <a class="botao fantasma cheio" href="{{ url_for('lojista.entrar') }}">Já tenho conta de loja</a>
+</div>
+{% endblock %}

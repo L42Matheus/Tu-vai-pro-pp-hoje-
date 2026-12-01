@@ -83,7 +83,6 @@ def _resumo_contador():
         "titulo": core.titulo(qtd, total),
         "proxima": core.proxima_conquista(qtd, total),
         "conquistas": core.tabela_conquistas(qtd, total),
-        "recompensas": core.recompensas(qtd, total),
         "pct": round(100 * qtd / total) if total else 0,
     }
 
@@ -475,6 +474,8 @@ def salvar_interesses():
 # ------------------------------------------------------------------ Passaporte junino
 @bp.get("/passaporte")
 def passaporte():
+    if not data.PASSAPORTE_ATIVO:
+        return redirect(url_for("main.mais"))
     feitas = {r["missao_id"] for r in get_db().execute(
         "SELECT missao_id FROM missoes_feitas WHERE user_id = ?", (g.uid,))}
     pontos = core.pontos_passaporte(data.MISSOES, feitas)
@@ -486,7 +487,7 @@ def passaporte():
 
 @bp.post("/passaporte/<missao_id>")
 def checkin(missao_id):
-    if missao_id not in MISSOES_POR_ID:
+    if not data.PASSAPORTE_ATIVO or missao_id not in MISSOES_POR_ID:
         abort(404)
     db = get_db()
     desfez = db.execute("DELETE FROM missoes_feitas WHERE user_id = ? AND missao_id = ?", (g.uid, missao_id)).rowcount
@@ -565,6 +566,8 @@ def votar(enquete_id):
 # ------------------------------------------------------------------ Bora, guia!
 @bp.get("/guia")
 def guia():
+    if not data.GUIA_ATIVO:
+        return redirect(url_for("main.mais"))
     orcamento = request.args.get("orcamento", type=int)
     inicio = request.args.get("inicio", default=14, type=float)
     interesses = [i for i in request.args.getlist("interesse") if i in data.INTERESSES_GUIA]
@@ -608,7 +611,9 @@ def contato():
             db.commit()
             flash("Mensagem recebida! Valeu por falar com a gente.")
             return redirect(url_for("main.contato"))
-    return render_template("contato.html", assuntos=data.ASSUNTOS_CONTATO, dados=request.form,
+    dados = request.form if request.method == "POST" else {
+        "assunto": request.args.get("assunto", ""), "mensagem": request.args.get("mensagem", "")[:300]}
+    return render_template("contato.html", assuntos=data.ASSUNTOS_CONTATO, dados=dados,
                            erro=erro), 400 if erro else 200
 
 

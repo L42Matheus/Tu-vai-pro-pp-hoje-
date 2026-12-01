@@ -566,7 +566,9 @@ function adicionar(p) {
   el.className = `pp-city-pino tipo-${p.tipo}${p.lugar ? " lugar" : ""}${p.verificada ? " verificada" : ""}${p.icone ? " com-icone" : ""}`;
   el.setAttribute('aria-label', `${p.tipo_nome}: ${p.nome}`);
   const emoji = document.createElement('span');
-  if (p.icone) emoji.innerHTML = ICONES[p.icone]; else emoji.textContent = p.emoji;
+  if (p.icone) emoji.innerHTML = ICONES[p.icone];
+  else if (p.destaque && p.logo) { emoji.append(Object.assign(document.createElement('img'), { src: p.logo, alt: '' })); el.classList.add('destaque'); }
+  else emoji.textContent = p.emoji;
   el.append(emoji);
   const m = { p, x, z, el, y: noPatio([x, z]) ? PATIO_Y : 0 };
   if (p.tipo === 'palco' && cena3d) {

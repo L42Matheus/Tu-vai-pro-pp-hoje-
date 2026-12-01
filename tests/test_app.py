@@ -42,12 +42,6 @@ def test_proxima_conquista():
     assert core.proxima_conquista(30, 30) is None
 
 
-def test_recompensas_respeitam_total():
-    r = core.recompensas(10, 12)
-    assert [x["marco"] for x in r] == ["5/12", "10/12", "12/12"]
-    assert [x["liberada"] for x in r] == [True, True, False]
-
-
 def test_compatibilidade():
     assert core.compatibilidade([], ["a"]) == 0
     assert core.compatibilidade(["a", "b"], ["b", "c"]) == 50
@@ -71,7 +65,7 @@ def test_roteiro_respeita_horario_inicial():
 
 # ---------------------------------------------------------------- telas
 @pytest.mark.parametrize("url", ["/", "/meu-sao-joao", "/correio", "/bora-junto", "/meu-par",
-                                 "/passaporte", "/resenha", "/guia", "/guia?orcamento=150", "/status", "/explorar",
+                                 "/resenha", "/status", "/explorar",
                                  "/meu-sao-joao/cartao.svg", "/saude"])
 def test_paginas_abrem(client, url):
     assert client.get(url).status_code == 200
@@ -246,12 +240,31 @@ def test_meu_par_avanca_retratos_so_no_modo_local(client):
     assert "/static/perfis-correio/" not in publico and "Thiago, 31" not in publico
 
 
+def test_passaporte_e_guia_desativados_sem_promessas(client):
+    # link direto volta pro Explorar, onde os dois aparecem como "Indisponível por enquanto"
+    for url in ["/passaporte", "/guia", "/guia?orcamento=150"]:
+        r = client.get(url)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/explorar")
+    assert client.post("/passaporte/comida").status_code == 404
+    # nenhuma promessa de desconto, brinde ou parceiro
+    for url in ["/meu-sao-joao", "/passe", "/explorar", "/"]:
+        html = client.get(url).get_data(as_text=True).lower()
+        for palavra in ["desconto", "brinde", "parceiro patrocinador", "cupom", "pamonha grátis", "passaporte junino e"]:
+            assert palavra not in html, (url, palavra)
+
+
 def test_passaporte_pontos(client):
-    client.post("/passaporte/comida")
-    client.post("/passaporte/desafio")
-    html = client.get("/passaporte").get_data(as_text=True)
-    assert "<strong>300</strong>" in html
-    assert client.post("/passaporte/nao-existe").status_code == 404
+    # o Passaporte fica desligado; quando voltar, os pontos continuam somando
+    from app import data
+    data.PASSAPORTE_ATIVO = True
+    try:
+        client.post("/passaporte/comida")
+        client.post("/passaporte/desafio")
+        html = client.get("/passaporte").get_data(as_text=True)
+        assert "<strong>300</strong>" in html
+        assert client.post("/passaporte/nao-existe").status_code == 404
+    finally:
+        data.PASSAPORTE_ATIVO = False
 
 
 def test_votar_e_curtir(client):

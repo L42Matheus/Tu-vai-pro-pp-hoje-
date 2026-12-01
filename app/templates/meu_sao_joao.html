@@ -57,18 +57,6 @@
   </ul>
 </section>
 
-<section class="cartao">
-  <h2>{{ icone('presente') }} Recompensas</h2>
-  <ul class="lista">
-  {% for r in c.recompensas %}
-    <li class="item {{ 'ok' if r.liberada else 'bloqueado' }}">
-      <span class="marcador">{% if r.liberada %}{{ icone('presente') }}{% else %}{{ r.marco.split('/')[0] }}{% endif %}</span>
-      <div class="corpo"><b>{{ r.descricao }}</b><small>{{ r.marco }} dias • parceiro patrocinador</small></div>
-    </li>
-  {% endfor %}
-  </ul>
-  <p class="nota">{{ icone('info') }} Exemplos de benefícios — ainda sem parceiros reais.</p>
-</section>
 
 <section class="cartao">
   <h2>{{ icone('pessoas') }} Meu perfil</h2>

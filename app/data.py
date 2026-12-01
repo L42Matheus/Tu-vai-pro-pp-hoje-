@@ -60,7 +60,8 @@ PERFIS = [
 
 CORREIO_BOAS_VINDAS = {"perfil_id": 3, "mensagem": MENSAGENS_PRONTAS[0]}
 
-ASSUNTOS_CONTATO = {"sugestao": "Sugestão", "bug": "Bug ou problema no app", "duvida": "Dúvida", "outro": "Outro assunto"}
+ASSUNTOS_CONTATO = {"sugestao": "Sugestão", "bug": "Bug ou problema no app", "duvida": "Dúvida", "loja": "Área da loja (acesso, plano, Pix)",
+                    "outro": "Outro assunto"}
 
 # ---------------------------------------------------------------- Bora junto?
 GRUPO_DAS_QUADRILHAS = ("Turma das quadrilhas", "Combina de assistir às quadrilhas e torcer junto.", 8, 0, 1)
@@ -169,7 +170,10 @@ PROGRAMACAO = [
                                     ("20h", "Show de encerramento", "Palco principal")]},
 ]
 
-OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
+# Desativados por enquanto: o link direto volta pro Explorar (o cartão lá mostra "Indisponível por enquanto").
+# O Passaporte só volta quando tiver parceiros reais: as recompensas abaixo são promessas.
+PASSAPORTE_ATIVO = False
+GUIA_ATIVO = False
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
 
