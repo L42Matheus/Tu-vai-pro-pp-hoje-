@@ -864,12 +864,12 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
   background: var(--noite); color: var(--milho); pointer-events: none;
 }
 .pedido-foto-ampliar .ic { width: 13px; height: 13px; }
-.pedido-foto-dialogo {
+:is(.pedido-foto-dialogo, .pp-city-ponto-dialogo) {
   position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100% - 2rem));
   max-height: calc(100dvh - 2rem); padding: 1rem; border: 1px solid var(--linha);
   border-radius: var(--raio); background: #fff; color: var(--tinta); box-shadow: var(--sombra-forte);
 }
-.pedido-foto-dialogo::backdrop { background: rgba(22,15,51,.72); }
+:is(.pedido-foto-dialogo, .pp-city-ponto-dialogo)::backdrop { background: rgba(22,15,51,.72); }
 .pedido-foto-topo { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
 .pedido-foto-topo h2 { overflow-wrap: anywhere; }
 .pedido-foto-topo form { flex-shrink: 0; }
@@ -1756,7 +1756,6 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .pp-city-admin { display: grid; gap: .5rem; }
 .pp-city-admin .muted { margin: 0; font-size: .85rem; }
 .pp-city-marcar.ativo { background: linear-gradient(180deg, var(--fogueira), var(--brasa)); }
-.pp-city-form[hidden] { display: none; }
 
 .pp-city-botoes { position: absolute; right: .6rem; top: .6rem; z-index: 5; display: grid; gap: .4rem; }
 .pp-city-botoes button {
@@ -1764,6 +1763,27 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
   font: 700 1.25rem var(--f-texto); box-shadow: 0 4px 12px rgba(0, 0, 0, .25); cursor: pointer; display: grid; place-items: center;
 }
 .pp-city-botoes button:active { transform: scale(.94); }
+.pp-city-botoes button[aria-pressed="true"] { background: var(--milho); color: var(--noite); }
+.pp-city-botoes button:focus-visible { outline: 2px solid var(--noite); outline-offset: -4px; }
+.pp-city-mapa.modo-mao canvas { cursor: grab; }
+.pp-city-mapa.modo-mao canvas:active { cursor: grabbing; }
+.pp-city-mapa.modo-marcacao canvas { cursor: crosshair; }
+.pp-city-mapa.modo-marcacao .pp-city-pino.previa { position: absolute; }
+.pp-city-marcacao-status {
+  position: absolute; top: .6rem; left: .6rem; z-index: 3; max-width: calc(100% - 4.6rem);
+  padding: .45rem .65rem; border-radius: 9px; background: var(--noite); color: #fff;
+  font-size: .76rem; font-weight: 700; pointer-events: none;
+}
+.pp-city-ponto-dialogo header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .8rem; }
+.pp-city-ponto-dialogo h2 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: .4rem; }
+.pp-city-ponto-dialogo h2 .ic { color: var(--brasa); }
+.pp-city-ponto-fechar {
+  width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%;
+  background: var(--linha-2); color: var(--tinta); font-size: 1.2rem; cursor: pointer;
+}
+.pp-city-ponto-dialogo .pp-city-erro { color: #a62620; }
+
+
 .pp-city-dica-gesto {
   position: absolute; left: 50%; bottom: .8rem; transform: translateX(-50%); z-index: 3; margin: 0; pointer-events: none;
   padding: .45rem .8rem; border-radius: 99px; background: rgba(22, 17, 43, .85); color: #fff; font-size: .78rem; white-space: nowrap;

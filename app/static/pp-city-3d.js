@@ -19,6 +19,7 @@ const CORES = {
 
 let cena3d, camera, renderer, controles, conv, inicial;
 const clicaveis = [];
+const VELOCIDADE_ARRASTE = 1.4;
 const marcadores = new Map();
 // lugares do dia a dia que vêm do OSM (categoria -> emoji, nome); serviços começa escondido pra não poluir
 const LUGARES = { comer: ['🍽️', 'Comer'], beber: ['🍺', 'Beber'], farmacia: ['💊', 'Farmácia e clínica'], cultura: ['🎭', 'Cultura'],
@@ -408,7 +409,7 @@ function montar(dados) {
   controles.maxPolarAngle = 1.25;
   controles.minDistance = 45;
   controles.maxDistance = 750;
-  controles.panSpeed = 1.4;
+  controles.panSpeed = VELOCIDADE_ARRASTE;
   controles.rotateSpeed = 0.7;
   controles.zoomSpeed = 1.2;
   controles.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
@@ -623,25 +624,51 @@ function montarLegenda() {
 // ---------- marcar ponto tocando na maquete (moderação = oficial; galera = aparece na hora e pode ser denunciado)
 if (logado && area.querySelector('.pp-city-marcar')) {
   const marcar = area.querySelector('.pp-city-marcar');
-  const form = area.querySelector('.pp-city-form');
+  const marcarNoMapa = caixa.querySelector('[data-acao=marcar]');
+  const statusMarcacao = caixa.querySelector('.pp-city-marcacao-status');
+  const dialogo = area.querySelector('.pp-city-ponto-dialogo');
+  const form = dialogo.querySelector('.pp-city-form');
+  const fechar = dialogo.querySelector('.pp-city-ponto-fechar');
+  const salvar = form.querySelector('[type=submit]');
+  const erro = form.querySelector('.pp-city-erro');
+  const cancelar = form.querySelector('.pp-city-cancelar');
+  const posicao = { behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' };
   let local = null, previa = null, inicio = null;
-  const parar = () => {
-    marcar.setAttribute('aria-pressed', 'false');
-    marcar.classList.remove('ativo');
-    form.hidden = true;
-    previa?.el.remove(); marcadores.delete('previa'); previa = null; local = null;
+
+  const atualizarModo = (ativo) => {
+    for (const botao of [marcar, marcarNoMapa]) botao.setAttribute('aria-pressed', String(ativo));
+    marcar.classList.toggle('ativo', ativo);
+    caixa.classList.toggle('modo-marcacao', ativo);
+    statusMarcacao.hidden = !ativo;
   };
-  marcar.addEventListener('click', () => {
-    if (marcar.getAttribute('aria-pressed') === 'true') return parar();
-    marcar.setAttribute('aria-pressed', 'true');
-    marcar.classList.add('ativo');
-    form.hidden = false;
-    form.querySelector('.pp-city-dica').hidden = false;
-    caixa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const parar = () => {
+    atualizarModo(false);
+    previa?.el.remove();
+    marcadores.delete('previa');
+    previa = null;
+    local = null;
+    if (dialogo.open) dialogo.close();
+    erro.hidden = true;
+    form.reset();
+  };
+  const abrirFormulario = () => {
+    if (local && !dialogo.open) dialogo.showModal();
+  };
+  const alternarMarcacao = (ev) => {
+    if (!renderer) return;
+    if (marcarNoMapa.getAttribute('aria-pressed') === 'true') return parar();
+    statusMarcacao.textContent = 'Toca no mapa pra marcar o local.';
+    atualizarModo(true);
+    if (ev.currentTarget === marcar) caixa.scrollIntoView({ ...posicao, block: 'center' });
+  };
+  marcar.addEventListener('click', alternarMarcacao);
+  marcarNoMapa.addEventListener('click', alternarMarcacao);
+
+  caixa.addEventListener('pointerdown', (ev) => {
+    inicio = ev.target === renderer?.domElement ? [ev.clientX, ev.clientY] : null;
   });
-  caixa.addEventListener('pointerdown', (ev) => { inicio = [ev.clientX, ev.clientY]; });
   caixa.addEventListener('pointerup', (ev) => {
-    if (marcar.getAttribute('aria-pressed') !== 'true' || !inicio || !conv) return;
+    if (marcarNoMapa.getAttribute('aria-pressed') !== 'true' || !inicio || ev.target !== renderer?.domElement) return;
     if (Math.hypot(ev.clientX - inicio[0], ev.clientY - inicio[1]) > 6) return;  // foi arrasto, não toque
     const r = renderer.domElement.getBoundingClientRect();
     const ponteiro = new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1);
@@ -652,36 +679,52 @@ if (logado && area.querySelector('.pp-city-marcar')) {
     if (noPatio([ponto.x, ponto.z])) raio.ray.intersectPlane(patioPlano, ponto);  // pátio é mais baixo
     local = conv.paraLatLon(ponto.x, ponto.z);
     previa?.el.remove();
-    previa = { p: { tipo: 'outro' }, x: ponto.x, z: ponto.z, y: noPatio([ponto.x, ponto.z]) ? PATIO_Y : 0, el: Object.assign(document.createElement('span'), { className: 'pp-city-pino previa', textContent: '＋' }) };
-    camadaPinos.append(previa.el);
+    const botao = Object.assign(document.createElement('button'), {
+      className: 'pp-city-pino previa', type: 'button', textContent: '＋',
+    });
+    botao.setAttribute('aria-label', 'Editar ponto selecionado');
+    botao.setAttribute('aria-haspopup', 'dialog');
+    botao.addEventListener('click', abrirFormulario);
+    previa = { p: { tipo: 'outro' }, x: ponto.x, z: ponto.z,
+               y: noPatio([ponto.x, ponto.z]) ? PATIO_Y : 0, el: botao };
+    camadaPinos.append(botao);
     marcadores.set('previa', previa);
-    form.hidden = false;
-    form.querySelector('.pp-city-dica').hidden = true;
-    form.elements.nome.focus({ preventScroll: true });
+    statusMarcacao.textContent = 'Toca no + pra editar o ponto.';
+    abrirFormulario();
   });
-  const limparPrevia = () => { marcadores.delete('previa'); };
-  area.querySelector('.pp-city-cancelar').addEventListener('click', () => { limparPrevia(); parar(); });
+  fechar.addEventListener('click', () => dialogo.close());
+  cancelar.addEventListener('click', parar);
+  dialogo.addEventListener('cancel', (ev) => {
+    ev.stopPropagation();
+    if (salvar.disabled) ev.preventDefault();
+  });
+  dialogo.addEventListener('close', () => (previa?.el || marcarNoMapa).focus({ preventScroll: true }));
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    if (!local) { form.querySelector('.pp-city-dica').hidden = false; return; }
+    if (!local || salvar.disabled) return;
     const corpo = { nome: form.elements.nome.value, tipo: form.elements.tipo.value, descricao: form.elements.descricao.value,
                     whatsapp: form.elements.whatsapp?.value || '', ...local };
-    const r = await fetch(area.dataset.criar, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': area.dataset.csrf }, body: JSON.stringify(corpo),
-    });
-    const erro = form.querySelector('.pp-city-erro');
-    if (!r.ok) {
-      let msg = 'Não deu pra salvar. Confere o nome e se o ponto tá dentro da maquete.';
-      try { msg = (await r.json()).erro || msg; } catch { /* resposta sem JSON */ }
-      erro.textContent = msg; erro.hidden = false;
-      return;
-    }
+    salvar.disabled = fechar.disabled = cancelar.disabled = true;
     erro.hidden = true;
-    limparPrevia();
-    adicionar((await r.json()).ponto);
-    montarLegenda();
-    form.reset();
-    parar();
+    try {
+      const r = await fetch(area.dataset.criar, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF': area.dataset.csrf }, body: JSON.stringify(corpo),
+      });
+      if (!r.ok) {
+        const dados = await r.json().catch(() => ({}));
+        erro.textContent = dados.erro || 'Não deu pra salvar. Confere o nome e se o ponto tá dentro da maquete.';
+        erro.hidden = false;
+        return;
+      }
+      adicionar((await r.json()).ponto);
+      montarLegenda();
+      parar();
+    } catch {
+      erro.textContent = 'Não deu pra salvar agora. Confere tua conexão e tenta de novo.';
+      erro.hidden = false;
+    } finally {
+      salvar.disabled = fechar.disabled = cancelar.disabled = false;
+    }
   });
 }
 document.addEventListener('click', (ev) => { if (aberto && !ev.target.closest('.pp-city-balao, .pp-city-pino')) fecharBalao(); });
@@ -788,15 +831,20 @@ function telaCheia(ligar) {
   b.setAttribute('aria-label', ligar ? 'Sair da tela cheia' : 'Tela cheia');
 }
 caixa.querySelector('.pp-city-botoes').addEventListener('click', (ev) => {
-  const acao = ev.target.closest('button')?.dataset.acao;
+  const botao = ev.target.closest('button');
+  const acao = botao?.dataset.acao;
   if (acao === 'mais') zoom(0.7);
   else if (acao === 'menos') zoom(1.45);
   else if (acao === 'centro' && inicial) voar(inicial.alvo, inicial.camera);
   else if (acao === 'tela') telaCheia(!caixa.classList.contains('tela-cheia'));
+  else if (acao === 'mao' && controles) {
+    const ativo = caixa.classList.toggle('modo-mao');
+    botao.setAttribute('aria-pressed', String(ativo));
+    controles.panSpeed = VELOCIDADE_ARRASTE * (ativo ? 2 : 1);
+    controles.mouseButtons.LEFT = ativo ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  }
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && caixa.classList.contains('tela-cheia')) telaCheia(false); });
-// marcar ponto precisa do formulário embaixo do mapa: sai da tela cheia
-area.querySelector('.pp-city-marcar')?.addEventListener('click', () => telaCheia(false));
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !ev.target.closest('.pp-city-ponto-dialogo') && caixa.classList.contains('tela-cheia')) telaCheia(false); });
 
 // ---------- camada "ao vivo": cartão Hoje no PP, painel da noite e objetos que respondem ao toque
 const cartaoHoje = caixa.querySelector('.pp-city-hoje');

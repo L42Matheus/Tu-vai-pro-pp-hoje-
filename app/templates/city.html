@@ -30,8 +30,15 @@
       <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">⛶</button>
       <button type="button" data-acao="mais" aria-label="Aproximar" title="Aproximar">＋</button>
       <button type="button" data-acao="menos" aria-label="Afastar" title="Afastar">−</button>
+      <button type="button" data-acao="mao" aria-label="Modo mão: arrastar o mapa mais rápido" aria-pressed="false"
+              title="Arrastar o mapa mais rápido">{{ icone('mao') }}</button>
+      {% if logado and not loja_marcar %}
+      <button type="button" data-acao="marcar" aria-label="Marcar local no mapa" aria-pressed="false"
+              title="Marcar local no mapa">{{ icone('pin') }}</button>
+      {% endif %}
       <button type="button" data-acao="centro" aria-label="Voltar pro Parque do Povo" title="Voltar pro Parque do Povo">🎯</button>
     </div>
+    {% if logado and not loja_marcar %}<p class="pp-city-marcacao-status" role="status" hidden></p>{% endif %}
     <p class="pp-city-dica-gesto">☝️ Arrasta pra andar · ✌️ dois dedos giram e dão zoom</p>
     <button type="button" class="pp-city-hoje" hidden aria-label="Ver a programação da noite"></button>
     <section class="pp-city-painel" hidden aria-live="polite">
@@ -61,8 +68,13 @@
     <p class="muted">{% if admin %}Os pontos que tu marca já saem como oficiais. Toca num ponto pra apagar.
       {% else %}Marca tua barraca, um banheiro, onde vende comida... Aparece na hora pra todo mundo. A moderação confere e, se 3 pessoas denunciarem lugar errado, o ponto sai do ar. Até {{ max_marcacoes }} pontos por pessoa.{% endif %}</p>
     <button type="button" class="botao ceu cheio pp-city-marcar" aria-pressed="false">{{ icone('mais') }} Marcar um ponto no mapa</button>
-    <form class="pp-city-form formulario" hidden>
-      <p class="nota pp-city-dica">Agora toca no lugar certo da maquete.</p>
+  </div>
+  <dialog class="pp-city-ponto-dialogo" aria-labelledby="pp-city-ponto-titulo">
+    <header>
+      <h2 id="pp-city-ponto-titulo">{{ icone('pin') }} Marcar um ponto</h2>
+      <button class="pp-city-ponto-fechar" type="button" aria-label="Voltar ao mapa" autofocus>×</button>
+    </header>
+    <form class="pp-city-form formulario">
       <label class="campo">Tipo
         <select name="tipo">{% for id, emoji, nome in tipos %}<option value="{{ id }}">{{ emoji }} {{ nome }}</option>{% endfor %}</select>
       </label>
@@ -72,7 +84,7 @@
       <p class="nota pp-city-erro" role="alert" hidden></p>
       <div class="acoes"><button class="botao" type="submit">Salvar ponto</button><button class="botao fantasma pp-city-cancelar" type="button">Cancelar</button></div>
     </form>
-  </div>
+  </dialog>
   {% else %}
   <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) }}">
     <span class="chip-icone cor-ceu">{{ icone('pin') }}</span>
