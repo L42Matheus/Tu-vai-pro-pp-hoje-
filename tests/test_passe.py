@@ -60,7 +60,7 @@ def test_sem_passe_social_bloqueado(client):
 
 
 def test_gratis_continua_gratis(client):
-    for url in ["/meu-sao-joao", "/resenha", "/guia?orcamento=100", "/passaporte"]:
+    for url in ["/meu-sao-joao", "/resenha"]:
         assert client.get(url).status_code == 200
     assert client.post("/meu-sao-joao/dia/1").status_code == 302
 

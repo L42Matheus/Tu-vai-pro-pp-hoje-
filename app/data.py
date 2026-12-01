@@ -169,7 +169,10 @@ PROGRAMACAO = [
                                     ("20h", "Show de encerramento", "Palco principal")]},
 ]
 
-OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
+# Desativados por enquanto: o link direto volta pro Explorar (o cartão lá mostra "Indisponível por enquanto").
+# O Passaporte só volta quando tiver parceiros reais: as recompensas abaixo são promessas.
+PASSAPORTE_ATIVO = False
+GUIA_ATIVO = False
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
 

@@ -14,14 +14,6 @@ CONQUISTAS = [
 ]
 LENDA = "Lenda do PP"
 
-# Recompensas patrocinadas por marco de presença (o último marco é a temporada completa)
-RECOMPENSAS = [
-    (5, "Desconto em loja de roupas"),
-    (10, "Cupom gastronômico"),
-    (15, "Benefício em estabelecimento parceiro"),
-    (20, "Experiência promocional"),
-    (None, "Certificado digital de Lenda do PP"),
-]
 
 
 def titulo(presencas: int, total: int) -> Optional[str]:
@@ -51,17 +43,6 @@ def proxima_conquista(presencas: int, total: int) -> Optional[dict]:
         if presencas < linha_limite:
             return {"nome": nome, "faltam": linha_limite - presencas}
     return None
-
-
-def recompensas(presencas: int, total: int) -> list[dict]:
-    lista = []
-    for marco, descricao in RECOMPENSAS:
-        alvo = total if marco is None else marco
-        if alvo > total:
-            continue
-        lista.append({"marco": f"{alvo}/{total}", "descricao": descricao,
-                      "liberada": presencas >= alvo})
-    return lista
 
 
 def interesses_em_comum(meus: Iterable[str], dele: Iterable[str]) -> list[str]:
