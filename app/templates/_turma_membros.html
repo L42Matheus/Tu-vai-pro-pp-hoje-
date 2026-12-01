@@ -5,7 +5,11 @@
   {% for p in pedidos %}
   <div class="pedido">
     <div class="pessoa">
-      {% if p.foto %}<img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+      {% if p.foto %}
+      <button class="pedido-foto" type="button" aria-label="Ampliar foto de {{ p.nome }}" aria-haspopup="dialog" data-nome="{{ p.nome }}">
+        <img class="avatar foto" src="{{ p.foto }}" alt="" referrerpolicy="no-referrer">
+        <span class="pedido-foto-ampliar">{{ icone('mais') }}</span>
+      </button>
       {% else %}<div class="avatar av-{{ (p.nome | length) % 6 }}">{{ p.nome[0] | upper }}</div>{% endif %}
       <div class="corpo">
         <b>{{ p.nome }}{% if p.idade %}, {{ p.idade }}{% endif %}</b>
@@ -26,6 +30,15 @@
   </div>
   {% endfor %}
 </section>
+{% if pedidos | selectattr('foto') | first %}
+<dialog class="pedido-foto-dialogo" id="foto-do-pedido" aria-labelledby="titulo-foto-do-pedido">
+  <div class="pedido-foto-topo">
+    <h2 id="titulo-foto-do-pedido">Foto de perfil</h2>
+    <form method="dialog"><button class="botao secundario mini" autofocus>Fechar</button></form>
+  </div>
+  <img class="pedido-foto-grande" alt="" referrerpolicy="no-referrer">
+</dialog>
+{% endif %}
 {% endif %}
 <section class="cartao">
   <h2>{{ icone('pessoas') }} Membros <small>{{ membros | length }}</small></h2>

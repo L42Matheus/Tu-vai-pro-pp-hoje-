@@ -19,7 +19,7 @@ from flask import Blueprint, abort, g, jsonify, render_template, request
 
 from .auth import esta_logado
 from .contas_email import csrf_conta
-from .db import get_db
+from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 
 bp = Blueprint("city", __name__)
 
@@ -257,9 +257,10 @@ def agora_json():
     resposta["turmas"] = []
     if esta_logado():
         resposta["turmas"] = [dict(r) for r in db.execute(
-            """SELECT gr.id, gr.nome, gr.quando, gr.onde,
+            f"""SELECT gr.id, gr.nome, gr.quando, gr.onde,
                       (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id AND x.confirmou = 1) AS confirmados,
                       (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id) AS membros
                FROM grupos gr JOIN grupo_membros m ON m.grupo_id = gr.id
-               WHERE m.user_id = ? ORDER BY gr.id DESC LIMIT 3""", (g.uid,))]
+               WHERE m.user_id = ? AND {TURMA_DA_COMUNIDADE_SQL}
+               ORDER BY gr.id DESC LIMIT 3""", (g.uid,))]
     return jsonify(resposta), 200, {"Cache-Control": "no-store"}

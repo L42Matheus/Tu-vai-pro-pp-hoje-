@@ -43,12 +43,28 @@
       </form>
     {% endif %}
   </section>
-  {% else %}
-  <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) if not logado else url_for('passe.pagina') }}">
-    <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
-    <div class="corpo"><b>{{ 'Entra na tua conta pra participar' if not logado else 'Entra na turma com o Passe do PP' }}</b><p>Vê quem vai e conversa com a galera. R$ {{ preco_passe }} pela temporada inteira.</p></div>
+  {% elif bloqueio == 'login' %}
+  <a class="cartao bloqueio" href="{{ url_for('auth.entrar', proximo=request.path) }}">
+    <span class="chip-icone cor-milho">{{ icone('pessoas') }}</span>
+    <div class="corpo"><b>Entra na tua conta pra participar</b></div>
     {{ icone('seta') }}
   </a>
+  {% elif bloqueio == 'passe' %}
+  <a class="cartao bloqueio" href="{{ url_for('passe.pagina') }}">
+    <span class="chip-icone cor-milho">{{ icone('estrela') }}</span>
+    <div class="corpo"><b>Ativa teu Passe do PP pra participar</b><p>R$ {{ preco_passe }} pela temporada inteira.</p></div>
+    {{ icone('seta') }}
+  </a>
+  {% elif bloqueio == 'nascimento' %}
+  <a class="cartao bloqueio" href="{{ url_for('auth.editar_perfil', completar=1) }}">
+    <span class="chip-icone cor-milho">{{ icone('info') }}</span>
+    <div class="corpo"><b>Confirma tua data de nascimento</b><p>As turmas são pra quem tem 18 anos ou mais.</p></div>
+    {{ icone('seta') }}
+  </a>
+  {% elif bloqueio == 'idade' %}
+  <section class="cartao"><p class="muted">As turmas são pra quem tem 18 anos ou mais.</p></section>
+  {% elif bloqueio == 'suspensao' %}
+  <section class="cartao"><p class="muted">Tua conta tá em revisão. Enquanto isso, a participação nas turmas fica pausada.</p></section>
   {% endif %}
 {% else %}
 {% set abas = [('hoje', 'Hoje'), ('chat', 'Chat'), ('mural', 'Mural'), ('memorias', 'Memórias')] %}
@@ -75,5 +91,18 @@
 <script src="{{ url_for('static', filename='turma-chat.js') }}" defer></script>
 {% elif membro and aba == 'mural' %}
 <script src="{{ url_for('static', filename='turma-mural.js') }}" defer></script>
+{% elif sou_admin and (pedidos | selectattr('foto') | first) %}
+<script>
+  const dialogoFotoPedido = document.getElementById('foto-do-pedido');
+  const tituloFotoPedido = document.getElementById('titulo-foto-do-pedido');
+  const fotoAmpliadaPedido = dialogoFotoPedido.querySelector('img');
+  document.querySelectorAll('.pedido-foto').forEach((botao) => {
+    botao.addEventListener('click', () => {
+      tituloFotoPedido.textContent = 'Foto de ' + botao.dataset.nome;
+      fotoAmpliadaPedido.src = botao.querySelector('img').src;
+      dialogoFotoPedido.showModal();
+    });
+  });
+</script>
 {% endif %}
 {% endblock %}

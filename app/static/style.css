@@ -817,6 +817,27 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 .pedido { padding: .8rem 0 1rem; border-bottom: 1px solid var(--linha-2); }
 .pedido:last-child { border-bottom: 0; }
 .pedido .pessoa { padding-top: 0; }
+.pedido-foto {
+  position: relative; flex-shrink: 0; padding: 0; border: 0; border-radius: 16px;
+  background: none; cursor: zoom-in;
+}
+.pedido-foto:focus-visible { outline: 2px solid var(--ceu); outline-offset: 3px; }
+.pedido-foto-ampliar {
+  position: absolute; right: -4px; bottom: -4px; width: 21px; height: 21px;
+  display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%;
+  background: var(--noite); color: var(--milho); pointer-events: none;
+}
+.pedido-foto-ampliar .ic { width: 13px; height: 13px; }
+.pedido-foto-dialogo {
+  position: fixed; inset: 0; margin: auto; width: min(24rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem); padding: 1rem; border: 1px solid var(--linha);
+  border-radius: var(--raio); background: #fff; color: var(--tinta); box-shadow: var(--sombra-forte);
+}
+.pedido-foto-dialogo::backdrop { background: rgba(22,15,51,.72); }
+.pedido-foto-topo { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.pedido-foto-topo h2 { overflow-wrap: anywhere; }
+.pedido-foto-topo form { flex-shrink: 0; }
+.pedido-foto-grande { display: block; width: 100%; max-height: 65dvh; object-fit: contain; border-radius: 14px; }
 .respostas { margin: .4rem 0 0; background: var(--papel); border-radius: var(--raio-p); padding: .7rem .9rem; }
 .respostas dt { font-size: .75rem; font-weight: 700; color: var(--vinho, #7a2546); text-transform: uppercase; letter-spacing: .04em; margin-top: .5rem; }
 .respostas dt:first-child { margin-top: 0; }

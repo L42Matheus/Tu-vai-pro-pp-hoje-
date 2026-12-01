@@ -22,7 +22,7 @@ from .cartas import MOTIVOS, MOTIVOS_DENUNCIA, bloqueados, hora_local, suspensos
 from . import data, seguranca
 from .contas_email import validar_formulario
 from .feed import REACOES, preparar_foto
-from .db import get_db
+from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 from .passe import tem_passe
 
 bp = Blueprint("turmas", __name__)
@@ -153,9 +153,14 @@ def mencoes_para_mim():
     return g.mencoes_turma
 
 
-def _grupo(gid: int):
-    gr = get_db().execute("SELECT * FROM grupos WHERE id = ?", (gid,)).fetchone()
+def _grupo(gid: int, *, incluir_exemplo=False):
+    gr = get_db().execute(
+        f"SELECT gr.*, {TURMA_DA_COMUNIDADE_SQL} AS da_comunidade FROM grupos gr WHERE gr.id = ?",
+        (gid,),
+    ).fetchone()
     if gr is None or (gr["privado"] and not _sou_membro(gid)):
+        abort(404)
+    if not incluir_exemplo and not gr["da_comunidade"] and esta_logado():
         abort(404)
     return gr
 
@@ -240,32 +245,45 @@ def _mensagens(gid: int, depois: int = 0, *, recentes=False, antes=None, mensage
     return resultado
 
 
-def _conta_social():
+def _bloqueio_social():
+    if not esta_logado():
+        return "login"
+    if not tem_passe():
+        return "passe"
+    if g.uid in suspensos():
+        return "suspensao"
     anos = idade(g.usuario["nascimento"])
-    return esta_logado() and tem_passe() and anos is not None and anos >= IDADE_MINIMA_SOCIAL and g.uid not in suspensos()
+    if anos is None:
+        return "nascimento"
+    if anos < IDADE_MINIMA_SOCIAL:
+        return "idade"
+    return None
 
 
 # ------------------------------------------------------------------ lista, entrar, criar
 @bp.get("/bora-junto")
 def lista():
     grupos = get_db().execute(
-        """SELECT gr.*, COUNT(m.user_id) AS participantes, MAX(CASE WHEN m.user_id = ? THEN 1 ELSE 0 END) AS sou_membro,
+        f"""SELECT gr.*, COUNT(m.user_id) AS participantes, MAX(CASE WHEN m.user_id = ? THEN 1 ELSE 0 END) AS sou_membro,
                   (SELECT status FROM grupo_pedidos p WHERE p.grupo_id = gr.id AND p.user_id = ?
                    ORDER BY p.id DESC LIMIT 1) AS meu_pedido
            FROM grupos gr LEFT JOIN grupo_membros m ON m.grupo_id = gr.id
-           WHERE gr.privado = 0 OR EXISTS (
+           WHERE (gr.privado = 0 OR EXISTS (
                SELECT 1 FROM grupo_membros gm WHERE gm.grupo_id = gr.id AND gm.user_id = ?
-           )
+           )) AND (? = 0 OR {TURMA_DA_COMUNIDADE_SQL})
            GROUP BY gr.id ORDER BY sou_membro DESC, gr.patrocinado DESC, participantes DESC, gr.id DESC""",
-        (g.uid, g.uid, g.uid)).fetchall()
+        (g.uid, g.uid, g.uid, int(esta_logado()))).fetchall()
     return render_template("bora_junto.html", grupos=grupos)
 
 
 @bp.get("/bora-junto/<int:gid>")
 def turma(gid):
-    gr = _grupo(gid)
+    gr = _grupo(gid, incluir_exemplo=True)
+    if not gr["da_comunidade"] and esta_logado():
+        return redirect(url_for("turmas.lista")), 302, {"Cache-Control": "private, no-store"}
     db = get_db()
-    social = _conta_social()
+    bloqueio = _bloqueio_social()
+    social = bloqueio is None
     associado = db.execute("SELECT * FROM grupo_membros WHERE grupo_id = ? AND user_id = ?",
                             (gid, g.uid)).fetchone()
     membro = bool(associado and social)
@@ -305,7 +323,7 @@ def turma(gid):
         publicacoes=_publicacoes(gid, memorias=aba == "memorias") if membro and aba in ("mural", "memorias") else [],
         edicao=data.EDICAO, pedidos=_pedidos_pendentes(gr) if admin and aba == "hoje" else [],
         meu_pedido=meu, pode_pedir=_pode_pedir(meu), removido=_removido(gid),
-        perguntas=perguntas_de(gr), social=social, motivos=MOTIVOS_DENUNCIA), 200, {
+        perguntas=perguntas_de(gr), social=social, bloqueio=bloqueio, motivos=MOTIVOS_DENUNCIA), 200, {
             "Cache-Control": "private, no-store"
         }
 
@@ -660,7 +678,7 @@ def convite(gid, token):
     gr = db.execute("SELECT * FROM grupos WHERE id = ? AND privado = 1", (gid,)).fetchone()
     if not gr or not secrets.compare_digest((gr["convite"] or "").encode(), token.encode()) or _removido(gid):
         abort(404)
-    social = _conta_social()
+    social = _bloqueio_social() is None
     if social and _sou_membro(gid):
         return redirect(url_for("turmas.turma", gid=gid))
     if request.method == "POST":

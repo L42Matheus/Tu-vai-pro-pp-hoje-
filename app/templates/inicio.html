@@ -118,7 +118,7 @@
     </a>
     <a href="{{ url_for('turmas.lista') }}">
       <span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto</b>
-      <small>{{ turmas_abertas }} turma{{ 's' if turmas_abertas != 1 }} pra entrar</small>
+      <small>{% if turmas_abertas %}{{ turmas_abertas }} turma{{ 's' if turmas_abertas != 1 }} pra entrar{% else %}Cria tua turma{% endif %}</small>
     </a>
     <a href="{{ url_for('main.meu_par') }}">
       <span class="chip-icone cor-fogo">{{ icone('coracao') }}</span><b>Meu par de forró</b>

@@ -28,6 +28,13 @@
   </div>
   {{ icone('seta') }}
 </a>
+{% else %}
+{% if logado %}
+<section class="cartao">
+  <h2>{{ icone('pessoas') }} Ainda não tem turmas por aqui</h2>
+  <p class="muted">Cria uma turma pra combinar um show ou juntar a galera pro forró.</p>
+</section>
+{% endif %}
 {% endfor %}
 
 {% if not logado %}
