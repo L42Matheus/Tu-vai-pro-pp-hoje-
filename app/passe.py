@@ -218,6 +218,12 @@ def webhook_mp():
     row = get_db().execute(
         "SELECT * FROM pagamentos WHERE provedor = 'mercadopago' AND externo_id = ?", (str(externo),)).fetchone()
     if row is None:
+        from .lojista import webhook_mercadopago  # pagamento do plano de uma barraca?
+        try:
+            webhook_mercadopago(str(externo))
+        except ErroPagamento as e:
+            current_app.logger.warning("Webhook: falha ao consultar barraca %s: %s", externo, e)
+            return "", 500
         return "", 200
     try:
         novo = provedor().consultar(str(externo))

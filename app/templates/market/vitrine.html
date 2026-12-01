@@ -17,8 +17,19 @@
   {% endfor %}
 </nav>
 
-{% if exemplos or lojas %}
+{% if exemplos or lojas or barracas %}
 <section class="market-grade">
+  {% for b in barracas %}
+  <a class="cartao market-card {{ 'market-card-destaque' if b.plano == 'destaque' }}" href="{{ b.url }}">
+    {% if b.tem_logo %}<span class="market-logo"><img src="{{ url_for('lojista.logo', bid=b.id) }}" alt="Logo {{ b.nome }}" loading="lazy"></span>
+    {% else %}<span class="market-sem-foto" aria-hidden="true">{{ b.categoria_info.emoji }}</span>{% endif %}
+    <span class="market-card-corpo">
+      <small>{{ b.categoria_info.emoji }} {{ b.categoria_info.nome }} <span class="market-selo-verificada" title="Loja verificada">✔ verificada</span></small>
+      <b>{{ b.nome }}</b>
+      <span class="market-desc">{{ b.itens[:3] | map(attribute='nome') | join(' • ') or b.descricao }}</span>
+    </span>
+  </a>
+  {% endfor %}
   {% for e in exemplos %}
   <a class="cartao market-card" href="{{ url_for('market.loja_fixa', slug=e.slug) }}">
     <span class="market-logo"><img src="{{ url_for('static', filename=e.logo) }}" alt="Logo {{ e.nome }}" loading="lazy"></span>
@@ -59,10 +70,10 @@
   <a class="botao secundario" href="{{ url_for('market.minha_loja') }}">Ver minha loja</a>
   {% else %}
   <div>
-    <b>Vende alguma coisa no PP?</b>
-    <p class="muted">Cadastro grátis. Depois que a moderação aprovar, tua loja aparece aqui.</p>
+    <b>Tem barraca no PP?</b>
+    <p class="muted">Cadastra tua loja, monta o cardápio e aparece aqui e no mapa. A galera pede direto no teu WhatsApp.</p>
   </div>
-  <a class="botao ceu" href="{{ url_for('market.minha_loja') }}">{{ icone('mais') }} Abrir minha loja</a>
+  <a class="botao ceu" href="{{ url_for('lojista.inicio') }}">{{ icone('mais') }} Cadastrar minha loja</a>
   {% endif %}
 </section>
 {% endblock %}

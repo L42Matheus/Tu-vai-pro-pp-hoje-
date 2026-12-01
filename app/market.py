@@ -113,8 +113,10 @@ def vitrine():
         f"SELECT {COLUNAS} FROM lojas WHERE {' AND '.join(filtros)} ORDER BY decidido_em DESC, id DESC",
         params)]
     exemplos = [_fixa(e) for e in EXEMPLOS if not categoria or e["categoria"] == categoria]
+    from .lojista import no_ar
+    barracas = no_ar(categoria)
     return render_template("market/vitrine.html", lojas=lojas, categorias=CATEGORIAS, categoria=categoria,
-                           minha=_minha_loja(), exemplos=exemplos)
+                           minha=_minha_loja(), exemplos=exemplos, barracas=barracas)
 
 
 @bp.get("/market/loja/<int:lid>")
@@ -236,4 +238,9 @@ def destaques_home(limite: int = 6) -> list:
         (limite,))]
     for loja in aprovadas:
         loja["url"] = url_for("market.loja", lid=loja["id"])
-    return (fixas + aprovadas)[:limite]
+    from .lojista import no_ar
+    destaques = [b for b in no_ar() if b["plano"] == "destaque"]
+    for b in destaques:
+        b["tem_foto"] = False
+        b["logo_url"] = url_for("lojista.logo", bid=b["id"]) if b["tem_logo"] else None
+    return (destaques + fixas + aprovadas)[:limite]

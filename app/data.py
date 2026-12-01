@@ -172,3 +172,17 @@ PROGRAMACAO = [
 OFERTA_EXEMPLO = {"titulo": "Combo junino", "parceiro": "Restaurante parceiro", "desconto": "20% OFF"}
 
 # avatares de exemplo para "Quem vai hoje?" enquanto não há gente real
+
+# Área da loja: planos da temporada (pagos uma vez por Pix). As primeiras FUNDADORES_VAGAS lojas
+# no plano Barraca pagam o preço de fundador.
+PLANOS_LOJA = {
+    "barraca": {"nome": "Barraca", "centavos": 4990, "itens": 5,
+                "beneficios": ["Perfil da loja com logo e WhatsApp", "Cardápio com 5 itens", "Pino verificado no PP City",
+                               "Vitrine do PP Market", "Números de visitas e cliques"]},
+    "destaque": {"nome": "Barraca Destaque", "centavos": 9990, "itens": 10,
+                 "beneficios": ["Tudo do plano Barraca", "Cardápio com 10 itens (5 em destaque)",
+                                "Primeiras posições na vitrine", "Aparece no Chega mais, na home",
+                                "Pino maior com a logo no PP City"]},
+}
+FUNDADORES_VAGAS = 20
+FUNDADORES_CENTAVOS = 2990

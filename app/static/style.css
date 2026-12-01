@@ -1817,3 +1817,48 @@ body.pp-city-tela-cheia { overflow: hidden; }
   box-shadow: 0 4px 12px rgba(0, 0, 0, .3);
 }
 .pp-city-nome-rua[hidden] { display: none; }
+
+/* Área da loja */
+.lojista-barra { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border-radius: 14px; background: #fff7e0; font-size: .88rem; }
+.lojista-como ol { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.lojista-fundador { margin: 0; padding: .7rem .9rem; border-radius: 14px; background: #fff3d6; color: #6b4600; font-size: .9rem; }
+.lojista-planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.lojista-plano h3 { margin: 0 0 .25rem; }
+.lojista-plano.destaque { border: 2px solid var(--milho); }
+.lojista-preco { margin: 0 0 .6rem; font-size: 1.1rem; }
+.lojista-preco s { color: var(--tinta-2); font-size: .9rem; }
+.lojista-preco small { color: var(--tinta-2); font-size: .78rem; }
+.lojista-plano ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; font-size: .88rem; }
+.lojista-cartao { display: flex; align-items: center; gap: .75rem; text-decoration: none; color: var(--tinta); }
+.lojista-cartao-corpo { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.lojista-logo { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: var(--papel); display: grid; place-items: center; font-size: 1.5rem; }
+.lojista-logo.grande { flex-basis: 72px; width: 72px; height: 72px; font-size: 2rem; }
+.lojista-passos { list-style: none; margin: .5rem 0; padding: 0; display: grid; gap: .25rem; color: var(--tinta-2); }
+.lojista-passos .feito { color: #1e6b2c; font-weight: 600; }
+.lojista-item { padding: .6rem 0; border-bottom: 1px solid var(--linha); display: grid; gap: .4rem; }
+.lojista-item.esgotado summary > span:first-child { opacity: .55; }
+.lojista-item summary { display: flex; justify-content: space-between; gap: .5rem; cursor: pointer; list-style: none; }
+.lojista-item summary::-webkit-details-marker { display: none; }
+.lojista-item summary small { display: block; color: var(--tinta-2); font-size: .8rem; }
+.lojista-item-editar { color: var(--brasa); font-size: .82rem; font-weight: 700; flex-shrink: 0; }
+.lojista-item-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+.lojista-novo-item { margin-top: .8rem; padding-top: .8rem; border-top: 1px dashed var(--linha); }
+.lojista-escolha-plano { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .6rem; }
+.lojista-opcao { display: grid; gap: .15rem; text-align: left; padding: .7rem .8rem; border: 1.5px solid var(--linha); border-radius: 14px; background: #fff; font: inherit; color: var(--tinta); cursor: pointer; }
+.lojista-opcao.ativo { border-color: var(--brasa); background: #fff4ea; }
+.lojista-opcao s { color: var(--tinta-2); }
+.lojista-opcao small { color: var(--tinta-2); font-size: .78rem; }
+.lojista-publica { display: grid; gap: .75rem; }
+.lojista-publica-topo { display: flex; gap: .8rem; align-items: center; }
+.lojista-publica-topo p { margin: 0; overflow-wrap: anywhere; }
+.lojista-publica h2 { margin: .2rem 0 0; font-size: 1.05rem; }
+.cardapio { list-style: none; margin: 0; padding: 0; display: grid; }
+.cardapio a { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .7rem 0; border-bottom: 1px solid var(--linha); color: var(--tinta); text-decoration: none; }
+.cardapio small { display: block; color: var(--tinta-2); font-size: .8rem; }
+.cardapio-lado { display: grid; justify-items: end; flex-shrink: 0; }
+.cardapio-lado small { color: var(--brasa); font-weight: 700; }
+.cardapio .esgotado a { opacity: .5; pointer-events: none; }
+.market-selo-verificada { display: inline-block; padding: .05rem .45rem; border-radius: 99px; background: #e3f4e6; color: #1e6b2c; font-size: .68rem; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.market-card-destaque { box-shadow: 0 0 0 2px var(--milho), var(--sombra); }
+.market-status.rascunho { background: #efeaf5; color: #4a4060; }
+.market-status.em_analise { background: #fff3d6; color: #8a5a00; }

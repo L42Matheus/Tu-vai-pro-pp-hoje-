@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "_conta.html" import campo_senha %}
+{% block titulo %}{{ 'Cadastrar loja' if modo == 'cadastro' else 'Entrar na loja' }} • aPPZeiros{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+  <h1>{{ 'Cadastra tua' if modo == 'cadastro' else 'Entra na tua' }} <em>loja</em></h1>
+  <p class="lead">Conta só da loja, separada da conta de usuário do app.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao cartao-auth">
+  <form method="post" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    {% if proximo %}<input type="hidden" name="proximo" value="{{ proximo }}">{% endif %}
+    {% if modo == 'cadastro' %}
+    <label class="campo">Teu nome <small class="muted">(quem responde pela loja)</small>
+      <input name="nome" maxlength="60" required autocomplete="name" value="{{ (form or {}).nome or '' }}">
+    </label>
+    {% endif %}
+    <label class="campo">E-mail da loja
+      <input type="email" name="email" maxlength="120" required autocomplete="username" value="{{ (form or {}).email or '' }}" placeholder="loja@email.com">
+    </label>
+    {{ campo_senha('Senha', nova=(modo == 'cadastro')) }}
+    <button class="botao cheio" type="submit">{{ 'Criar conta da loja' if modo == 'cadastro' else 'Entrar na loja' }}</button>
+  </form>
+  <p class="auth-rodape">
+    {% if modo == 'cadastro' %}Já tem conta? <a href="{{ url_for('lojista.entrar') }}">Entrar</a>
+    {% else %}Ainda não tem? <a href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>{% endif %}
+  </p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}

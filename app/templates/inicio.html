@@ -150,7 +150,8 @@
   <div class="carrossel">
     {% for l in market_lojas %}
     <a class="cartao market-card market-card-home" href="{{ l.url }}">
-      {% if l.logo %}<span class="market-logo"><img src="{{ url_for('static', filename=l.logo) }}" alt="Logo {{ l.nome }}" loading="lazy"></span>
+      {% if l.logo_url %}<span class="market-logo"><img src="{{ l.logo_url }}" alt="Logo {{ l.nome }}" loading="lazy"></span>
+      {% elif l.logo %}<span class="market-logo"><img src="{{ url_for('static', filename=l.logo) }}" alt="Logo {{ l.nome }}" loading="lazy"></span>
       {% elif l.tem_foto %}<img src="{{ url_for('market.foto', lid=l.id) }}" alt="" loading="lazy">
       {% else %}<span class="market-sem-foto" aria-hidden="true">{{ l.categoria_info.emoji }}</span>{% endif %}
       <span class="market-card-corpo">
@@ -161,12 +162,12 @@
       </span>
     </a>
     {% endfor %}
-    <a class="cartao market-card market-card-home market-abrir-card" href="{{ url_for('market.minha_loja') }}">
+    <a class="cartao market-card market-card-home market-abrir-card" href="{{ url_for('lojista.inicio') }}">
       <span class="market-sem-foto" aria-hidden="true">🛍️</span>
       <span class="market-card-corpo">
-        <b>Vende no PP?</b>
-        <span class="market-desc">Abre tua loja de graça e aparece aqui.</span>
-        <span class="market-acao">Abrir minha loja {{ icone('seta') }}</span>
+        <b>Tem barraca no PP?</b>
+        <span class="market-desc">Coloca teu cardápio no app e no mapa.</span>
+        <span class="market-acao">Cadastrar minha loja {{ icone('seta') }}</span>
       </span>
     </a>
   </div>

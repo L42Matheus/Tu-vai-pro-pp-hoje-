@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% from "lojista/_topo.html" import topo_lojista %}
+{% block titulo %}Painel da loja • aPPZeiros{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+  <h1>Oi, <em>{{ lojista.nome.split(' ')[0] }}</em></h1>
+  <p class="lead">Aqui tu cuida das tuas barracas, do cardápio e do plano.</p>
+{% endblock %}
+
+{% block conteudo %}
+{{ topo_lojista(lojista) }}
+{% for b in barracas %}
+<a class="cartao lojista-cartao" href="{{ url_for('lojista.barraca', bid=b.id) }}">
+  {% if b.tem_logo %}<img class="lojista-logo" src="{{ url_for('lojista.logo', bid=b.id) }}" alt="">
+  {% else %}<span class="lojista-logo vazio" aria-hidden="true">{{ b.categoria_info.emoji }}</span>{% endif %}
+  <span class="lojista-cartao-corpo">
+    <b>{{ b.nome }}</b>
+    <small>{{ b.plano_info.nome }} · <span class="market-status {{ b.status }}">{{ b.status_nome }}</span></small>
+    {% if b.status == 'aprovada' %}<small class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} pedidos no WhatsApp</small>{% endif %}
+  </span>
+  {{ icone('seta') }}
+</a>
+{% else %}
+<section class="cartao vazio-feed"><p class="emoji-grande">🛖</p><b>Nenhuma barraca ainda.</b><p class="muted">Cadastra a primeira pra montar o cardápio.</p></section>
+{% endfor %}
+<a class="botao ceu cheio" href="{{ url_for('lojista.nova_barraca') }}">{{ icone('mais') }} Cadastrar barraca</a>
+{% endblock %}

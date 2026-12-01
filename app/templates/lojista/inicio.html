@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Área da loja • aPPZeiros{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+  <h1>Tem barraca no <em>PP</em>?</h1>
+  <p class="lead">Coloca teu cardápio no app, tua barraca no mapa e recebe os pedidos direto no teu WhatsApp.</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao lojista-como">
+  <h2>Como funciona</h2>
+  <ol>
+    <li><b>Cria a conta da loja</b>: é separada da conta de quem usa o app.</li>
+    <li><b>Monta o perfil e o cardápio</b> com os teus principais itens.</li>
+    <li><b>Paga o plano da temporada por Pix</b>, uma vez só.</li>
+    <li><b>A equipe confere</b> e tua barraca aparece no PP Market, na home e no mapa.</li>
+  </ol>
+  <p class="nota">A venda é tua: o cliente toca no item e cai no teu WhatsApp com o pedido pronto. O app não cobra comissão.</p>
+</section>
+
+{% if vagas %}
+<p class="lojista-fundador">🎉 <b>Lote de fundadores:</b> as primeiras lojas pagam {{ preco_fundador }} no plano Barraca. Restam <b>{{ vagas }}</b> vaga{{ 's' if vagas != 1 }}.</p>
+{% endif %}
+
+<section class="lojista-planos">
+  {% for id, p in planos.items() %}
+  <article class="cartao lojista-plano {{ 'destaque' if id == 'destaque' }}">
+    <h3>{{ p.nome }}</h3>
+    <p class="lojista-preco">
+      {% if p.agora != p.preco %}<s>{{ p.preco }}</s> {% endif %}<b>{{ p.agora }}</b> <small>pela temporada</small>
+    </p>
+    <ul>{% for item in p.beneficios %}<li>✔ {{ item }}</li>{% endfor %}</ul>
+  </article>
+  {% endfor %}
+</section>
+
+<div class="acoes-par">
+  <a class="botao cheio" href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>
+  <a class="botao fantasma cheio" href="{{ url_for('lojista.entrar') }}">Já tenho conta de loja</a>
+</div>
+{% endblock %}

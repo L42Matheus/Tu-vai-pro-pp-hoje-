@@ -157,8 +157,10 @@ def painel():
     contas = _contas_em_revisao()
     from .market import lojas_pendentes
     from .city import para_moderacao
+    from .lojista import para_moderacao as barracas_lojistas
     return render_template("moderacao/painel.html", contas=contas, posts=posts, comentarios=comentarios,
                            banidos=banidos, log=log, lojas=lojas_pendentes(), barracas=para_moderacao(),
+                           barracas_loja=barracas_lojistas(),
                            resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
                                    "abertas": sum(len(c["denuncias"]) for c in contas),
                                    "ocultos": len(posts) + len(comentarios), "banidos": len(banidos)})
@@ -385,3 +387,29 @@ def barraca(pid, acao):
     db.commit()
     flash({"confirmar": "Marcação confirmada.", "restaurar": "Marcação de volta no mapa.", "apagar": "Marcação apagada."}[acao])
     return redirect(url_for("moderacao.painel") + "#pp-city")
+
+
+# ------------------------------------------------------------------ Área da loja: barracas pagas
+@bp.post("/barraca-loja/<int:bid>/<acao>")
+@requer_moderador
+def barraca_loja(bid, acao):
+    from .contas_email import validar_formulario
+    validar_formulario()
+    if acao not in ("aprovar", "recusar", "conferida"):
+        abort(404)
+    db = get_db()
+    item = db.execute("SELECT nome FROM barracas WHERE id = ?", (bid,)).fetchone()
+    if item is None:
+        abort(404)
+    if acao == "conferida":
+        db.execute("UPDATE barracas SET revisar = 0 WHERE id = ?", (bid,))
+    else:
+        motivo = (request.form.get("motivo") or "").strip()[:200] or None
+        db.execute("UPDATE barracas SET status = ?, motivo = ?, revisar = 0, decidido_em = ?, decidido_por = ? WHERE id = ?",
+                   ("aprovada" if acao == "aprovar" else "recusada", motivo if acao == "recusar" else None,
+                    _agora(), g.uid, bid))
+    registrar(f"{acao} barraca da loja", str(bid), item["nome"])
+    db.commit()
+    flash({"aprovar": "Barraca aprovada e no ar.", "recusar": "Barraca recusada. Lembra de devolver o Pix.",
+           "conferida": "Mudança conferida."}[acao])
+    return redirect(url_for("moderacao.painel") + "#lojas-pagas")

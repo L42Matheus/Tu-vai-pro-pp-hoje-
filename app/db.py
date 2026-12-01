@@ -315,6 +315,68 @@ CREATE TABLE IF NOT EXISTS city_denuncias (
     criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (ponto_id, user_id)
 );
+-- Área da loja: contas de lojista (separadas das contas de usuário), barracas, cardápio e pagamento do plano
+CREATE TABLE IF NOT EXISTS lojistas (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    nome TEXT NOT NULL,
+    senha_hash TEXT NOT NULL,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    logado_em TEXT
+);
+CREATE TABLE IF NOT EXISTS barracas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lojista_id TEXT NOT NULL REFERENCES lojistas(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    descricao TEXT NOT NULL,
+    onde TEXT,
+    whatsapp TEXT,
+    instagram TEXT,
+    logo BLOB,
+    plano TEXT NOT NULL DEFAULT 'barraca',
+    preco_centavos INTEGER,
+    status TEXT NOT NULL DEFAULT 'rascunho' CHECK (status IN ('rascunho', 'em_analise', 'aprovada', 'recusada')),
+    revisar INTEGER NOT NULL DEFAULT 0,
+    motivo TEXT,
+    lat REAL,
+    lon REAL,
+    visitas INTEGER NOT NULL DEFAULT 0,
+    cliques INTEGER NOT NULL DEFAULT 0,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TEXT,
+    pago_em TEXT,
+    decidido_em TEXT,
+    decidido_por TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_barracas_lojista ON barracas(lojista_id);
+CREATE INDEX IF NOT EXISTS idx_barracas_status ON barracas(status, categoria);
+CREATE TABLE IF NOT EXISTS barraca_itens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    barraca_id INTEGER NOT NULL REFERENCES barracas(id) ON DELETE CASCADE,
+    nome TEXT NOT NULL,
+    preco TEXT,
+    descricao TEXT,
+    destaque INTEGER NOT NULL DEFAULT 0,
+    esgotado INTEGER NOT NULL DEFAULT 0,
+    ordem INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_barraca_itens ON barraca_itens(barraca_id, ordem);
+CREATE TABLE IF NOT EXISTS barraca_pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    barraca_id INTEGER NOT NULL REFERENCES barracas(id) ON DELETE CASCADE,
+    plano TEXT NOT NULL,
+    valor_centavos INTEGER NOT NULL,
+    provedor TEXT NOT NULL,
+    externo_id TEXT,
+    status TEXT NOT NULL DEFAULT 'pendente' CHECK (status IN ('pendente', 'aprovado', 'cancelado', 'expirado')),
+    pix_copia_cola TEXT,
+    qr_base64 TEXT,
+    expira_em TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    aprovado_em TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_barraca_pagamentos ON barraca_pagamentos(barraca_id, status);
 -- Moderação
 CREATE TABLE IF NOT EXISTS banidos (
     email TEXT PRIMARY KEY,

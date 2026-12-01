@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ 'Perfil da barraca' if barraca else 'Nova barraca' }} • aPPZeiros{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+  <h1>{{ 'Perfil da' if barraca else 'Nova' }} <em>barraca</em></h1>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao">
+  <form method="post" class="formulario" enctype="multipart/form-data">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="campo">Nome da barraca
+      <input name="nome" maxlength="{{ limites.nome }}" required value="{{ form.nome or '' }}" placeholder="Ex.: Pamonha da Dona Maria">
+    </label>
+    <fieldset class="tipos-post-escolha">
+      <legend>Categoria</legend>
+      <div class="chips tipos-post">
+        {% for id, emoji, nome in categorias %}
+        <label class="chip"><input type="radio" name="categoria" value="{{ id }}" required {{ 'checked' if form.categoria == id }}><span>{{ emoji }} {{ nome }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <label class="campo">Sobre a barraca
+      <textarea name="descricao" maxlength="{{ limites.descricao }}" rows="3" required placeholder="Ex.: Comidas de milho feitas na hora, desde 2010.">{{ form.descricao or '' }}</textarea>
+    </label>
+    <label class="campo">Onde fica <small class="muted">(opcional)</small>
+      <input name="onde" maxlength="{{ limites.onde }}" value="{{ form.onde or '' }}" placeholder="Ex.: Perto da Pirâmide">
+    </label>
+    <label class="campo">WhatsApp de pedidos
+      <input name="whatsapp" inputmode="tel" maxlength="20" required value="{{ form.whatsapp or '' }}" placeholder="(83) 99999-9999">
+    </label>
+    <label class="campo">Instagram <small class="muted">(opcional)</small>
+      <input name="instagram" maxlength="60" value="{{ form.instagram or '' }}" placeholder="@minhabarraca">
+    </label>
+    <label class="campo">Logo <small class="muted">(opcional)</small>
+      <span class="arquivo-foto">
+        <input type="file" name="logo" accept="image/jpeg,image/png,image/webp">
+        <span class="botao secundario mini" aria-hidden="true">📷 Escolher logo</span>
+        <span class="arquivo-nome" aria-hidden="true">{{ 'Manter a logo atual' if barraca and barraca.tem_logo else 'Nenhuma imagem escolhida' }}</span>
+      </span>
+    </label>
+    {% if barraca and barraca.tem_logo %}<label class="aceite"><input type="checkbox" name="remover_logo" value="sim"> Tirar a logo atual</label>{% endif %}
+    <button class="botao cheio" type="submit">{{ 'Salvar perfil' if barraca else 'Criar barraca' }}</button>
+  </form>
+</section>
+<a class="botao fantasma cheio" href="{{ url_for('lojista.barraca', bid=barraca.id) if barraca else url_for('lojista.painel') }}">Voltar</a>
+{% endblock %}
+{% block scripts %}
+<script>
+  const f = document.querySelector('.arquivo-foto input[type=file]');
+  f?.addEventListener('change', () => {
+    const a = f.files[0];
+    f.closest('.arquivo-foto').querySelector('.arquivo-nome').textContent = a ? a.name : 'Nenhuma imagem escolhida';
+    f.setCustomValidity(a && a.size > 3 * 1024 * 1024 ? 'Escolhe uma imagem de até 3 MB.' : '');
+    f.reportValidity();
+  });
+</script>
+{% endblock %}

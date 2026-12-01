@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}{{ b.nome }} • Área da loja{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} Área da loja · {{ b.plano_info.nome }}</p>
+  <h1>{{ b.nome }}</h1>
+  <p class="lead">Situação: <span class="market-status {{ b.status }}">{{ b.status_nome }}</span></p>
+{% endblock %}
+
+{% block conteudo %}
+{# ---------------- situação #}
+<section class="cartao lojista-situacao">
+  {% if b.status == 'rascunho' %}
+    <b>Falta pouco pra tua barraca aparecer</b>
+    <ol class="lojista-passos">
+      <li class="{{ 'feito' }}">✔ Perfil criado</li>
+      <li class="{{ 'feito' if b.itens }}">{{ '✔' if b.itens else '2.' }} Cardápio com pelo menos 1 item</li>
+      <li>3. Pagar o plano por Pix</li>
+      <li>4. A equipe confere e publica</li>
+    </ol>
+  {% elif b.status == 'em_analise' %}
+    <b>✔ Pagamento confirmado.</b>
+    <p class="muted">A equipe vai conferir tua barraca. Quando aprovar, ela aparece no PP Market.</p>
+  {% elif b.status == 'recusada' %}
+    <b>A equipe não aprovou tua barraca.</b>
+    <p class="muted">{{ ('Motivo: ' ~ b.motivo) if b.motivo else '' }} Ajusta o perfil e salva que volta pra análise. Se preferir desistir, fala com a gente pra devolver o Pix.</p>
+  {% else %}
+    <b>✔ Tua barraca tá no ar.</b>
+    <p class="muted">👀 {{ b.visitas }} visitas · 💬 {{ b.cliques }} pedidos no WhatsApp</p>
+  {% endif %}
+  <div class="acoes">
+    <a class="botao secundario mini" href="{{ url_for('lojista.editar_perfil', bid=b.id) }}">Editar perfil</a>
+    <a class="botao fantasma mini" href="{{ url_for('lojista.publica', bid=b.id) }}">Ver como o cliente vê</a>
+  </div>
+</section>
+
+{# ---------------- cardápio #}
+<div class="secao-titulo" id="cardapio"><h2>Cardápio</h2><small class="muted">{{ b.itens | length }}/{{ max_itens }} itens</small></div>
+<section class="cartao lojista-cardapio">
+  {% for i in b.itens %}
+  <div class="lojista-item {{ 'esgotado' if i.esgotado }}">
+    <details>
+      <summary>
+        <span><b>{{ '⭐ ' if i.destaque }}{{ i.nome }}</b>{% if i.preco %} · {{ i.preco }}{% endif %}{% if i.esgotado %} · <i>esgotado</i>{% endif %}
+          {% if i.descricao %}<small>{{ i.descricao }}</small>{% endif %}</span>
+        <span class="lojista-item-editar">Editar</span>
+      </summary>
+      <form method="post" action="{{ url_for('lojista.item', bid=b.id, iid=i.id, acao='editar') }}" class="formulario">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <label class="campo">Nome <input name="nome" maxlength="{{ limites.nome }}" required value="{{ i.nome }}"></label>
+        <label class="campo">Preço <input name="preco" maxlength="{{ limites.preco }}" value="{{ i.preco or '' }}"></label>
+        <label class="campo">Detalhe <input name="descricao" maxlength="{{ limites.descricao }}" value="{{ i.descricao or '' }}"></label>
+        <button class="botao mini" type="submit">Salvar item</button>
+      </form>
+    </details>
+    <div class="lojista-item-acoes">
+      {% for acao, rotulo in [('destaque', 'Tirar destaque' if i.destaque else '⭐ Destacar'), ('esgotado', 'Voltou' if i.esgotado else 'Esgotou'), ('apagar', 'Apagar')] %}
+      <form method="post" action="{{ url_for('lojista.item', bid=b.id, iid=i.id, acao=acao) }}"
+            {% if acao == 'apagar' %}onsubmit="return confirm('Apagar {{ i.nome }}?')"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <button class="botao {{ 'fantasma' if acao == 'apagar' else 'secundario' }} mini" type="submit">{{ rotulo }}</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Nenhum item ainda. Começa pelos teus mais pedidos.</p>
+  {% endfor %}
+  {% if b.itens | length < max_itens %}
+  <form method="post" action="{{ url_for('lojista.novo_item', bid=b.id) }}" class="formulario lojista-novo-item">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <b>Novo item</b>
+    <label class="campo">Nome <input name="nome" maxlength="{{ limites.nome }}" required placeholder="Ex.: Pamonha"></label>
+    <label class="campo">Preço <small class="muted">(opcional)</small><input name="preco" maxlength="{{ limites.preco }}" placeholder="Ex.: R$ 5"></label>
+    <label class="campo">Detalhe <small class="muted">(opcional)</small><input name="descricao" maxlength="{{ limites.descricao }}" placeholder="Ex.: Doce ou salgada"></label>
+    <label class="aceite"><input type="checkbox" name="destaque" value="sim"> ⭐ Destacar (até {{ max_destaques }} itens aparecem primeiro)</label>
+    <button class="botao cheio" type="submit">{{ icone('mais') }} Adicionar ao cardápio</button>
+  </form>
+  {% else %}
+  <p class="nota">Cardápio cheio ({{ max_itens }} itens).{% if b.plano == 'barraca' and not b.pago_em %} No plano Destaque cabem 10.{% endif %}</p>
+  {% endif %}
+</section>
+
+{# ---------------- plano #}
+<div class="secao-titulo" id="plano"><h2>Plano da temporada</h2></div>
+<section class="cartao">
+  {% if b.pago_em %}
+    <p>✔ Plano <b>{{ b.plano_info.nome }}</b> pago.</p>
+  {% else %}
+    <form method="post" action="{{ url_for('lojista.escolher_plano', bid=b.id) }}" class="lojista-escolha-plano">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      {% for id, p in planos.items() %}
+      <button class="lojista-opcao {{ 'ativo' if b.plano == id }}" name="plano" value="{{ id }}" type="submit" aria-pressed="{{ 'true' if b.plano == id else 'false' }}">
+        <b>{{ p.nome }}</b>
+        <span>{% if p.agora != p.preco %}<s>{{ p.preco }}</s> {% endif %}{{ p.agora }}</span>
+        <small>{{ p.itens }} itens no cardápio</small>
+      </button>
+      {% endfor %}
+    </form>
+    {% if vagas and b.plano == 'barraca' %}<p class="nota">🎉 Preço de fundador: restam {{ vagas }} vaga{{ 's' if vagas != 1 }}.</p>{% endif %}
+    {% if pendente and pendente.plano == b.plano %}
+      <a class="botao cheio" href="{{ url_for('lojista.pagamento', pid=pendente.id) }}">Continuar o pagamento</a>
+    {% else %}
+    <form method="post" action="{{ url_for('lojista.pagar', bid=b.id) }}" class="formulario">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <label class="aceite"><input type="checkbox" name="aceite" value="sim" required>
+        Entendo que o plano vale pela temporada do São João 2027, que a barraca só aparece depois da aprovação da equipe e que, se for recusada, o Pix é devolvido.</label>
+      <button class="botao cheio" type="submit" {{ 'disabled' if not b.itens }}>Pagar {{ planos[b.plano].agora }} por Pix</button>
+      {% if not b.itens %}<small class="muted">Coloca pelo menos um item no cardápio antes.</small>{% endif %}
+    </form>
+    {% endif %}
+  {% endif %}
+</section>
+<a class="botao fantasma cheio" href="{{ url_for('lojista.painel') }}">Voltar ao painel</a>
+{% endblock %}

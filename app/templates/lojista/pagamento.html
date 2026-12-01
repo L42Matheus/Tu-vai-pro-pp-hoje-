@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Pagamento do plano • Área da loja{% endblock %}
+{% block appbar %}Área da loja{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('ticket') }} {{ pag.barraca_nome }}</p>
+  <h1>Plano <em>{{ plano.nome }}</em></h1>
+  <p class="lead">{{ valor }} pela temporada</p>
+{% endblock %}
+
+{% block conteudo %}
+<section class="cartao pix lojista-pix" data-status="{{ url_for('lojista.status_pagamento', pid=pag.id) }}" data-estado="{{ status }}">
+  {% if status == 'aprovado' %}
+    <p class="emoji-grande">✅</p>
+    <h2>Pagamento confirmado!</h2>
+    <p class="muted">A equipe vai conferir tua barraca. Quando aprovar, ela aparece no PP Market.</p>
+    <a class="botao cheio" href="{{ url_for('lojista.barraca', bid=pag.barraca_id) }}">Voltar pra barraca</a>
+  {% elif status == 'pendente' %}
+    {% if demo %}<p class="demo-aviso">{{ icone('info') }} Modo demonstração: nada é cobrado.</p>{% endif %}
+    {% if pag.qr_base64 %}<img class="pix-qr" src="data:image/png;base64,{{ pag.qr_base64 }}" alt="QR Code do Pix">{% endif %}
+    <label class="campo">Pix copia e cola
+      <span class="copia-cola"><input readonly value="{{ pag.pix_copia_cola }}" id="pix-codigo">
+        <button class="botao mini" type="button" onclick="navigator.clipboard?.writeText(document.getElementById('pix-codigo').value); this.textContent='Copiado!'">Copiar</button></span>
+    </label>
+    <p class="nota">Paga no app do teu banco. Esta tela atualiza sozinha quando o Pix cair.</p>
+    {% if demo %}
+    <form method="post" action="{{ url_for('lojista.simular', pid=pag.id) }}">
+      <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+      <button class="botao secundario cheio" type="submit">Simular pagamento (demonstração)</button>
+    </form>
+    {% endif %}
+  {% else %}
+    <h2>Esse Pix {{ 'expirou' if status == 'expirado' else 'foi cancelado' }}</h2>
+    <a class="botao cheio" href="{{ url_for('lojista.barraca', bid=pag.barraca_id) }}#plano">Gerar outro</a>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  const pix = document.querySelector('.lojista-pix');
+  if (pix && pix.dataset.estado === 'pendente') {
+    setInterval(async () => {
+      try { const r = await (await fetch(pix.dataset.status)).json(); if (r.status !== 'pendente') location.reload(); } catch {}
+    }, 5000);
+  }
+</script>
+{% endblock %}

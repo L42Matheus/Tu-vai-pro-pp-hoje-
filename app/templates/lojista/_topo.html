@@ -1,0 +1,11 @@
+{% macro topo_lojista(lojista=None) %}
+<nav class="lojista-barra" aria-label="Área da loja">
+  <span>🛍️ <b>Área da loja</b>{% if lojista %} · {{ lojista.nome }}{% endif %}</span>
+  {% if lojista %}
+  <form method="post" action="{{ url_for('lojista.sair') }}">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <button class="botao fantasma mini" type="submit">Sair da loja</button>
+  </form>
+  {% endif %}
+</nav>
+{% endmacro %}

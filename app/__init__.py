@@ -70,6 +70,7 @@ def create_app(config: dict = None) -> Flask:
     from .moderacao import bp as moderacao_bp
     from .market import bp as market_bp
     from .city import bp as city_bp
+    from .lojista import bp as lojista_bp
     from .passe import bp as passe_bp
     from .turmas import bp as turmas_bp
     from .routes import bp
@@ -84,4 +85,5 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(moderacao_bp)
     app.register_blueprint(market_bp)
     app.register_blueprint(city_bp)
+    app.register_blueprint(lojista_bp)
     return app

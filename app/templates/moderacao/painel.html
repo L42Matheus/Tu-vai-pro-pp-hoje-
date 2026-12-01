@@ -70,6 +70,40 @@
 <section class="cartao vazio-feed"><p class="emoji-grande">✅</p><b>Nenhuma denúncia aberta.</b></section>
 {% endfor %}
 
+{# ---------------- Área da loja: barracas pagas #}
+<div class="secao-titulo" id="lojas-pagas"><h2>Barracas pagas: aprovar</h2></div>
+<section class="cartao">
+  {% for b in barracas_loja %}
+  <div class="mod-item mod-loja">
+    <small class="muted">{{ b.categoria_info.emoji }} {{ b.categoria_info.nome }} • plano {{ b.plano_info.nome }}
+      {% if b.preco_centavos %}(pago R$ {{ '%.2f' | format(b.preco_centavos / 100) | replace('.', ',') }}){% endif %}
+      • {{ b.responsavel }} ({{ b.lojista_email }}){% if b.status == 'aprovada' %} • <b>no ar, editou o perfil</b>{% endif %}</small>
+    <p><b>{{ b.nome }}</b> — {{ b.descricao }}</p>
+    {% if b.tem_logo %}<img class="mod-loja-foto" src="{{ url_for('lojista.logo', bid=b.id) }}" alt="Logo {{ b.nome }}">{% endif %}
+    <small class="muted">{% for i in b.itens %}{{ i.nome }}{% if i.preco %} ({{ i.preco }}){% endif %}{{ ' • ' if not loop.last }}{% endfor %}</small>
+    <div class="acoes">
+      <a class="botao fantasma mini" href="{{ url_for('lojista.publica', bid=b.id) }}">Ver página</a>
+      {% if b.status == 'aprovada' %}
+      <form method="post" action="{{ url_for('moderacao.barraca_loja', bid=b.id, acao='conferida') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}"><button class="botao mini">Tá certo</button>
+      </form>
+      {% else %}
+      <form method="post" action="{{ url_for('moderacao.barraca_loja', bid=b.id, acao='aprovar') }}">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}"><button class="botao mini">Aprovar</button>
+      </form>
+      <form method="post" action="{{ url_for('moderacao.barraca_loja', bid=b.id, acao='recusar') }}" class="mod-banir">
+        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+        <input name="motivo" maxlength="200" placeholder="Motivo (a loja vê)">
+        <button class="botao fantasma mini">Recusar</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Nenhuma barraca paga esperando.</p>
+  {% endfor %}
+</section>
+
 {# ---------------- PP Market #}
 <div class="secao-titulo" id="market"><h2>PP Market: lojas esperando aprovação</h2></div>
 <section class="cartao">
