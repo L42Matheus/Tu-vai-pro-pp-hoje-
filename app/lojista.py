@@ -132,6 +132,8 @@ def entrar():
     if not proximo.startswith("/lojista"):
         proximo = url_for("lojista.painel")
     if request.method == "GET":
+        if lojista_atual():
+            return redirect(proximo)
         return render_template("lojista/conta.html", modo="entrar", proximo=proximo)
     validar_formulario()
     email = _email()

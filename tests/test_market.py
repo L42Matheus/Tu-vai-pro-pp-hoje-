@@ -50,7 +50,7 @@ def test_loja_so_aparece_depois_de_aprovada(app):
     ana = pessoa(app, "Ana", "ana@e.com", passe=False)
     visita = app.test_client()
     vazio = html(visita, "/market")
-    assert "Cadastrar minha loja" in vazio and "Aféto Confeitaria" in vazio and "Exemplo" not in vazio
+    assert "Área da loja" in vazio and "/lojista/entrar" in vazio and "Aféto Confeitaria" in vazio and "Exemplo" not in vazio
     # visitante precisa entrar pra abrir loja
     assert visita.get("/market/minha-loja").status_code == 302
     foto = BytesIO()

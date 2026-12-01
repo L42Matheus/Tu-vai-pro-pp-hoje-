@@ -28,8 +28,9 @@
   </form>
   <p class="auth-rodape">
     {% if modo == 'cadastro' %}Já tem conta? <a href="{{ url_for('lojista.entrar') }}">Entrar</a>
-    {% else %}Ainda não tem? <a href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>{% endif %}
+    {% else %}Ainda não tem conta? <a href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>{% endif %}
   </p>
+  {% if modo != 'cadastro' %}<p class="auth-rodape"><a href="{{ url_for('lojista.inicio') }}">Ver planos e preços</a></p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}

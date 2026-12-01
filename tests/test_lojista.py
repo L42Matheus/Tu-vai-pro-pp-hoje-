@@ -202,3 +202,15 @@ def test_loja_marca_lugar_no_mapa(app):
     # tirar do mapa
     loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "remover": "sim"})
     assert not [p for p in visita.get("/pp-city/pontos.json").get_json()["pontos"] if p.get("verificada")]
+
+
+def test_atalhos_da_loja_vao_pro_login_da_loja(app):
+    visita = app.test_client()
+    for url in ["/", "/market", "/explorar"]:
+        assert 'href="/lojista/entrar"' in html(visita, url), url
+    entrar = html(visita, "/lojista/entrar")
+    assert "Entrar na loja" in entrar and 'href="/lojista/cadastro"' in entrar and 'href="/lojista"' in entrar
+    # loja já logada vai direto pro painel
+    loja = lojista(app)
+    r = loja.get("/lojista/entrar")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/lojista/painel")
