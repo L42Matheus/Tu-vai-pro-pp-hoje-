@@ -1,36 +1,58 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
 {% from "_conta.html" import campo_senha %}
+{% from "lojista/_arte.html" import barraquinha %}
 {% block titulo %}{{ 'Cadastrar loja' if modo == 'cadastro' else 'Entrar na loja' }} • aPPZeiros{% endblock %}
 {% block appbar %}Área da loja{% endblock %}
 
 {% block hero %}
-  <p class="kicker">{{ icone('ticket') }} Área da loja</p>
-  <h1>{{ 'Cadastra tua' if modo == 'cadastro' else 'Entra na tua' }} <em>loja</em></h1>
-  <p class="lead">Conta só da loja, separada da conta de usuário do app.</p>
+<div class="lojista-hero">
+  <div>
+    <p class="kicker">{{ icone('ticket') }} Área da loja</p>
+    <h1>{{ 'Cadastra tua' if modo == 'cadastro' else 'Entra na tua' }} <em>loja</em></h1>
+    <p class="lead">{{ 'Conta da loja, separada da tua conta de usuário do app.' if modo == 'cadastro' else 'Conta só da loja, separada da conta de usuário do app.' }}</p>
+  </div>
+  {{ barraquinha() }}
+</div>
 {% endblock %}
 
+{% macro loja_ic() %}<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-5h4v5"/></svg>{% endmacro %}
 {% block conteudo %}
 <section class="cartao cartao-auth">
   <form method="post" class="formulario">
     <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
     {% if proximo %}<input type="hidden" name="proximo" value="{{ proximo }}">{% endif %}
     {% if modo == 'cadastro' %}
-    <label class="campo">Teu nome <small class="muted">(quem responde pela loja)</small>
-      <input name="nome" maxlength="60" required autocomplete="name" value="{{ (form or {}).nome or '' }}">
-    </label>
-    {% endif %}
+    <p class="lojista-aviso-cadastro">{{ icone('info') }} <span>Tu pode editar o nome, o cardápio, a logo, os contatos e o resto da loja depois de criar a conta.</span></p>
+    {% set f = form or {} %}
+    <div class="lojista-campo"><span class="lojista-passo-ic cor-a">{{ loja_ic() }}</span>
+      <label class="campo"><span class="lojista-campo-rotulo"><b>Nome da loja <i>*</i></b><small>Nome que aparece no app (ex.: Barraca do Zé)</small></span>
+        <input name="loja" maxlength="40" required value="{{ f.loja or '' }}" placeholder="Ex.: Barraca do Zé"></label></div>
+    <div class="lojista-campo"><span class="lojista-passo-ic cor-b">{{ icone('usuario') }}</span>
+      <label class="campo"><span class="lojista-campo-rotulo"><b>Nome do responsável <i>*</i></b><small>Quem a equipe pode procurar pela loja</small></span>
+        <input name="nome" maxlength="60" required autocomplete="name" value="{{ f.nome or '' }}" placeholder="Ex.: José Silva"></label></div>
+    <div class="lojista-campo"><span class="lojista-passo-ic cor-e">{{ icone('carta') }}</span>
+      <label class="campo"><span class="lojista-campo-rotulo"><b>E-mail da loja <i>*</i></b></span>
+        <input type="email" name="email" maxlength="120" required autocomplete="username" value="{{ f.email or '' }}" placeholder="loja@email.com"></label></div>
+    <div class="lojista-campo"><span class="lojista-passo-ic cor-c"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+      <div>{{ campo_senha('Senha *', nova=true) }}<small class="lojista-campo-dica">Mínimo de 8 caracteres</small></div></div>
+    <button class="botao cheio" type="submit">{{ loja_ic() }} Criar conta da loja</button>
+    {% else %}
     <label class="campo">E-mail da loja
       <input type="email" name="email" maxlength="120" required autocomplete="username" value="{{ (form or {}).email or '' }}" placeholder="loja@email.com">
     </label>
-    {{ campo_senha('Senha', nova=(modo == 'cadastro')) }}
-    <button class="botao cheio" type="submit">{{ 'Criar conta da loja' if modo == 'cadastro' else 'Entrar na loja' }}</button>
+    {{ campo_senha('Senha') }}
+    <button class="botao cheio" type="submit">Entrar na loja</button>
+    {% endif %}
   </form>
+  {% if modo != 'cadastro' %}
+  <a class="lojista-esqueci" href="{{ url_for('main.contato', assunto='loja', mensagem='Esqueci a senha da minha loja. E-mail da loja: ') }}">Esqueci minha senha</a>
+  {% endif %}
+  {% if modo != 'cadastro' %}<hr class="lojista-linha">{% endif %}
   <p class="auth-rodape">
     {% if modo == 'cadastro' %}Já tem conta? <a href="{{ url_for('lojista.entrar') }}">Entrar</a>
-    {% else %}Ainda não tem conta? <a href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>{% endif %}
+    {% else %}Ainda não tem? <a href="{{ url_for('lojista.cadastro') }}">Cadastrar minha loja</a>{% endif %}
   </p>
-  {% if modo != 'cadastro' %}<p class="auth-rodape"><a href="{{ url_for('lojista.inicio') }}">Ver planos e preços</a></p>{% endif %}
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='mostrar-senha.js') }}" defer></script>{% endblock %}

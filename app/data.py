@@ -60,7 +60,8 @@ PERFIS = [
 
 CORREIO_BOAS_VINDAS = {"perfil_id": 3, "mensagem": MENSAGENS_PRONTAS[0]}
 
-ASSUNTOS_CONTATO = {"sugestao": "Sugestão", "bug": "Bug ou problema no app", "duvida": "Dúvida", "outro": "Outro assunto"}
+ASSUNTOS_CONTATO = {"sugestao": "Sugestão", "bug": "Bug ou problema no app", "duvida": "Dúvida", "loja": "Área da loja (acesso, plano, Pix)",
+                    "outro": "Outro assunto"}
 
 # ---------------------------------------------------------------- Bora junto?
 GRUPO_DAS_QUADRILHAS = ("Turma das quadrilhas", "Combina de assistir às quadrilhas e torcer junto.", 8, 0, 1)

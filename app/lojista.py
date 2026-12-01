@@ -95,6 +95,12 @@ def inicio():
                            preco_fundador=preco(data.FUNDADORES_CENTAVOS))
 
 
+@bp.get("/lojista/planos")
+def planos():
+    return render_template("lojista/planos.html", planos=_planos(), vagas=vagas_fundador(),
+                           preco_fundador=preco(data.FUNDADORES_CENTAVOS))
+
+
 @bp.route("/lojista/cadastro", methods=["GET", "POST"])
 def cadastro():
     if request.method == "GET":
@@ -102,11 +108,14 @@ def cadastro():
     validar_formulario()
     email = _email()
     nome = " ".join((request.form.get("nome") or "").split())[:60]
+    loja = " ".join((request.form.get("loja") or "").split())[:LIMITES["nome"]]
     senha = request.form.get("senha") or ""
     _limitar("lojista_cadastro", email or "-")
     erro = None
     if not email:
         erro = "Coloca um e-mail válido."
+    elif "loja" in request.form and len(loja) < 2:
+        erro = "Coloca o nome da loja."
     elif len(nome) < 2:
         erro = "Coloca teu nome (de quem responde pela loja)."
     elif not 8 <= len(senha) <= 128:
@@ -115,13 +124,21 @@ def cadastro():
         erro = "Já existe uma loja com esse e-mail. Entra na tua conta."
     if erro:
         flash(erro)
-        return render_template("lojista/conta.html", modo="cadastro", form={"nome": nome, "email": email}), 400
+        return render_template("lojista/conta.html", modo="cadastro", form={"nome": nome, "email": email, "loja": loja}), 400
     lid = uuid.uuid4().hex
     db = get_db()
     db.execute("INSERT INTO lojistas (id, email, nome, senha_hash, logado_em) VALUES (?, ?, ?, ?, ?)",
                (lid, email, nome, generate_password_hash(senha, method=METODO_SENHA), _agora()))
+    bid = None
+    if loja:
+        # a barraca já nasce com o nome da loja; o resto (categoria, descrição, contatos) completa no perfil
+        bid = db.execute("INSERT INTO barracas (lojista_id, nome, categoria, descricao) VALUES (?, ?, 'outros', '')",
+                         (lid, loja)).lastrowid
     db.commit()
     session["lojista"] = lid
+    if bid:
+        flash(f"Conta criada! Agora completa o perfil da {loja}.")
+        return redirect(url_for("lojista.editar_perfil", bid=bid))
     flash("Conta da loja criada! Agora cadastra tua barraca.")
     return redirect(url_for("lojista.painel"))
 
@@ -566,6 +583,7 @@ def pontos_no_mapa() -> list:
                     "itens": itens, "onde": r["onde"] or "",
                     "logo": url_for("lojista.logo", bid=r["id"]) if r["logo"] is not None else None,
                     "lat": r["lat"], "lon": r["lon"], "da_galera": False, "meu": False, "verificada": True,
+                    "destaque": r["plano"] == "destaque",  # plano Destaque: pino maior com a logo
                     "url": url_for("lojista.publica", bid=r["id"]),
                     "whatsapp": url_for("lojista.contato", bid=r["id"]) if r["whatsapp"] else None,
                     "instagram": f"https://instagram.com/{r['instagram']}" if r["instagram"] else None})

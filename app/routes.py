@@ -599,7 +599,9 @@ def contato():
             db.commit()
             flash("Mensagem recebida! Valeu por falar com a gente.")
             return redirect(url_for("main.contato"))
-    return render_template("contato.html", assuntos=data.ASSUNTOS_CONTATO, dados=request.form,
+    dados = request.form if request.method == "POST" else {
+        "assunto": request.args.get("assunto", ""), "mensagem": request.args.get("mensagem", "")[:300]}
+    return render_template("contato.html", assuntos=data.ASSUNTOS_CONTATO, dados=dados,
                            erro=erro), 400 if erro else 200
 
 

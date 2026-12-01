@@ -67,7 +67,7 @@ def moderador(app):
 def test_conta_da_loja_e_separada_da_conta_de_usuario(app):
     visita = app.test_client()
     pagina = html(visita, "/lojista")
-    assert "Tem barraca no" in pagina and "R$ 29,90" in pagina and "R$ 99,90" in pagina
+    assert "Tem barraca no" in pagina and 'href="/lojista/planos"' in pagina
     assert visita.get("/lojista/painel").status_code == 302
     loja = lojista(app)
     assert "Oi, <em>Maria</em>" in html(loja, "/lojista/painel")
@@ -193,6 +193,7 @@ def test_loja_marca_lugar_no_mapa(app):
     pinos = [p for p in visita.get("/pp-city/pontos.json").get_json()["pontos"] if p.get("verificada")]
     assert len(pinos) == 1 and pinos[0]["id"] == f"loja-{bid}" and pinos[0]["url"] == f"/market/b/{bid}"
     assert pinos[0]["descricao"] == "Pamonha" and pinos[0]["whatsapp"] == f"/market/b/{bid}/whatsapp"
+    assert pinos[0]["destaque"] is False  # plano Barraca: pino normal; só o Destaque ganha pino maior com a logo
     assert f"/pp-city?ver=loja-{bid}" in html(visita, f"/market/b/{bid}")
     # mudar o lugar depois de no ar: continua no ar, moderação confere
     loja.post(f"/lojista/barraca/{bid}/local", data={"csrf": tok(loja), "lat": -7.224, "lon": -35.887})
@@ -209,8 +210,35 @@ def test_atalhos_da_loja_vao_pro_login_da_loja(app):
     for url in ["/", "/market", "/explorar"]:
         assert 'href="/lojista/entrar"' in html(visita, url), url
     entrar = html(visita, "/lojista/entrar")
-    assert "Entrar na loja" in entrar and 'href="/lojista/cadastro"' in entrar and 'href="/lojista"' in entrar
+    assert "Entrar na loja" in entrar and 'href="/lojista/cadastro"' in entrar
     # loja já logada vai direto pro painel
     loja = lojista(app)
     r = loja.get("/lojista/entrar")
     assert r.status_code == 302 and r.headers["Location"].endswith("/lojista/painel")
+
+
+def test_paginas_da_area_da_loja(app):
+    visita = app.test_client()
+    inicio = html(visita, "/lojista")
+    assert "Como funciona" in inicio and 'href="/lojista/planos"' in inicio and "Lote de fundadores" in inicio
+    planos = html(visita, "/lojista/planos")
+    assert "Escolhe teu" in planos and "R$ 29,90" in planos and "R$ 99,90" in planos and 'href="/lojista/cadastro"' in planos
+    entrar = html(visita, "/lojista/entrar")
+    assert "Esqueci minha senha" in entrar and "assunto=loja" in entrar
+    contato = html(visita, "/contato?assunto=loja&mensagem=Esqueci+a+senha")
+    assert 'value="loja" selected' in contato and "Esqueci a senha</textarea>" in contato
+
+
+def test_cadastro_com_nome_da_loja_ja_cria_a_barraca(app):
+    c = app.test_client()
+    r = c.post("/lojista/cadastro", data={"csrf": tok(c), "loja": "Barraca do Zé", "nome": "José Silva",
+                                           "email": "ze@loja.com", "senha": "senha-forte-1"})
+    assert r.status_code == 302 and "/perfil" in r.location
+    perfil = html(c, r.location)
+    assert 'value="Barraca do Zé"' in perfil
+    # sem nome da loja quando o campo vem vazio: não cria
+    d = app.test_client()
+    assert d.post("/lojista/cadastro", data={"csrf": tok(d), "loja": " ", "nome": "Ana", "email": "a@loja.com",
+                                              "senha": "senha-forte-1"}).status_code == 400
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM barracas").fetchone()[0] == 1
