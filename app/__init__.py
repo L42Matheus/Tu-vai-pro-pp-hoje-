@@ -17,6 +17,8 @@ def create_app(config: dict = None) -> Flask:
         DATABASE=os.environ.get("DATABASE_PATH") or os.path.join(app.instance_path, "tuvai.sqlite3"),
         # Postgres do Railway. Sem ele, usa o SQLite acima (local e testes).
         DATABASE_URL=os.environ.get("DATABASE_URL", ""),
+        # Uma vez: traz os dados do Postgres de volta pro SQLite (ex.: ${{Postgres.DATABASE_URL}}).
+        COPIAR_DO_POSTGRES_URL=os.environ.get("COPIAR_DO_POSTGRES_URL", ""),
         PERMANENT_SESSION_LIFETIME=timedelta(days=400),
         # Sem token, o Passe roda em modo demonstração (nada é cobrado)
         MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),

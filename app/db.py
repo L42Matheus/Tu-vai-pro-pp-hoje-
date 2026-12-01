@@ -607,6 +607,41 @@ def copiar_do_sqlite(db, caminho) -> bool:
         antigo.close()
 
 
+def copiar_do_postgres(db, url) -> bool:
+    """Traz de volta pro SQLite tudo que está no Postgres (uma vez só; usado pra desligar o Postgres).
+
+    Roda numa transação travada: com vários workers subindo juntos, só um copia e os outros veem a marca.
+    Se o Postgres não responder, levanta erro e o app não sobe — assim nada novo é gravado no SQLite
+    antes da cópia (que apagaria o que foi gravado).
+    """
+    db.execute("CREATE TABLE IF NOT EXISTS ppz_meta (chave TEXT PRIMARY KEY, valor TEXT)")
+    db.commit()
+    db.execute("BEGIN IMMEDIATE")
+    if db.execute("SELECT 1 FROM ppz_meta WHERE chave = 'copiado_do_postgres'").fetchone():
+        db.commit()
+        return False
+    import psycopg
+    with psycopg.connect(url, connect_timeout=15) as pg:
+        existentes = {r[0] for r in pg.execute(
+            "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()")}
+        db.execute("PRAGMA defer_foreign_keys = ON")
+        for tabela in reversed(TABELAS_EM_ORDEM):
+            db.execute(f"DELETE FROM {tabela}")
+        for tabela in TABELAS_EM_ORDEM:
+            if tabela not in existentes:
+                continue
+            destino = {r["name"] for r in db.execute(f"PRAGMA table_info({tabela})")}
+            cur = pg.execute(f"SELECT * FROM {tabela}")
+            cols = [d.name for d in cur.description if d.name in destino]
+            idx = [i for i, d in enumerate(cur.description) if d.name in destino]
+            linhas = [tuple(bytes(v[i]) if isinstance(v[i], memoryview) else v[i] for i in idx) for v in cur.fetchall()]
+            if linhas:
+                db.executemany(f"INSERT INTO {tabela} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", linhas)
+    db.execute("INSERT INTO ppz_meta (chave, valor) VALUES ('copiado_do_postgres', CURRENT_TIMESTAMP)")
+    db.commit()
+    return True
+
+
 def init_db():
     db = get_db()
     if isinstance(db, ConexaoPG):
@@ -616,6 +651,16 @@ def init_db():
     migrar(db)
     if isinstance(db, ConexaoPG) and copiar_do_sqlite(db, current_app.config.get("DATABASE")):
         current_app.logger.warning("Dados do SQLite copiados para o Postgres.")
+    origem = current_app.config.get("COPIAR_DO_POSTGRES_URL")
+    if not isinstance(db, ConexaoPG) and origem and copiar_do_postgres(db, origem):
+        current_app.logger.warning("Dados do Postgres copiados para o SQLite.")
+    if not isinstance(db, ConexaoPG):
+        volume = os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+        caminho = os.path.abspath(current_app.config["DATABASE"])
+        if volume and not caminho.startswith(os.path.abspath(volume) + os.sep):
+            current_app.logger.error("SQLite FORA do volume (%s): os dados somem a cada deploy!", caminho)
+        elif volume:
+            current_app.logger.warning("Banco: SQLite em %s (no volume).", caminho)
     # renomeações de turmas iniciais em bancos que já existem
     db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
                   descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'

@@ -29,8 +29,9 @@ python3 -m venv .venv
 
 ## Deploy (Railway)
 - Start: `gunicorn run:app` (ver `Procfile`)
-- Banco: serviço **Postgres** do Railway, ligado ao app pela variável `DATABASE_URL=${{Postgres.DATABASE_URL}}`. O banco fica fora do app, então deploys e merges não apagam nada. Sem `DATABASE_URL`, o app usa SQLite (desenvolvimento local e testes).
-- Na primeira subida com `DATABASE_URL`, se o Postgres estiver vazio, o app copia uma única vez os dados do SQLite antigo em `DATABASE_PATH`.
+- Banco: **SQLite** no volume do serviço web (`DATABASE_PATH=/data/tuvai.sqlite3`, volume montado em `/data`): deploys e merges não apagam nada. O log do app avisa se o arquivo estiver fora do volume.
+- **Postgres (opcional, desligado):** o app também roda com Postgres, bastando `DATABASE_URL=${{Postgres.DATABASE_URL}}`. Na primeira subida com ele, se o Postgres estiver vazio, copia os dados do SQLite.
+- **Voltar do Postgres pro SQLite:** com o Postgres ligado, tire `DATABASE_URL` e ponha `COPIAR_DO_POSTGRES_URL=${{Postgres.DATABASE_URL}}`. Na subida o app copia tudo do Postgres pro SQLite uma única vez (se o Postgres não responder, o app não sobe, pra não perder dados). Depois tire essa variável e desligue o Postgres.
 - Variáveis: `SECRET_KEY` (obrigatória em produção, nunca troque: senão todo mundo é deslogado) e `DATABASE_PATH` (`/data/tuvai.sqlite3`). Mantenha o volume em `/data`: as fotos de perfil ficam em `/data/fotos`.
 - Testes contra Postgres: `TEST_DATABASE_URL=postgresql://... python -m pytest -q`.
 
