@@ -457,9 +457,37 @@ function posicionarPinos() {
 let aberto = null;
 function fecharBalao() { aberto?.balao.remove(); aberto = null; caixa.classList.remove('com-balao'); }
 
+const SVG_ZAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3c.2-.6.2-1.1.2-1.3l-.3-.2Z"/></svg>';
+const SVG_INSTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
+
+// Balão de loja verificada: cabeçalho com logo, itens em etiquetas e contatos lado a lado
+function balaoLoja(p) {
+  const div = el('div', { className: 'pp-city-popup pp-city-balao balao-loja' });
+  const logo = p.logo ? el('img', { className: 'balao-loja-logo', src: p.logo, alt: '' })
+                      : el('span', { className: 'balao-loja-logo', ariaHidden: 'true' }, p.emoji);
+  div.append(el('header', {}, logo, el('div', {},
+    el('b', {}, p.nome),
+    el('small', {}, `${p.tipo_nome} · `, el('span', { className: 'balao-loja-selo' }, '✔ verificada')))));
+  if (p.itens?.length) div.append(el('ul', { className: 'balao-loja-itens' }, ...p.itens.map(i => el('li', {}, i))));
+  else if (p.onde) div.append(el('p', {}, `📍 ${p.onde}`));
+  div.append(el('a', { className: 'botao mini cheio', href: p.url }, 'Ver cardápio'));
+  const contatos = el('div', { className: 'balao-loja-contatos' });
+  if (p.whatsapp) { const a = el('a', { className: 'zap', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer' }); a.innerHTML = SVG_ZAP; a.append('WhatsApp'); contatos.append(a); }
+  if (p.instagram) { const a = el('a', { className: 'insta', href: p.instagram, target: '_blank', rel: 'noopener noreferrer' }); a.innerHTML = SVG_INSTA; a.append('Instagram'); contatos.append(a); }
+  if (contatos.children.length) div.append(contatos);
+  return div;
+}
+
 function balao(m) {
   fecharBalao();
   const p = m.p;
+  if (p.verificada) {
+    const div = balaoLoja(p);
+    camadaPinos.append(div);
+    aberto = { m, el: m.el, balao: div };
+    caixa.classList.add('com-balao');
+    return;
+  }
   const div = document.createElement('div');
   div.className = 'pp-city-popup pp-city-balao';
   const titulo = document.createElement('b');
@@ -468,23 +496,18 @@ function balao(m) {
   tipo.textContent = p.tipo_nome;
   div.append(titulo, tipo);
   if (p.da_galera) tipo.textContent += ' • marcado pela galera';
-  if (p.verificada) div.append(Object.assign(document.createElement('span'), { className: 'market-selo-verificada', textContent: '✔ loja verificada' }));
   if (p.tipo === 'palco') {
     const prog = Object.assign(document.createElement('button'), { type: 'button', className: 'botao mini', textContent: 'Ver a programação' });
     prog.addEventListener('click', () => { fecharBalao(); abrirPainel('palco', p.nome); });
     div.append(prog);
   }
   if (p.descricao) { const d = document.createElement('p'); d.textContent = p.descricao; div.append(d); }
-  const acoes = document.createElement('div');
-  acoes.className = 'pp-city-balao-acoes';
-  if (p.url) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini ceu', href: p.url, textContent: 'Ver cardápio' }));
-  if (p.whatsapp) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'WhatsApp' }));
-  if (p.instagram) acoes.append(Object.assign(document.createElement('a'), { className: 'botao mini secundario', href: p.instagram, target: '_blank', rel: 'noopener noreferrer', textContent: 'Instagram' }));
-  if (acoes.children.length) div.append(acoes);
+  if (p.whatsapp) {
+    const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
+    div.append(zap);
+  }
   if (p.lugar) {
     div.append(Object.assign(document.createElement('small'), { className: 'pp-city-fonte', textContent: 'Lugar do OpenStreetMap' }));
-  } else if (p.verificada) {
-    // pino de loja: quem cuida é a própria loja, pela Área da loja
   } else if (admin || p.meu) {
     const apagar = document.createElement('button');
     apagar.type = 'button';

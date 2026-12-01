@@ -1872,8 +1872,24 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .pp-city-pino.verificada { background: var(--fogueira); box-shadow: 0 0 0 3px #fff, 0 6px 14px -4px rgba(0,0,0,.5); }
 .pp-city-pino.verificada::before { content: "✔"; position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%;
   background: #1fa67a; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
-.pp-city-balao .market-selo-verificada { align-self: flex-start; }
-.pp-city-balao .pp-city-balao-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+/* balão da loja verificada */
+.pp-city-balao.balao-loja { width: 15.5rem; max-width: calc(100vw - 3rem); padding: .75rem; gap: .6rem; border-radius: 16px; }
+.balao-loja header { display: flex; align-items: center; gap: .6rem; }
+.balao-loja header > div { min-width: 0; display: grid; gap: .1rem; }
+.balao-loja header b { font-size: 1rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balao-loja header small { font-size: .75rem; white-space: nowrap; }
+.balao-loja-logo { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
+  background: var(--creme, #fbf4e6); display: grid; place-items: center; font-size: 1.3rem; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--linha); }
+.balao-loja-selo { color: #157a59; font-weight: 800; }
+.balao-loja-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
+.balao-loja-itens li { font-size: .75rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; background: #fbf1df; color: var(--tinta); }
+.balao-loja .botao { margin: 0; width: 100%; }
+.balao-loja-contatos { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .4rem; }
+.balao-loja-contatos a { display: flex; align-items: center; justify-content: center; gap: .35rem; padding: .45rem .5rem;
+  border-radius: 999px; font-size: .8rem; font-weight: 700; text-decoration: none; border: 1.5px solid currentColor; }
+.balao-loja-contatos svg { width: 16px; height: 16px; flex-shrink: 0; }
+.balao-loja-contatos .zap { color: #128c4a; }
+.balao-loja-contatos .insta { color: #c1356f; }
 .pp-city-loja { display: grid; gap: .6rem; border: 2px solid var(--ceu); }
 .pp-city-loja p { margin: 0; }
 .pp-city-loja .acoes { display: flex; flex-wrap: wrap; gap: .5rem; }

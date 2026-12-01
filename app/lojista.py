@@ -561,6 +561,8 @@ def pontos_no_mapa() -> list:
             "SELECT nome FROM barraca_itens WHERE barraca_id = ? AND esgotado = 0 ORDER BY destaque DESC, ordem, id LIMIT 3", (r["id"],))]
         out.append({"id": f"loja-{r['id']}", "nome": r["nome"], "tipo": "barraca", "emoji": cat["emoji"],
                     "tipo_nome": cat["nome"], "descricao": " • ".join(itens) or (r["onde"] or ""),
+                    "itens": itens, "onde": r["onde"] or "",
+                    "logo": url_for("lojista.logo", bid=r["id"]) if r["logo"] is not None else None,
                     "lat": r["lat"], "lon": r["lon"], "da_galera": False, "meu": False, "verificada": True,
                     "url": url_for("lojista.publica", bid=r["id"]),
                     "whatsapp": url_for("lojista.contato", bid=r["id"]) if r["whatsapp"] else None,
