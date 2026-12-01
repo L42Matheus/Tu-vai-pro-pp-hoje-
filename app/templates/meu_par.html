@@ -120,7 +120,7 @@
 {# ---------------- cartão de pessoa (fila) #}
 {% macro cartao_fila(p, demo=False, posicao=1, total=1, proximo_demo=none) -%}
 <article class="cartao par-fila" id="par-{{ p.id }}">
-  {% if not demo %}{{ selos(p) }}{% endif %}
+  {% if demo %}<span class="par-selo-exemplo" title="Pessoa de exemplo, pra mostrar como funciona">👀 Exemplo</span>{% else %}{{ selos(p) }}{% endif %}
   <div class="par-cabeca">
     {{ foto_par(p) }}
     <div>
@@ -222,7 +222,8 @@
   {% else %}
   <p class="nota" style="text-align:center">{% if curtidas_enviadas %}{{ curtidas_enviadas }} pessoa{{ 's' if curtidas_enviadas != 1 }} que tu puxou ainda não respond{{ 'eram' if curtidas_enviadas != 1 else 'eu' }}. {% endif %}Puxar pro forró é segredo: a pessoa só sabe se também te puxar.</p>
   {% endif %}
-{% elif login_demo and pares %}
+{% elif pares %}
+  {# quem ainda não vê as pessoas reais vê como funciona com perfis de exemplo (sempre marcados como exemplo) #}
   {% set total_demo = pares | length %}
   {% set juntos = filtros.objetivo == 'xodo' and total_demo > 1 %}
   {% set indice = (request.args.get('amostra') | int) % total_demo %}

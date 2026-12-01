@@ -236,8 +236,9 @@ def test_meu_par_avanca_retratos_so_no_modo_local(client):
     assert 'href="#par-demo-6"' in xodo and 'href="#par-demo-3"' in xodo
 
     client.application.config["TESTING"] = False
+    # no ar (sem modo demonstração) o visitante também vê os exemplos, sempre marcados como exemplo
     publico = client.get("/meu-par?amostra=3").get_data(as_text=True)
-    assert "/static/perfis-correio/" not in publico and "Thiago, 31" not in publico
+    assert "/static/perfis-correio/" in publico and "Exemplo" in publico
 
 
 def test_passaporte_e_guia_desativados_sem_promessas(client):

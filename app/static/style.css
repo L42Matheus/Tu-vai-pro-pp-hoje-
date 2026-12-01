@@ -2034,3 +2034,5 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .lojista-campo-dica { display: block; margin-top: .3rem; color: var(--tinta-2); font-size: .78rem; }
 .lojista-passo-ic.cor-e { background: #f8dcf0; color: #b23a8a; }
 .lojista-campo-rotulo b { font-weight: 700; }
+.par-selo-exemplo { display: inline-flex; width: fit-content; justify-self: start; align-items: center; gap: .3rem; margin-bottom: .6rem; padding: .2rem .6rem; border-radius: 999px;
+  background: #f4ecdf; color: var(--tinta-2); font-size: .75rem; font-weight: 700; }
