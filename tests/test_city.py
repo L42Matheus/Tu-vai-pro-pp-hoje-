@@ -60,8 +60,10 @@ def test_galera_marca_ponto_e_tres_denuncias_tiram_do_ar(app):
     visita = app.test_client()
     assert visita.post("/pp-city/marcacoes", json=MARCA).status_code == 401
     assert "Entra na tua conta pra marcar" in visita.get("/pp-city").get_data(as_text=True)
+    assert 'data-acao="marcar"' not in visita.get("/pp-city").get_data(as_text=True)
     ze = pessoa(app, "Zé", "ze@e.com", passe=False)
     assert "Ajuda a montar o mapa" in ze.get("/pp-city").get_data(as_text=True)
+    assert 'data-acao="marcar"' in ze.get("/pp-city").get_data(as_text=True)
     assert ze.post("/pp-city/marcacoes", json=MARCA).status_code == 400  # sem csrf
     r = ze.post("/pp-city/marcacoes", json=MARCA, headers=token(ze))
     assert r.status_code == 201
