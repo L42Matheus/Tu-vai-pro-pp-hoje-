@@ -20,12 +20,18 @@
 <section class="pp-city" data-pontos="{{ url_for('city.pontos') }}"
          data-criar="{{ url_for('city.criar_ponto') if admin else url_for('city.criar_marcacao') }}"
          data-base="{{ url_for('city.mapa') }}/pontos"
-         data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-agora="{{ url_for('city.agora_json') }}"
+         data-cena="{{ url_for('city.cena') }}" data-agora="{{ url_for('city.agora_json') }}"
          data-turma="{{ url_for('turmas.turma', gid=0) }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
          data-motivos='{{ motivos | tojson }}'{% if ponto_exemplo %}
          data-ponto-exemplo='{{ ponto_exemplo | tojson }}'{% endif %}{% if loja_marcar %}
          data-loja='{{ loja_marcar | tojson }}' data-loja-csrf="{{ csrf_conta() }}"{% endif %}>
+  {% if tempo_restante is not none %}
+  <p class="pp-city-visita" role="timer" aria-label="Tempo restante da visita" data-segundos="{{ tempo_restante }}" data-oferta="{{ url_for('passe.pagina', origem='pp-city') }}">
+    {{ icone('relogio') }}
+    <strong>{{ '%d:%02d' | format(tempo_restante // 60, tempo_restante % 60) }}</strong>
+  </p>
+  {% endif %}
   <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
     <div class="pp-city-botoes">
       <button type="button" data-acao="tela" aria-label="Tela cheia" title="Tela cheia">{{ icone('tela-cheia') }}<span aria-hidden="true">×</span></button>
@@ -114,5 +120,41 @@
 {% endblock %}
 
 {% block scripts %}
+{% if tempo_restante is not none %}
+<script>
+  const visitaMapa = document.querySelector('.pp-city-visita');
+  const conteudoMapa = visitaMapa.closest('.pp-city');
+  const fimDaVisita = Date.now() + Number(visitaMapa.dataset.segundos) * 1000;
+  let relogioDaVisita;
+
+  function atualizarVisita() {
+    clearTimeout(relogioDaVisita);
+    const restante = Math.max(0, fimDaVisita - Date.now());
+    if (!restante) {
+      conteudoMapa.style.visibility = 'hidden';
+      window.location.replace(visitaMapa.dataset.oferta);
+      return;
+    }
+    const segundos = Math.ceil(restante / 1000);
+    visitaMapa.querySelector('strong').textContent =
+      Math.floor(segundos / 60) + ':' + String(segundos % 60).padStart(2, '0');
+    relogioDaVisita = setTimeout(atualizarVisita, restante % 1000 || 1000);
+  }
+
+  window.addEventListener('pagehide', () => {
+    conteudoMapa.style.visibility = 'hidden';
+    clearTimeout(relogioDaVisita);
+  });
+  window.addEventListener('pageshow', (evento) => {
+    if (evento.persisted) {
+      window.location.reload();
+      return;
+    }
+    atualizarVisita();
+  });
+  document.addEventListener('visibilitychange', atualizarVisita);
+  atualizarVisita();
+</script>
+{% endif %}
 <script type="module" src="{{ url_for('static', filename='pp-city-3d.js') }}"></script>
 {% endblock %}

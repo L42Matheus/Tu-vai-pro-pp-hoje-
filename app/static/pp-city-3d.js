@@ -1,5 +1,5 @@
 // PP City em 3D: maquete do Parque do Povo e arredores, montada com as formas reais do OpenStreetMap
-// (app/static/pp-city/cena.json, gerado por tools/gerar_cena_pp_city.py). Estilo do mapa-eac.
+// (app/dados_pp_city/cena.json, gerado por tools/gerar_cena_pp_city.py). Estilo do mapa-eac.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { mergeGeometries } from 'three/addons/BufferGeometryUtils.js';

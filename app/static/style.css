@@ -533,14 +533,15 @@ td:last-child { text-align: right; }
 .passe-compra .passe-status { display: flex; align-items: center; gap: .5rem; margin: 0; }
 .passe-compra .demo-aviso, .passe-compra .nota { margin: 0; }
 .passe-inclusos h2 { margin-bottom: .9rem; }
-.beneficios { list-style: none; margin: 0; padding: 0; display: grid; gap: .85rem; }
-.beneficios li { display: flex; gap: .65rem; align-items: flex-start; }
-.beneficios .chip-icone { flex: 0 0 36px; width: 36px; height: 36px; border-radius: 11px; }
-.beneficios .chip-icone .ic { width: 19px; height: 19px; }
-.beneficios b { display: block; font-size: .95rem; }
-.beneficios small { display: block; color: var(--tinta-2); font-size: .82rem; line-height: 1.35; }
+.beneficios { list-style: none; margin: 0; padding: 0; display: grid; gap: .65rem; }
+.beneficios li {
+  display: grid; align-content: start; gap: .3rem; min-width: 0; padding: .8rem;
+  border: 1px solid var(--linha); border-radius: var(--raio-p); background: var(--papel);
+}
+.beneficios b { margin-top: .2rem; font: 700 .95rem/1.25 var(--f-titulo); }
+.beneficios small { color: var(--tinta-2); font-size: .82rem; line-height: 1.35; }
 .passe-gratis { color: var(--tinta-2); font-size: .85rem; padding: 0 .25rem; }
-@media (min-width: 460px) {
+@media (min-width: 360px) {
   .beneficios { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -1799,6 +1800,12 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .pagina-pp-city .cabecalho .lead { max-width: 35ch; }
 .pagina-pp-city .conteudo { --largura-app: 58rem; }
 .pp-city { display: grid; gap: .75rem; }
+.pp-city-visita {
+  display: flex; align-items: center; justify-self: end; gap: .55rem; margin: 0;
+  padding: .55rem .8rem; background: #fff3d6; color: #6b4600;
+  border-radius: 12px; font-size: .85rem;
+}
+.pp-city-visita strong { font-variant-numeric: tabular-nums; }
 .pp-city-mapa { position: relative; height: max(24rem, calc(100dvh - var(--appbar) - var(--tabbar) - 11rem)); border: 3px solid #fff; border-radius: var(--raio); overflow: hidden; background: #2a2147;
   box-shadow: 0 14px 28px -14px #45254f; touch-action: none; }
 @media (max-width: 600px) {

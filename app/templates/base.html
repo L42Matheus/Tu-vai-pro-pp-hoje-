@@ -36,8 +36,10 @@
   <header class="appbar">
     <div class="appbar-in">
       {% if not raiz %}
+        {% block voltar_topo %}
         <a class="voltar" href="{{ url_for('main.inicio') }}" aria-label="Voltar"
            onclick="if (history.length > 1 && document.referrer.startsWith(location.origin)) { history.back(); return false; }">{{ icone('seta') }}</a>
+        {% endblock %}
       {% endif %}
       <a class="appbar-titulo" href="{{ url_for('main.bem_vindo' if ep == 'main.inicio' else 'main.inicio') }}"
          {% if ep == 'main.inicio' %}aria-label="aPPZeiros · Abrir apresentação"{% endif %}>

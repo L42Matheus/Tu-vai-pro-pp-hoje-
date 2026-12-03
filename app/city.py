@@ -1,7 +1,7 @@
 """PP City: maquete 3D do Parque do Povo e arredores, com os pontos do PP por cima.
 
 As formas (ruas, quarteirões, parques, açude, prédios) vêm do OpenStreetMap e ficam em
-static/pp-city/cena.json (gerado uma vez por tools/gerar_cena_pp_city.py): ninguém desenha o parque à mão.
+dados_pp_city/cena.json (gerado por tools/gerar_cena_pp_city.py).
 
 Pontos:
 - a moderação marca os oficiais (palcos, entradas...), que já nascem conferidos;
@@ -13,9 +13,14 @@ Pontos:
 from __future__ import annotations
 
 import hmac
+from math import ceil
+from pathlib import Path
+from time import time
 from urllib.parse import quote
 
-from flask import Blueprint, abort, g, jsonify, render_template, request
+from flask import (Blueprint, abort, current_app, g, jsonify, redirect, render_template,
+                   request, send_file, session, url_for)
+from itsdangerous import BadSignature, URLSafeSerializer
 
 from .auth import esta_logado
 from .contas_email import csrf_conta
@@ -39,8 +44,73 @@ TIPOS_POR_ID = {t[0]: {"id": t[0], "emoji": t[1], "nome": t[2]} for t in TIPOS}
 MOTIVOS = {"lugar_errado": "Lugar errado", "nao_existe": "Não existe", "outro": "Outro problema"}
 DENUNCIAS_PARA_ESCONDER = 3
 MAX_MARCACOES_POR_PESSOA = 5
+PREVIA_SEGUNDOS = 60
+COOKIE_VISITA = "pp_city_visita"
 # Só aceita pontos dentro da área da maquete (centro da cena.json ± ~520 m)
 LIMITES = {"lat": (-7.2280, -7.2180), "lon": (-35.8930, -35.8830)}
+
+
+def _assinatura_visita():
+    return URLSafeSerializer(current_app.secret_key, salt=COOKIE_VISITA)
+
+
+def _prazo_do_navegador():
+    cookie = request.cookies.get(COOKIE_VISITA)
+    if cookie:
+        try:
+            return _assinatura_visita().loads(cookie)
+        except BadSignature:
+            return None
+
+
+@bp.after_request
+def guardar_prazo_do_navegador(resposta):
+    prazo = g.get("city_prazo_cookie")
+    if prazo is not None:
+        resposta.set_cookie(
+            COOKIE_VISITA, _assinatura_visita().dumps(prazo),
+            max_age=current_app.permanent_session_lifetime, path=url_for("city.mapa"),
+            secure=current_app.config["SESSION_COOKIE_SECURE"], httponly=True, samesite="Lax",
+        )
+    return resposta
+
+
+@bp.before_request
+def limitar_visita_ao_mapa():
+    if request.endpoint not in {"city.mapa", "city.cena", "city.pontos", "city.agora_json"}:
+        return
+    from .lojista import lojista_atual
+
+    g.city_logado = esta_logado()
+    g.city_tempo_restante = None
+    if g.city_logado or lojista_atual() is not None:
+        return
+
+    agora = time()
+    prazo_navegador = _prazo_do_navegador()
+    prazo = g.usuario["pp_city_prazo_visita"]
+    if prazo is None or (prazo_navegador is not None and prazo_navegador < prazo):
+        prazo_inicial = (prazo_navegador if prazo_navegador is not None
+                         else session.get("pp_city_prazo_visita", agora + PREVIA_SEGUNDOS))
+        db = get_db()
+        prazo = db.execute(
+            """UPDATE usuarios SET pp_city_prazo_visita = CASE
+                 WHEN pp_city_prazo_visita IS NULL OR pp_city_prazo_visita > ? THEN ?
+                 ELSE pp_city_prazo_visita END
+               WHERE id = ? RETURNING pp_city_prazo_visita""",
+            (prazo_inicial, prazo_inicial, g.uid),
+        ).fetchone()[0]
+        db.commit()
+    if prazo_navegador != prazo:
+        g.city_prazo_cookie = prazo
+    if prazo > agora:
+        g.city_tempo_restante = ceil(prazo - agora)
+        return
+
+    oferta = url_for("passe.pagina", origem="pp-city")
+    if request.endpoint == "city.mapa":
+        return redirect(oferta)
+    return jsonify(erro="A visita ao PP City terminou.", proximo=oferta), 403, {"Cache-Control": "no-store"}
 
 
 def _ponto(r) -> dict:
@@ -83,10 +153,18 @@ def mapa():
     from .lojista import barraca_para_marcar
     from .market import ponto_exemplo
 
-    return render_template("city.html", tipos=TIPOS, admin=_admin(), logado=esta_logado(),
+    return render_template("city.html", tipos=TIPOS, admin=_admin(), logado=g.city_logado,
                            motivos=MOTIVOS, max_marcacoes=MAX_MARCACOES_POR_PESSOA,
+                           tempo_restante=g.city_tempo_restante,
                            loja_marcar=barraca_para_marcar(request.args.get("barraca", type=int)),
                            ponto_exemplo=ponto_exemplo(request.args.get("ver")))
+
+
+@bp.get("/pp-city/cena.json")
+def cena():
+    resposta = send_file(Path(__file__).with_name("dados_pp_city") / "cena.json")
+    resposta.headers["Cache-Control"] = "private, no-cache"
+    return resposta
 
 
 @bp.get("/pp-city/pontos.json")
@@ -261,7 +339,7 @@ def agora_json():
     resposta["barracas"] = contagem.get("barraca", 0)
     resposta["pontos"] = sum(contagem.values())
     resposta["turmas"] = []
-    if esta_logado():
+    if g.city_logado:
         resposta["turmas"] = [dict(r) for r in db.execute(
             f"""SELECT gr.id, gr.nome, gr.quando, gr.onde,
                       (SELECT COUNT(*) FROM grupo_membros x WHERE x.grupo_id = gr.id AND x.confirmou = 1) AS confirmados,

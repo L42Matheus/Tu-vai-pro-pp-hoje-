@@ -1,6 +1,6 @@
 import pytest
 
-from app import create_app
+from app import city, create_app
 from tests.test_moderacao import moderador
 from tests.test_cartas import pessoa
 
@@ -45,6 +45,65 @@ def test_mapa_abre_pra_todo_mundo_e_so_moderacao_marca(app):
     assert ana.post(f"/pp-city/pontos/{ponto['id']}/apagar", headers=token(ana)).status_code == 403
     assert mod.post(f"/pp-city/pontos/{ponto['id']}/apagar", headers=token(mod)).status_code == 204
     assert visita.get("/pp-city/pontos.json").json == {"pontos": []}
+
+
+def test_visita_ao_mapa_expira_sem_reiniciar_ao_atualizar(app, monkeypatch):
+    agora = 1000
+    monkeypatch.setattr(city, "time", lambda: agora)
+    visita = app.test_client()
+    visita.get("/")
+    cookie_sessao = app.config["SESSION_COOKIE_NAME"]
+    cookie_antes_do_mapa = visita.get_cookie(cookie_sessao).value
+    assert 'data-segundos="60"' in visita.get("/pp-city").get_data(as_text=True)
+    cena = visita.get("/pp-city/cena.json")
+    assert cena.status_code == 200
+    assert cena.json["predios"]
+    assert visita.get("/static/pp-city/cena.json").status_code == 404
+
+    agora += 20
+    assert 'data-segundos="40"' in visita.get("/pp-city").get_data(as_text=True)
+    outra_aba = app.test_client()
+    outra_aba.set_cookie(cookie_sessao, cookie_antes_do_mapa)
+    assert 'data-segundos="40"' in outra_aba.get("/pp-city").get_data(as_text=True)
+    agora += 40
+    oferta = "/passe?origem=pp-city"
+    resposta = visita.get("/pp-city?ver=exemplo-sabores-do-milho")
+    assert resposta.status_code == 302 and resposta.location == oferta
+    for dado in ("cena", "pontos", "agora"):
+        bloqueado = visita.get(f"/pp-city/{dado}.json")
+        assert bloqueado.status_code == 403 and bloqueado.json["proximo"] == oferta
+    pagina_passe = visita.get(oferta).get_data(as_text=True)
+    assert "Teu tempo de visita acabou" in pagina_passe
+    assert 'href="/explorar" aria-label="Voltar para Explorar"' in pagina_passe
+
+    visita.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    pagina = visita.get("/pp-city").get_data(as_text=True)
+    assert "pp-city-mapa" in pagina and "data-segundos" not in pagina
+    assert visita.get("/pp-city/cena.json").status_code == 200
+
+
+def test_visita_mantem_prazo_ao_navegar_e_trocar_de_sessao(app, monkeypatch):
+    agora = 1000
+    monkeypatch.setattr(city, "time", lambda: agora)
+    visita = app.test_client()
+    visita.get("/pp-city")
+    cookie_sessao = app.config["SESSION_COOKIE_NAME"]
+    assert visita.get_cookie(city.COOKIE_VISITA, path="/pp-city") is not None
+    visita.delete_cookie(cookie_sessao)
+
+    agora += 35
+    for caminho in ("/explorar", "/market", "/resenha"):
+        assert visita.get(caminho).status_code == 200
+    assert 'data-segundos="25"' in visita.get("/pp-city").get_data(as_text=True)
+
+    agora += 25
+    visita.delete_cookie(cookie_sessao)
+    assert visita.get("/pp-city").location == "/passe?origem=pp-city"
+
+    visita.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    assert visita.get("/pp-city").status_code == 200
+    visita.post("/sair")
+    assert visita.get("/pp-city").location == "/passe?origem=pp-city"
 
 
 def test_ponto_validado(app):

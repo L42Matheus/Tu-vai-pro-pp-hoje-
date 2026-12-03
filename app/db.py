@@ -584,6 +584,7 @@ COLUNAS_NOVAS = {
         ("pref_idade_min", "INTEGER"), ("pref_idade_max", "INTEGER"), ("pref_cidade", "TEXT"),
         # número do RG Junino (fixo por conta)
         ("numero", "INTEGER"),
+        ("pp_city_prazo_visita", "REAL"),
     ],
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
     # PP City: barracas marcadas pela galera (aparecem na hora; 3 denúncias escondem até a moderação revisar)

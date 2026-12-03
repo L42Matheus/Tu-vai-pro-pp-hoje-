@@ -3,12 +3,25 @@
 {% block titulo %}Passe do PP • aPPZeiros{% endblock %}
 {% block appbar %}Passe do PP{% endblock %}
 {% set veio_do_calendario = request.args.get('origem') == 'calendario' and not tem_passe %}
+{% set veio_do_mapa = request.args.get('origem') == 'pp-city' and not tem_passe %}
+
+{% block voltar_topo %}
+  {% if veio_do_mapa %}
+  <a class="voltar" href="{{ url_for('main.mais') }}" aria-label="Voltar para Explorar">{{ icone('seta') }}</a>
+  {% else %}
+  {{ super() }}
+  {% endif %}
+{% endblock %}
 
 {% block hero %}
   {% if veio_do_calendario %}
     <p class="kicker">{{ icone('ticket') }} Passe do PP · {{ edicao }}</p>
     <h1>Libera teu <em>Passe do PP</em></h1>
     <p class="lead">Publica na Resenha, dá match e junta tua turma pro São João.</p>
+  {% elif veio_do_mapa %}
+    <p class="kicker">{{ icone('pin') }} PP City</p>
+    <h1>Segue no PP com <em>teu Passe</em></h1>
+    <p class="lead">Teu tempo de visita acabou. Entra na tua conta pra voltar ao mapa ou conhece o Passe da temporada.</p>
   {% else %}
     <h1>{{ edicao }}</h1>
   {% endif %}
@@ -25,7 +38,7 @@
   </div>
 </section>
 {% else %}
-<section class="cartao passe-compra{{ ' passe-compra-calendario' if veio_do_calendario }}" aria-labelledby="preco-passe">
+<section class="cartao passe-compra{{ ' passe-compra-calendario' if veio_do_calendario or veio_do_mapa }}" aria-labelledby="preco-passe">
   <div>
     <h2 class="passe-valor" id="preco-passe">R$ {{ preco_passe }}</h2>
     <p class="muted">Pagamento único para toda a temporada.</p>
@@ -42,10 +55,12 @@
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix</button>
   </form>
   {% else %}
-    <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'), origem='calendario' if veio_do_calendario else none)) }}">Criar conta ou entrar</a>
+    <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'), origem=request.args.get('origem') if veio_do_calendario or veio_do_mapa else none)) }}">Criar conta ou entrar</a>
     <p class="nota">Depois de entrar, tu pode gerar o Pix.</p>
     {% if veio_do_calendario %}
     <p class="nota"><a href="{{ url_for('auth.entrar', proximo=url_for('main.meu_sao_joao')) }}">Entra pra marcar mais dias no calendário.</a> É grátis com tua conta.</p>
+    {% elif veio_do_mapa %}
+    <a class="botao fantasma cheio" href="{{ url_for('auth.entrar', proximo=url_for('city.mapa')) }}">{{ icone('pin') }} Entrar e voltar ao mapa</a>
     {% endif %}
   {% endif %}
   {% if veio_do_calendario %}
@@ -60,18 +75,24 @@
 {% endif %}
 
 <section class="cartao passe-inclusos">
-  <h2>O que o Passe libera</h2>
+  <h2>Teu São João no app</h2>
   <ul class="beneficios">
-    {% for ic, titulo, texto in passe.beneficios %}
+    {% for ic, cor, titulo, texto in passe.beneficios %}
     <li>
-      <span class="chip-icone cor-milho">{{ icone(ic) }}</span>
-      <div><b>{{ titulo }}</b><small>{{ texto }}{% if ic == 'carta' %} Enviar custa R$ {{ preco_correio }} por bilhete.{% endif %}</small></div>
+      <span class="chip-icone cor-{{ cor }}">{{ icone(ic) }}</span>
+      <b>{{ titulo }}</b>
+      <small>{{ texto }}{% if ic == 'carta' %} Envio por R$ {{ preco_correio }}.{% endif %}</small>
     </li>
     {% endfor %}
+    <li>
+      <span class="chip-icone cor-mato">{{ icone('pin') }}</span>
+      <b>PP City</b>
+      <small>Mapa 3D do PP, grátis com tua conta.</small>
+    </li>
   </ul>
 </section>
 
 {% if not tem_passe %}
-<p class="passe-gratis"><b>Grátis para todo mundo.</b> Contador, enquetes e arte pro story.</p>
+<p class="passe-gratis"><b>O Passe libera os recursos sociais e o selo da temporada.</b> Contador, enquetes e arte pro story são grátis.</p>
 {% endif %}
 {% endblock %}

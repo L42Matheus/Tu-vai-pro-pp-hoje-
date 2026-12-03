@@ -13,11 +13,11 @@ PASSE = {
     "preco_centavos": 1490,
     "validade": "toda a temporada do São João 2027",
     "beneficios": [
-        ("balao", "Resenha", "Publica looks, comenta e reage."),
-        ("coracao", "Meu par de forró", "Dá match e conversa."),
-        ("pessoas", "Bora junto", "Cria turmas e participa dos chats."),
-        ("carta", "Correio elegante", "Recebe e retribui bilhetes."),
-        ("estrela", "Selo do Passe", "Aparece no perfil e no story."),
+        ("balao", "noite", "Resenha", "Publica looks, comenta e reage."),
+        ("coracao", "fogo", "Meu par de forró", "Dá match e conversa."),
+        ("pessoas", "ceu", "Bora junto", "Cria turmas e participa dos chats."),
+        ("carta", "chita", "Correio elegante", "Recebe e retribui bilhetes."),
+        ("estrela", "milho", "Selo do Passe", "Aparece no perfil e no story."),
     ],
 }
 
