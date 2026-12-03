@@ -39,8 +39,7 @@ EXEMPLOS = [
 ]
 
 
-# Lojas de exemplo (inventadas) pra vitrine não ficar vazia no começo. Sempre com selo "Exemplo",
-# sem WhatsApp/Instagram, e somem sozinhas quando a vitrine tiver MIN_LOJAS_REAIS lojas de verdade.
+# As lojas ilustrativas aparecem na vitrine de visitantes enquanto há poucas lojas reais.
 MIN_LOJAS_REAIS = 4
 LOJAS_EXEMPLO = [
     {"slug": "sao-joao-drinks", "nome": "São João Drinks", "categoria": "bebida",
@@ -86,7 +85,7 @@ def _exemplo(e) -> dict:
 
 
 def ponto_exemplo(pid: str | None) -> dict | None:
-    if not pid or not pid.startswith("exemplo-"):
+    if not pid or not pid.startswith("exemplo-") or esta_logado():
         return None
     loja = next((e for e in LOJAS_EXEMPLO if e["slug"] == pid.removeprefix("exemplo-") and e.get("mapa")), None)
     if loja is None:
@@ -177,7 +176,7 @@ def vitrine():
     from .lojista import no_ar
     barracas = no_ar(categoria)
     de_exemplo = []
-    if len(lojas) + len(no_ar()) < MIN_LOJAS_REAIS:
+    if not esta_logado() and len(lojas) + len(no_ar()) < MIN_LOJAS_REAIS:
         no_mesmo_segmento = {(l["categoria"], l["nome"].casefold()) for l in (*lojas, *barracas, *exemplos)}
         de_exemplo = [
             _exemplo(e) for e in LOJAS_EXEMPLO
@@ -194,6 +193,8 @@ def loja_exemplo(slug):
     e = next((e for e in LOJAS_EXEMPLO if e["slug"] == slug), None)
     if e is None:
         abort(404)
+    if esta_logado():
+        return redirect(url_for("market.vitrine", categoria=e["categoria"]))
     return render_template("market/exemplo.html", loja=_exemplo(e))
 
 

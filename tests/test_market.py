@@ -52,6 +52,9 @@ def test_loja_so_aparece_depois_de_aprovada(app):
     vazio = html(visita, "/market")
     assert "Área da loja" in vazio and "/lojista/entrar" in vazio and "Aféto Confeitaria" in vazio
     assert vazio.count("👀 Exemplo") == 1 and "São João Drinks" in vazio
+    vitrine_logada = html(ana, "/market")
+    assert "Aféto Confeitaria" in vitrine_logada
+    assert "/market/exemplo/" not in vitrine_logada and "São João Drinks" not in vitrine_logada
     assert "Sabores do Milho" in vazio and "Look do PP" in vazio
     # visitante precisa entrar pra abrir loja
     assert visita.get("/market/minha-loja").status_code == 302
@@ -75,6 +78,8 @@ def test_loja_so_aparece_depois_de_aprovada(app):
     mod.post(f"/moderacao/loja/{lid}/aprovar", data={"csrf": token})
     vitrine = html(visita, "/market")
     assert "Pamonha da Dona Maria" in vitrine and "A partir de R$ 5" in vitrine
+    vitrine_logada = html(ana, "/market")
+    assert "Pamonha da Dona Maria" in vitrine_logada and "/market/exemplo/" not in vitrine_logada
     assert "Aféto Confeitaria" in vitrine  # loja fixa continua junto com as outras
     assert "Pamonha da Dona Maria" not in html(visita, "/market?categoria=look")
     loja = html(visita, f"/market/loja/{lid}")
@@ -140,6 +145,10 @@ def test_lojas_de_exemplo_marcadas_e_somem_com_lojas_reais(app):
     assert "sabores-do-milho/logo.webp" in mapa and "Pamonha doce" in mapa
     assert "data-ponto-exemplo" not in html(visita, "/pp-city")
     assert visita.get("/pp-city/pontos.json").json == {"pontos": []}
+    conta = pessoa(app, "Bia", "bia@e.com", passe=False)
+    antigo_link = conta.get("/market/exemplo/sabores-do-milho")
+    assert antigo_link.status_code == 302 and antigo_link.location.endswith("/market?categoria=comida")
+    assert "data-ponto-exemplo" not in html(conta, "/pp-city?ver=exemplo-sabores-do-milho")
     assert visita.get("/market/exemplo/cantinho-do-artesao").status_code == 404
     assert visita.get("/market/exemplo/nao-existe").status_code == 404
     assert "Look do PP" in html(visita, "/market?categoria=look") and "Look do PP" not in html(visita, "/market?categoria=comida")
