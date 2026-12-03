@@ -66,7 +66,9 @@
               logo_img=url_for('market.foto', lid=l.id) if l.tem_foto else none, emoji=l.categoria_info.emoji, preco=l.preco_desde) }}
   {% endfor %}
   {% for e in de_exemplo %}
-    {{ cartao(e.url, e.nome, e.categoria_info, e.descricao, acao(e.categoria), emoji=e.emoji, cor=e.cor, selo='👀 Exemplo') }}
+    {{ cartao(e.url, e.nome, e.categoria_info, e.descricao, acao(e.categoria),
+              logo_img=url_for('static', filename=e.logo),
+              selo='👀 Exemplo' if e.slug not in ('sabores-do-milho', 'look-do-pp') else none) }}
   {% endfor %}
 </section>
 {% else %}

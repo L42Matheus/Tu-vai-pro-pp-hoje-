@@ -1734,6 +1734,22 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
 .market-card-corpo b { overflow-wrap: anywhere; line-height: 1.2; }
 .market-desc { color: var(--tinta-2); font-size: .82rem; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .market-preco { color: #2f7a3b; font-weight: 800; font-size: .88rem; }
+.market-catalogo { display: grid; gap: .6rem; }
+.market-catalogo header { display: flex; justify-content: space-between; align-items: baseline; gap: .55rem; }
+.market-catalogo header h2 { font-size: 1.27rem; }
+.market-catalogo header small { color: var(--tinta-2); }
+.market-catalogo-itens {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; padding: 0; margin: 0; list-style: none;
+}
+.market-catalogo-item { display: grid; grid-template-rows: auto 1fr; overflow: hidden; min-width: 0; padding: 0; border-radius: 16px; }
+.market-catalogo-item img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--linha-2); }
+.market-catalogo-item > div { display: grid; grid-template-rows: auto 1fr auto; gap: .3rem; padding: .62rem .68rem .72rem; }
+.market-catalogo-item h3 { font: 800 .96rem/1.2 var(--f-titulo); overflow-wrap: anywhere; }
+.market-catalogo-item p { color: var(--tinta-2); font-size: .78rem; line-height: 1.35; }
+.market-catalogo-item strong {
+  justify-self: start; margin-top: .18rem; padding: .2rem .48rem; border-radius: 9px;
+  background: #f1e9fc; color: #452369; font-size: .91rem;
+}
 .market-chamada { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .market-chamada > div { flex: 1 1 14rem; min-width: 0; }
 .market-chamada .muted { margin: .2rem 0 0; font-size: .85rem; }
@@ -2033,14 +2049,15 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .pp-city-pino.verificada::before { content: "✔"; position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; border-radius: 50%;
   background: #1fa67a; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #fff; }
 /* balão da loja verificada */
-.pp-city-balao.balao-loja { width: 15.5rem; max-width: calc(100vw - 3rem); padding: .75rem; gap: .6rem; border-radius: 16px; }
+.pp-city-balao.balao-loja { width: 17rem; max-width: calc(100vw - 3rem); padding: .75rem; gap: .6rem; border-radius: 16px; }
 .balao-loja header { display: flex; align-items: center; gap: .6rem; }
 .balao-loja header > div { flex: 1; min-width: 0; display: grid; gap: .1rem; overflow-wrap: anywhere; }
-.balao-loja header b { font-size: 1rem; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.balao-loja header b { font-size: 1rem; line-height: 1.15; overflow-wrap: anywhere; }
 .balao-loja header small { font-size: .75rem; white-space: nowrap; }
 .balao-loja-logo { flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%; object-fit: cover;
   background: var(--creme, #fbf4e6); display: grid; place-items: center; font-size: 1.3rem; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--linha); }
 .balao-loja-selo { color: #157a59; font-weight: 800; }
+.balao-loja-exemplo { color: #7d5522; font-weight: 800; }
 .balao-loja-itens { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .3rem; }
 .balao-loja-itens li { font-size: .75rem; font-weight: 600; padding: .2rem .55rem; border-radius: 999px; background: #fbf1df; color: var(--tinta); }
 .balao-loja .botao { margin: 0; width: 100%; }

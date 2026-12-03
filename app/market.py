@@ -43,15 +43,30 @@ EXEMPLOS = [
 # sem WhatsApp/Instagram, e somem sozinhas quando a vitrine tiver MIN_LOJAS_REAIS lojas de verdade.
 MIN_LOJAS_REAIS = 4
 LOJAS_EXEMPLO = [
-    {"slug": "sao-joao-drinks", "nome": "São João Drinks", "categoria": "bebida", "emoji": "🥤", "cor": "#ffc73a",
-     "descricao": "Bebidas geladas e combinações especiais pro PP.",
-     "itens": [("Quentão", "R$ 8"), ("Batida de maracujá", "R$ 12"), ("Água de coco", "R$ 6")]},
-    {"slug": "cantinho-do-artesao", "nome": "Cantinho do Artesão", "categoria": "artesanato", "emoji": "🌵", "cor": "#f1e4cc",
-     "descricao": "Artesanato regional, peças decorativas e lembranças do PP.",
-     "itens": [("Cacto de feltro", "R$ 25"), ("Chaveiro de couro", "R$ 15"), ("Bandeirinha de chita", "R$ 10")]},
-    {"slug": "look-do-pp", "nome": "Look do PP", "categoria": "look", "emoji": "👒", "cor": "#3a2168",
+    {"slug": "sao-joao-drinks", "nome": "São João Drinks", "categoria": "bebida",
+     "descricao": "Quentão, batidas e bebidas geladas pra curtir o São João.",
+     "itens": [
+         ("Quentão", "R$ 8,00", "Quentinho, com gengibre e canela.", "quentao"),
+         ("Batida de maracujá", "R$ 12,00", "Cremosa e servida com gelo.", "maracuja"),
+         ("Água de coco", "R$ 6,00", "Gelada, servida no coco.", "coco"),
+         ("Caipirinha de limão", "R$ 16,00", "Limão fresco e gelo.", "caipirinha"),
+     ]},
+    {"slug": "sabores-do-milho", "nome": "Sabores do Milho", "categoria": "comida",
+     "descricao": "Pamonha, canjica e bolo de milho pra curtir o arraiá.",
+     "mapa": (-7.2219238, -35.8895756),  # Parque Evaldo Cruz, a oeste do lago
+     "itens": [
+         ("Pamonha doce", "R$ 8,00", "De milho verde, servida na palha.", "pamonha"),
+         ("Canjica", "R$ 7,00", "Cremosa, com canela por cima.", "canjica"),
+         ("Bolo de milho", "R$ 9,00", "Uma fatia de bolo fofinho e dourado.", "bolo-de-milho"),
+         ("Milho cozido", "R$ 6,00", "Espiga de milho verde servida com manteiga.", "milho-cozido"),
+     ]},
+    {"slug": "look-do-pp", "nome": "Look do PP", "categoria": "look",
      "descricao": "Roupas e acessórios com a cara do São João.",
-     "itens": [("Chapéu de palha", "R$ 30"), ("Camisa xadrez", "R$ 70"), ("Lenço de chita", "R$ 20")]},
+     "itens": [
+         ("Chapéu de palha", "R$ 30,00", "Palha trançada com faixa marrom.", "chapeu"),
+         ("Camisa xadrez", "R$ 70,00", "Manga longa em xadrez vermelho e azul.", "camisa"),
+         ("Lenço de chita", "R$ 20,00", "Estampa floral pra completar o look.", "lenco"),
+     ]},
 ]
 ACAO_POR_CATEGORIA = {"comida": "Ver cardápio", "bebida": "Ver cardápio", "look": "Ver coleção",
                       "acessorios": "Ver coleção"}
@@ -62,8 +77,27 @@ def acao_da_categoria(categoria: str) -> str:
 
 
 def _exemplo(e) -> dict:
-    return {**e, "exemplo": True, "categoria_info": CATEGORIAS_POR_ID[e["categoria"]],
+    pasta = f"market-exemplos/{e['slug']}"
+    itens = [{"nome": nome, "preco": preco, "descricao": descricao, "foto": f"{pasta}/{foto}.webp"}
+             for nome, preco, descricao, foto in e["itens"]]
+    return {**e, "itens": itens, "logo": f"{pasta}/logo.webp", "exemplo": True,
+            "categoria_info": CATEGORIAS_POR_ID[e["categoria"]],
             "url": url_for("market.loja_exemplo", slug=e["slug"])}
+
+
+def ponto_exemplo(pid: str | None) -> dict | None:
+    if not pid or not pid.startswith("exemplo-"):
+        return None
+    loja = next((e for e in LOJAS_EXEMPLO if e["slug"] == pid.removeprefix("exemplo-") and e.get("mapa")), None)
+    if loja is None:
+        return None
+    lat, lon = loja["mapa"]
+    catalogo = _exemplo(loja)
+    categoria = catalogo["categoria_info"]
+    return {"id": pid, "nome": loja["nome"], "tipo": "barraca", "emoji": categoria["emoji"],
+            "tipo_nome": categoria["nome"], "itens": [i["nome"] for i in catalogo["itens"][:3]],
+            "logo": url_for("static", filename=catalogo["logo"]), "url": catalogo["url"],
+            "lat": lat, "lon": lon, "exemplo": True, "fixo": True}
 
 
 def _fixa(e) -> dict:
@@ -144,7 +178,12 @@ def vitrine():
     barracas = no_ar(categoria)
     de_exemplo = []
     if len(lojas) + len(no_ar()) < MIN_LOJAS_REAIS:
-        de_exemplo = [_exemplo(e) for e in LOJAS_EXEMPLO if not categoria or e["categoria"] == categoria]
+        no_mesmo_segmento = {(l["categoria"], l["nome"].casefold()) for l in (*lojas, *barracas, *exemplos)}
+        de_exemplo = [
+            _exemplo(e) for e in LOJAS_EXEMPLO
+            if (not categoria or e["categoria"] == categoria)
+            and (e["categoria"], e["nome"].casefold()) not in no_mesmo_segmento
+        ]
     return render_template("market/vitrine.html", lojas=lojas, categorias=CATEGORIAS, categoria=categoria,
                            minha=_minha_loja(), exemplos=exemplos, barracas=barracas, de_exemplo=de_exemplo,
                            acao=acao_da_categoria)

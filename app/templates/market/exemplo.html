@@ -6,23 +6,38 @@
 {% block hero %}
   <p class="kicker">{{ loja.categoria_info.emoji }} {{ loja.categoria_info.nome }} · <span class="par-selo-exemplo">👀 Exemplo</span></p>
   <h1>{{ loja.nome }}</h1>
-  <p class="lead">{{ loja.descricao }}</p>
 {% endblock %}
 
 {% block conteudo %}
-<p class="demo-aviso">{{ icone('info') }} Esta loja é um exemplo, pra mostrar como uma barraca aparece no PP Market. Ela não existe de verdade.</p>
-<section class="cartao lojista-publica">
-  <div class="lojista-publica-topo">
-    <span class="lojista-logo grande market-card-emoji" style="background: {{ loja.cor }}" aria-hidden="true">{{ loja.emoji }}</span>
-    <p>{{ loja.descricao }}</p>
-  </div>
-  <h2>{{ 'Cardápio' if loja.categoria in ('comida', 'bebida') else 'Produtos' }}</h2>
-  <ul class="cardapio">
-    {% for nome, preco in loja.itens %}
-    <li><span><b>{{ nome }}</b></span><span class="cardapio-lado"><b>{{ preco }}</b></span></li>
+<p class="demo-aviso">{{ icone('info') }} Esta loja é um exemplo. Fotos e preços ilustrativos.</p>
+<section class="cartao lojista-publica-topo">
+  <img class="lojista-logo grande" src="{{ url_for('static', filename=loja.logo) }}" alt="Logo da {{ loja.nome }}">
+  <p>{{ loja.descricao }}</p>
+</section>
+
+<section class="market-catalogo" aria-labelledby="catalogo-titulo">
+  <header>
+    <h2 id="catalogo-titulo">{{ 'Cardápio' if loja.categoria in ('comida', 'bebida') else 'Coleção' }}</h2>
+    <small>{{ loja.itens | length }} itens</small>
+  </header>
+  <ul class="market-catalogo-itens">
+    {% for item in loja.itens %}
+    <li class="cartao market-catalogo-item">
+      <img src="{{ url_for('static', filename=item.foto) }}" alt="" width="560" height="560" loading="lazy">
+      <div>
+        <h3>{{ item.nome }}</h3>
+        <p>{{ item.descricao }}</p>
+        <strong>{{ item.preco }}</strong>
+      </div>
+    </li>
     {% endfor %}
   </ul>
 </section>
+{% if loja.mapa %}
+<a class="botao ceu cheio" href="{{ url_for('city.mapa', ver='exemplo-' ~ loja.slug, _anchor='pp-city-mapa') }}">
+  {{ icone('pin') }} Ver no mapa do PP
+</a>
+{% endif %}
 <section class="cartao market-chamada">
   <div>
     <b>Quer tua barraca assim?</b>

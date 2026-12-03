@@ -81,9 +81,12 @@ def _texto(dados, campo, limite):
 @bp.get("/pp-city")
 def mapa():
     from .lojista import barraca_para_marcar
+    from .market import ponto_exemplo
+
     return render_template("city.html", tipos=TIPOS, admin=_admin(), logado=esta_logado(),
                            motivos=MOTIVOS, max_marcacoes=MAX_MARCACOES_POR_PESSOA,
-                           loja_marcar=barraca_para_marcar(request.args.get("barraca", type=int)))
+                           loja_marcar=barraca_para_marcar(request.args.get("barraca", type=int)),
+                           ponto_exemplo=ponto_exemplo(request.args.get("ver")))
 
 
 @bp.get("/pp-city/pontos.json")

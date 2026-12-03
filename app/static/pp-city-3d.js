@@ -476,14 +476,17 @@ const ICONES = {
 const SVG_ZAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3c.2-.6.2-1.1.2-1.3l-.3-.2Z"/></svg>';
 const SVG_INSTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>';
 
-// Balão de loja verificada: cabeçalho com logo, itens em etiquetas e contatos lado a lado
+// Balão de loja: cabeçalho com logo, itens em etiquetas e contatos lado a lado.
 function balaoLoja(p) {
   const div = el('div', { className: 'pp-city-popup pp-city-balao balao-loja' });
   const logo = p.logo ? el('img', { className: 'balao-loja-logo', src: p.logo, alt: '' })
                       : el('span', { className: 'balao-loja-logo', ariaHidden: 'true' }, p.emoji);
+  const selo = p.verificada
+    ? el('span', { className: 'balao-loja-selo' }, '✔ verificada')
+    : el('span', { className: 'balao-loja-exemplo' }, 'Exemplo');
   div.append(el('header', {}, logo, el('div', {},
     el('b', {}, p.nome),
-    el('small', {}, `${p.tipo_nome} · `, el('span', { className: 'balao-loja-selo' }, '✔ verificada')))));
+    el('small', {}, `${p.tipo_nome} · `, selo))));
   if (p.itens?.length) div.append(el('ul', { className: 'balao-loja-itens' }, ...p.itens.map(i => el('li', {}, i))));
   else if (p.onde) div.append(el('p', {}, `📍 ${p.onde}`));
   div.append(el('a', { className: 'botao mini cheio', href: p.url }, 'Ver cardápio'));
@@ -497,7 +500,7 @@ function balaoLoja(p) {
 function balao(m) {
   fecharBalao();
   const p = m.p;
-  if (p.verificada) {
+  if (p.verificada || p.exemplo) {
     const div = balaoLoja(p);
     const fechar = el('button', { type: 'button', className: 'balao-ponto-fechar', ariaLabel: 'Fechar' }, '✕');
     fechar.addEventListener('click', () => { fecharBalao(); m.el.focus({ preventScroll: true }); });
@@ -578,7 +581,7 @@ function adicionar(p) {
   el.setAttribute('aria-label', `${p.tipo_nome}: ${p.nome}`);
   const emoji = document.createElement('span');
   if (p.icone) emoji.innerHTML = ICONES[p.icone];
-  else if (p.destaque && p.logo) { emoji.append(Object.assign(document.createElement('img'), { src: p.logo, alt: '' })); el.classList.add('destaque'); }
+  else if ((p.destaque || p.exemplo) && p.logo) { emoji.append(Object.assign(document.createElement('img'), { src: p.logo, alt: '' })); el.classList.add('destaque'); }
   else emoji.textContent = p.emoji;
   emoji.setAttribute('aria-hidden', 'true');
   el.append(emoji);
@@ -603,6 +606,7 @@ async function iniciar() {
     ]);
     montar(cena);
     pontos.pontos.forEach(adicionar);
+    if (area.dataset.pontoExemplo) adicionar(JSON.parse(area.dataset.pontoExemplo));
     (cena.lugares || []).forEach((l, i) => {
       const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
       if (l.nome === TERMINAL) {  // o terminal de ônibus é referência pra quem chega: pino de transporte, sempre à vista

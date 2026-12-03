@@ -51,8 +51,8 @@ def test_loja_so_aparece_depois_de_aprovada(app):
     visita = app.test_client()
     vazio = html(visita, "/market")
     assert "Área da loja" in vazio and "/lojista/entrar" in vazio and "Aféto Confeitaria" in vazio
-    # só as 3 lojas inventadas levam o selo Exemplo (a Aféto é de verdade)
-    assert vazio.count("👀 Exemplo") == 3 and "São João Drinks" in vazio
+    assert vazio.count("👀 Exemplo") == 1 and "São João Drinks" in vazio
+    assert "Sabores do Milho" in vazio and "Look do PP" in vazio
     # visitante precisa entrar pra abrir loja
     assert visita.get("/market/minha-loja").status_code == 302
     foto = BytesIO()
@@ -122,6 +122,25 @@ def test_lojas_de_exemplo_marcadas_e_somem_com_lojas_reais(app):
     visita = app.test_client()
     pagina = html(visita, "/market/exemplo/sao-joao-drinks")
     assert "Esta loja é um exemplo" in pagina and "Quentão" in pagina and "wa.me" not in pagina
+    for exemplo in market.LOJAS_EXEMPLO:
+        catalogo = html(visita, f"/market/exemplo/{exemplo['slug']}")
+        assert catalogo.count('class="cartao market-catalogo-item"') == len(exemplo["itens"])
+        imagens = re.findall(r'src="(/static/market-exemplos/[^"]+)"', catalogo)
+        assert len(imagens) == len(exemplo["itens"]) + 1
+        assert all(visita.get(foto).mimetype == "image/webp" for foto in imagens)
+        assert all(preco in catalogo for _, preco, _, _ in exemplo["itens"])
+    for categoria, nome in [("comida", "Sabores do Milho"), ("look", "Look do PP")]:
+        vitrine = html(visita, f"/market?categoria={categoria}")
+        assert nome in vitrine and "👀 Exemplo" not in vitrine
+    sabores = html(visita, "/market/exemplo/sabores-do-milho")
+    assert "4 itens" in sabores and "Milho cozido" in sabores
+    assert 'href="/pp-city?ver=exemplo-sabores-do-milho#pp-city-mapa"' in sabores
+    mapa = html(visita, "/pp-city?ver=exemplo-sabores-do-milho")
+    assert '"exemplo": true' in mapa and '"lat": -7.2219238' in mapa and '"lon": -35.8895756' in mapa
+    assert "sabores-do-milho/logo.webp" in mapa and "Pamonha doce" in mapa
+    assert "data-ponto-exemplo" not in html(visita, "/pp-city")
+    assert visita.get("/pp-city/pontos.json").json == {"pontos": []}
+    assert visita.get("/market/exemplo/cantinho-do-artesao").status_code == 404
     assert visita.get("/market/exemplo/nao-existe").status_code == 404
     assert "Look do PP" in html(visita, "/market?categoria=look") and "Look do PP" not in html(visita, "/market?categoria=comida")
     # com lojas reais suficientes, os exemplos saem da vitrine

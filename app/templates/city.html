@@ -23,7 +23,8 @@
          data-cena="{{ url_for('static', filename='pp-city/cena.json') }}" data-agora="{{ url_for('city.agora_json') }}"
          data-turma="{{ url_for('turmas.turma', gid=0) }}" data-admin="{{ 'sim' if admin else 'nao' }}"
          data-logado="{{ 'sim' if logado else 'nao' }}" data-csrf="{{ csrf_conta() if logado else '' }}"
-         data-motivos='{{ motivos | tojson }}'{% if loja_marcar %}
+         data-motivos='{{ motivos | tojson }}'{% if ponto_exemplo %}
+         data-ponto-exemplo='{{ ponto_exemplo | tojson }}'{% endif %}{% if loja_marcar %}
          data-loja='{{ loja_marcar | tojson }}' data-loja-csrf="{{ csrf_conta() }}"{% endif %}>
   <div class="pp-city-mapa" id="pp-city-mapa" role="application" aria-label="Maquete 3D do PP City">
     <div class="pp-city-botoes">
