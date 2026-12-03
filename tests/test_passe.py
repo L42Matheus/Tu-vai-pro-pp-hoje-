@@ -1,6 +1,7 @@
 import pytest
 
 from app import create_app, pagamentos
+from app.db import get_db
 from app.pagamentos import APROVADO, Cobranca, PENDENTE
 
 
@@ -63,6 +64,56 @@ def test_gratis_continua_gratis(client):
     for url in ["/meu-sao-joao", "/resenha"]:
         assert client.get(url).status_code == 200
     assert client.post("/meu-sao-joao/dia/1").status_code == 302
+
+
+def test_visitante_so_pode_marcar_quatro_presencas(client):
+    convite = 'id="convite-passe-presencas"'
+    for dia in (4, 9, 12):
+        resposta = client.post(f"/meu-sao-joao/dia/{dia}")
+        assert resposta.location == "/meu-sao-joao"
+        assert convite not in client.get(resposta.location).get_data(as_text=True)
+
+    resposta = client.post("/meu-sao-joao/dia/16")
+    assert resposta.status_code == 303 and resposta.location == "/passe?origem=calendario"
+    oferta = client.get(resposta.location).get_data(as_text=True)
+    assert "Libera teu" in oferta and "R$ 14,90" in oferta and "Continuar no calendário" in oferta
+    calendario = client.get("/meu-sao-joao").get_data(as_text=True)
+    assert 'aria-label="Dia 16, presente"' in calendario and convite in calendario
+    assert 'aria-label="Dia 22, entra pra marcar"' in calendario
+    assert client.post("/meu-sao-joao/dia/22").location == "/passe?origem=calendario"
+    assert 'aria-label="Dia 22, presente"' not in client.get("/meu-sao-joao").get_data(as_text=True)
+
+    assert client.post("/meu-sao-joao/dia/16").location == "/meu-sao-joao"
+    assert convite not in client.get("/meu-sao-joao").get_data(as_text=True)
+    assert client.post("/meu-sao-joao/dia/22").location == "/meu-sao-joao"
+    assert 'aria-label="Dia 22, presente"' in client.get("/meu-sao-joao").get_data(as_text=True)
+    assert client.post("/meu-sao-joao/dia/16").location == "/passe?origem=calendario"
+
+
+def test_login_sem_passe_libera_calendario_e_preserva_presencas(client):
+    for dia in (1, 2, 3, 4):
+        client.post(f"/meu-sao-joao/dia/{dia}")
+    entrar(client)
+    for dia in (5, 9, 12, 22, 30):
+        assert client.post(f"/meu-sao-joao/dia/{dia}").location == "/meu-sao-joao"
+    pagina = client.get("/meu-sao-joao").get_data(as_text=True)
+    assert 'id="convite-passe-presencas"' not in pagina
+    assert 'aria-label="Dia 4, presente"' in pagina
+    assert 'aria-label="Dia 30, presente"' in pagina
+
+
+def test_visitante_preserva_marcacoes_que_ja_passavam_do_limite(client, app):
+    client.get("/meu-sao-joao")
+    with client.session_transaction() as sessao:
+        uid = sessao["uid"]
+    with app.app_context():
+        db = get_db()
+        db.executemany("INSERT INTO presencas (user_id, dia) VALUES (?, ?)", [(uid, dia) for dia in range(1, 7)])
+        db.commit()
+    assert client.post("/meu-sao-joao/dia/7").location == "/passe?origem=calendario"
+    pagina = client.get("/meu-sao-joao").get_data(as_text=True)
+    assert all(f'aria-label="Dia {dia}, presente"' in pagina for dia in range(1, 7))
+    assert 'aria-label="Dia 7, entra pra marcar"' in pagina
 
 
 def test_pagina_mostra_preco(client):

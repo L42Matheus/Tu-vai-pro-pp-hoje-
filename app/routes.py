@@ -6,7 +6,7 @@ from flask import (Blueprint, Response, abort, flash, g, redirect, render_templa
                    request, session, url_for)
 from markupsafe import escape
 
-from . import core, data, enquetes
+from . import core, data, enquetes, presencas
 from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 from . import cartas, feed, market, pedidos_correio
 from .auth import EMAIL_RE, IDADE_MINIMA_SOCIAL, demo_disponivel, esta_logado, idade, requer_login, requer_social
@@ -224,18 +224,23 @@ def programacao():
 # ------------------------------------------------------------------ Meu São João
 @bp.get("/meu-sao-joao")
 def meu_sao_joao():
-    return render_template("meu_sao_joao.html", c=_resumo_contador())
+    contador = _resumo_contador()
+    return render_template("meu_sao_joao.html", c=contador,
+                           limite_visitante=presencas.LIMITE_VISITANTE,
+                           limite_atingido=presencas.limite_visitante_atingido(
+                               contador["qtd"], logado=esta_logado()))
 
 
 @bp.post("/meu-sao-joao/dia/<int:dia>")
 def alternar_dia(dia):
     if not 1 <= dia <= g.usuario["total_dias"]:
         abort(400)
-    db = get_db()
-    apagou = db.execute("DELETE FROM presencas WHERE user_id = ? AND dia = ?", (g.uid, dia)).rowcount
-    if not apagou:
-        db.execute("INSERT INTO presencas (user_id, dia) VALUES (?, ?)", (g.uid, dia))
-    db.commit()
+    resultado = presencas.alternar(g.uid, dia, logado=esta_logado())
+    if resultado == "bloqueada" or (
+        resultado == "limite_atingido" and not session.get("convite_passe_calendario")
+    ):
+        session["convite_passe_calendario"] = True
+        return redirect(url_for("passe.pagina", origem="calendario"), code=303)
     return redirect(url_for("main.meu_sao_joao"))
 
 

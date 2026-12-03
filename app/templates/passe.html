@@ -2,9 +2,16 @@
 {% from "_icones.html" import icone %}
 {% block titulo %}Passe do PP • aPPZeiros{% endblock %}
 {% block appbar %}Passe do PP{% endblock %}
+{% set veio_do_calendario = request.args.get('origem') == 'calendario' and not tem_passe %}
 
 {% block hero %}
-  <h1>{{ edicao }}</h1>
+  {% if veio_do_calendario %}
+    <p class="kicker">{{ icone('ticket') }} Passe do PP · {{ edicao }}</p>
+    <h1>Libera teu <em>Passe do PP</em></h1>
+    <p class="lead">Publica na Resenha, dá match e junta tua turma pro São João.</p>
+  {% else %}
+    <h1>{{ edicao }}</h1>
+  {% endif %}
 {% endblock %}
 
 {% block conteudo %}
@@ -18,7 +25,7 @@
   </div>
 </section>
 {% else %}
-<section class="cartao passe-compra" aria-labelledby="preco-passe">
+<section class="cartao passe-compra{{ ' passe-compra-calendario' if veio_do_calendario }}" aria-labelledby="preco-passe">
   <div>
     <h2 class="passe-valor" id="preco-passe">R$ {{ preco_passe }}</h2>
     <p class="muted">Pagamento único para toda a temporada.</p>
@@ -35,8 +42,16 @@
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix</button>
   </form>
   {% else %}
-    <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'))) }}">Criar conta ou entrar</a>
+    <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'), origem='calendario' if veio_do_calendario else none)) }}">Criar conta ou entrar</a>
     <p class="nota">Depois de entrar, tu pode gerar o Pix.</p>
+    {% if veio_do_calendario %}
+    <p class="nota"><a href="{{ url_for('auth.entrar', proximo=url_for('main.meu_sao_joao')) }}">Entra pra marcar mais dias no calendário.</a> É grátis com tua conta.</p>
+    {% endif %}
+  {% endif %}
+  {% if veio_do_calendario %}
+  <a class="botao fantasma cheio passe-voltar-calendario" href="{{ url_for('main.meu_sao_joao') }}">
+    {{ icone('calendario') }} Continuar no calendário
+  </a>
   {% endif %}
   {% if pagamento_demo %}
   <p class="demo-aviso">{{ icone('info') }} <span><b>Modo demonstração.</b> O Pix é simulado, sem cobrança.</span></p>
