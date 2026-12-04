@@ -209,3 +209,11 @@ def test_conta_nova_ve_passe_paga_e_ganha_boas_vindas_e_tour(client):
     # quem já tem conta não vê a oferta de novo ao entrar
     client.post("/sair")
     assert client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"}).location == "/perfil"
+
+
+def test_perfil_tem_atalho_do_tour_so_com_passe(client):
+    entrar(client)
+    assert 'href="/tour"' not in client.get("/perfil").get_data(as_text=True)
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
+    client.post(r.headers["Location"] + "/simular")
+    assert 'href="/tour"' in client.get("/perfil").get_data(as_text=True)

@@ -99,8 +99,9 @@
     </ul>
     {% set d = (pag.aprovado_em or pag.criado_em)[:10].split('-') %}
     <p class="nota">Comprado em {{ d[2] }}/{{ d[1] }}/{{ d[0] }} • R$ {{ '%.2f' | format(pag.valor_centavos / 100) | replace('.', ',') }} via Pix • Pagamento único, sem renovação.</p>
+    <div class="acoes"><a class="botao secundario" href="{{ url_for('main.tour') }}">{{ icone('bussola') }} Fazer o tour pelo app</a></div>
   {% else %}
-    <p class="muted">O Passe libera as conexões e o feed da Resenha por R$ {{ preco_passe }} na temporada. Cada correio enviado custa mais R$ {{ preco_correio }}.</p>
+    <p class="muted">O Passe libera o PP City sem limite, o calendário completo, a Resenha, o Meu par e as turmas por R$ {{ preco_passe }} na temporada. Cada correio enviado custa mais R$ {{ preco_correio }}.</p>
     <div class="acoes"><a class="botao" href="{{ url_for('passe.pagina') }}">{{ icone('estrela') }} Pegar o Passe</a></div>
   {% endif %}
 </section>
