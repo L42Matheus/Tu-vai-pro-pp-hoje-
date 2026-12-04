@@ -76,9 +76,9 @@
 </section>
 {% endif %}
 
-<section class="bloco" id="resenha">
+<section class="bloco" id="resenha" aria-labelledby="titulo-resenha-inicio">
   <div class="titulo-linha">
-    <h2 class="titulo-bloco">Resenha do PP</h2>
+    <h2 class="titulo-bloco" id="titulo-resenha-inicio">Resenha do PP</h2>
     <a href="{{ url_for('main.resenha') }}">Ver feed</a>
   </div>
   {% if resenha_posts %}

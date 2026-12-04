@@ -1579,10 +1579,31 @@ body.home .carrossel { margin-inline: 0; padding-inline: 0; scroll-padding-inlin
   }
   .inicio-painel.com-enquete { grid-template-areas: "contador enquete" "resenha enquete"; }
   .inicio-painel .contador-home { grid-area: contador; }
-  .inicio-painel #resenha { grid-area: resenha; }
   .inicio-painel .enquete-evento { grid-area: enquete; }
-  /* Sem enquete a Resenha sobe pra faixa roxa do topo: título claro pra não sumir. */
-  .inicio-painel:not(.com-enquete) #resenha .titulo-bloco { color: #fff; }
+  #resenha {
+    grid-area: resenha;
+    align-self: stretch;
+    grid-template-rows: auto 1fr auto;
+    gap: .75rem;
+    padding: 1.1rem 1.2rem 1rem;
+    background: var(--cartao);
+    border: 1px solid var(--linha-2);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+  }
+  #resenha .titulo-linha { flex-wrap: wrap; gap: .35rem .75rem; }
+  #resenha > .muted {
+    display: grid;
+    align-content: center;
+    padding: .6rem .8rem;
+    border: 1px dashed var(--linha);
+    border-radius: 12px;
+    background: var(--papel);
+    font-size: .9rem;
+  }
+  #resenha .carrossel { scrollbar-width: thin; }
+  #resenha .resenha-espaco:only-child { flex-basis: 100%; }
+  #resenha .cartao-agora { background: var(--papel); }
   .grade-boa { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grade-boa:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   body.home .carrossel > .oferta { flex-basis: calc((100% - 1.4rem) / 3); }
