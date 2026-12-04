@@ -228,14 +228,14 @@ def meu_sao_joao():
     return render_template("meu_sao_joao.html", c=contador,
                            limite_visitante=presencas.LIMITE_VISITANTE,
                            limite_atingido=presencas.limite_visitante_atingido(
-                               contador["qtd"], logado=esta_logado()))
+                               contador["qtd"], liberado=tem_passe()))
 
 
 @bp.post("/meu-sao-joao/dia/<int:dia>")
 def alternar_dia(dia):
     if not 1 <= dia <= g.usuario["total_dias"]:
         abort(400)
-    resultado = presencas.alternar(g.uid, dia, logado=esta_logado())
+    resultado = presencas.alternar(g.uid, dia, liberado=tem_passe())
     if resultado == "bloqueada" or (
         resultado == "limite_atingido" and not session.get("convite_passe_calendario")
     ):

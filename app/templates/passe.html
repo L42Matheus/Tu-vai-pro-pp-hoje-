@@ -17,11 +17,11 @@
   {% if veio_do_calendario %}
     <p class="kicker">{{ icone('ticket') }} Passe do PP · {{ edicao }}</p>
     <h1>Libera teu <em>Passe do PP</em></h1>
-    <p class="lead">Publica na Resenha, dá match e junta tua turma pro São João.</p>
+    <p class="lead">Marca todas as noites no calendário, publica na Resenha, dá match e junta tua turma.</p>
   {% elif veio_do_mapa %}
     <p class="kicker">{{ icone('pin') }} PP City</p>
     <h1>Segue no PP com <em>teu Passe</em></h1>
-    <p class="lead">Teu tempo de visita acabou. Entra na tua conta pra voltar ao mapa ou conhece o Passe da temporada.</p>
+    <p class="lead">Teu tempo de visita acabou. Com o Passe do PP tu volta pro mapa e usa ele a temporada toda.</p>
   {% else %}
     <h1>{{ edicao }}</h1>
   {% endif %}
@@ -57,11 +57,6 @@
   {% else %}
     <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'), origem=request.args.get('origem') if veio_do_calendario or veio_do_mapa else none)) }}">Criar conta ou entrar</a>
     <p class="nota">Depois de entrar, tu pode gerar o Pix.</p>
-    {% if veio_do_calendario %}
-    <p class="nota"><a href="{{ url_for('auth.entrar', proximo=url_for('main.meu_sao_joao')) }}">Entra pra marcar mais dias no calendário.</a> É grátis com tua conta.</p>
-    {% elif veio_do_mapa %}
-    <a class="botao fantasma cheio" href="{{ url_for('auth.entrar', proximo=url_for('city.mapa')) }}">{{ icone('pin') }} Entrar e voltar ao mapa</a>
-    {% endif %}
   {% endif %}
   {% if veio_do_calendario %}
   <a class="botao fantasma cheio passe-voltar-calendario" href="{{ url_for('main.meu_sao_joao') }}">
@@ -87,12 +82,12 @@
     <li>
       <span class="chip-icone cor-mato">{{ icone('pin') }}</span>
       <b>PP City</b>
-      <small>Mapa 3D do PP, grátis com tua conta.</small>
+      <small>Mapa 3D do PP sem limite de tempo.</small>
     </li>
   </ul>
 </section>
 
 {% if not tem_passe %}
-<p class="passe-gratis"><b>O Passe libera os recursos sociais e o selo da temporada.</b> Contador, enquetes e arte pro story são grátis.</p>
+<p class="passe-gratis"><b>Sem o Passe:</b> enquetes, arte pro story, até 3 noites no calendário e 1 minuto de prévia no PP City.</p>
 {% endif %}
 {% endblock %}

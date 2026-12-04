@@ -30,7 +30,7 @@
   <span class="chip-icone cor-milho">{{ icone('ticket') }}</span>
   <div class="corpo">
     <b>Quer marcar mais dias?</b>
-    <p>Entra na tua conta pra continuar teu calendário e conhecer o Passe do PP.</p>
+    <p>Com o Passe do PP tu marca todas as noites da temporada e ganha as conquistas.</p>
   </div>
   {{ icone('seta') }}
 </a>
@@ -47,7 +47,7 @@
   <div class="calendario">
     {% for dia in range(1, c.total + 1) %}
       {% if limite_atingido and dia not in c.dias %}
-      <a class="dia dia-limitado" href="{{ url_for('passe.pagina', origem='calendario') }}" aria-label="Dia {{ dia }}, entra pra marcar">{{ dia }}</a>
+      <a class="dia dia-limitado" href="{{ url_for('passe.pagina', origem='calendario') }}" aria-label="Dia {{ dia }}, libera com o Passe">{{ dia }}</a>
       {% else %}
       <form method="post" action="{{ url_for('main.alternar_dia', dia=dia) }}">
         <button type="submit" class="dia {{ 'marcado' if dia in c.dias }}" aria-pressed="{{ 'true' if dia in c.dias else 'false' }}" aria-label="Dia {{ dia }}{{ ', presente' if dia in c.dias }}">{{ dia }}</button>
@@ -55,7 +55,7 @@
       {% endif %}
     {% endfor %}
   </div>
-  <p class="nota">{% if limite_atingido %}Sem entrar, dá pra marcar até {{ limite_visitante }} dias. Toca num dia marcado pra desmarcar.{% else %}Toca num dia pra marcar (ou desmarcar) tua presença.{% endif %}</p>
+  <p class="nota">{% if limite_atingido %}Sem o Passe, dá pra marcar até {{ limite_visitante }} dias. Toca num dia marcado pra desmarcar.{% else %}Toca num dia pra marcar (ou desmarcar) tua presença.{% endif %}</p>
 </section>
 
 <section class="cartao">

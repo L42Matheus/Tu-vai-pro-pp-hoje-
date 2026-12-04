@@ -17,6 +17,11 @@ def token(c):
     return {"X-CSRF": "tok"}
 
 
+def dar_passe(c):
+    r = c.post("/passe/comprar", data={"aceite": "sim"})
+    c.post(r.headers["Location"] + "/simular")
+
+
 PALCO = {"nome": "Palco principal", "tipo": "palco", "descricao": "Shows a partir das 21h", "lat": -7.2240, "lon": -35.8875}
 
 
@@ -76,7 +81,10 @@ def test_visita_ao_mapa_expira_sem_reiniciar_ao_atualizar(app, monkeypatch):
     assert "Teu tempo de visita acabou" in pagina_passe
     assert 'href="/explorar" aria-label="Voltar para Explorar"' in pagina_passe
 
+    # conta grátis não libera o mapa: só o Passe
     visita.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    assert visita.get("/pp-city").location == oferta
+    dar_passe(visita)
     pagina = visita.get("/pp-city").get_data(as_text=True)
     assert "pp-city-mapa" in pagina and "data-segundos" not in pagina
     assert visita.get("/pp-city/cena.json").status_code == 200
@@ -101,6 +109,8 @@ def test_visita_mantem_prazo_ao_navegar_e_trocar_de_sessao(app, monkeypatch):
     assert visita.get("/pp-city").location == "/passe?origem=pp-city"
 
     visita.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    assert visita.get("/pp-city").location == "/passe?origem=pp-city"  # conta sem Passe
+    dar_passe(visita)
     assert visita.get("/pp-city").status_code == 200
     visita.post("/sair")
     assert visita.get("/pp-city").location == "/passe?origem=pp-city"
@@ -127,7 +137,7 @@ def test_galera_marca_ponto_e_tres_denuncias_tiram_do_ar(app):
     assert visita.post("/pp-city/marcacoes", json=MARCA).status_code == 401
     assert "Entra na tua conta pra marcar" in visita.get("/pp-city").get_data(as_text=True)
     assert 'data-acao="marcar"' not in visita.get("/pp-city").get_data(as_text=True)
-    ze = pessoa(app, "Zé", "ze@e.com", passe=False)
+    ze = pessoa(app, "Zé", "ze@e.com")  # com Passe: sem ele, o mapa não abre depois da prévia
     assert "Ajuda a montar o mapa" in ze.get("/pp-city").get_data(as_text=True)
     assert 'data-acao="marcar"' in ze.get("/pp-city").get_data(as_text=True)
     assert ze.post("/pp-city/marcacoes", json=MARCA).status_code == 400  # sem csrf
@@ -204,8 +214,10 @@ def test_aba_anonima_nao_renova_a_previa_sem_limite(app, monkeypatch):
     anonima = app.test_client()
     assert anonima.get("/pp-city").location == "/passe?origem=pp-city"
     assert anonima.get("/pp-city/cena.json").status_code == 403
-    # entrar na conta continua liberando o mapa
+    # conta grátis no mesmo IP também não ganha prévia nova; com o Passe, o mapa abre
     anonima.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    assert anonima.get("/pp-city").location == "/passe?origem=pp-city"
+    dar_passe(anonima)
     assert anonima.get("/pp-city").status_code == 200
     # outro IP tem as prévias dele
     outro = app.test_client()

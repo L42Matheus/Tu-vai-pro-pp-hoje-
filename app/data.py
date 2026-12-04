@@ -17,6 +17,7 @@ PASSE = {
         ("coracao", "fogo", "Meu par de forró", "Dá match e conversa."),
         ("pessoas", "ceu", "Bora junto", "Cria turmas e participa dos chats."),
         ("carta", "chita", "Correio elegante", "Recebe e retribui bilhetes."),
+        ("calendario", "noite", "Meu São João completo", "Marca todas as noites e ganha as conquistas."),
         ("estrela", "milho", "Selo do Passe", "Aparece no perfil e no story."),
     ],
 }

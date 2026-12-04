@@ -104,9 +104,11 @@ def limitar_visita_ao_mapa():
         return
     from .lojista import lojista_atual
 
+    from .passe import tem_passe
     g.city_logado = esta_logado()
     g.city_tempo_restante = None
-    if g.city_logado or lojista_atual() is not None:
+    # mapa liberado: quem tem o Passe, as lojas (marcam a barraca) e a moderação
+    if (g.city_logado and tem_passe(g.uid)) or lojista_atual() is not None or _admin():
         return
 
     agora = time()

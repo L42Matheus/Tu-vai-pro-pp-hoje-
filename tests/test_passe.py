@@ -79,7 +79,7 @@ def test_visitante_so_pode_marcar_tres_presencas(client):
     assert "Libera teu" in oferta and "R$ 15,90" in oferta and "Continuar no calendário" in oferta
     calendario = client.get("/meu-sao-joao").get_data(as_text=True)
     assert 'aria-label="Dia 16, presente"' in calendario and convite in calendario
-    assert 'aria-label="Dia 22, entra pra marcar"' in calendario
+    assert 'aria-label="Dia 22, libera com o Passe"' in calendario
     assert client.post("/meu-sao-joao/dia/22").location == "/passe?origem=calendario"
     assert 'aria-label="Dia 22, presente"' not in client.get("/meu-sao-joao").get_data(as_text=True)
 
@@ -90,10 +90,14 @@ def test_visitante_so_pode_marcar_tres_presencas(client):
     assert client.post("/meu-sao-joao/dia/16").location == "/passe?origem=calendario"
 
 
-def test_login_sem_passe_libera_calendario_e_preserva_presencas(client):
+def test_conta_sem_passe_continua_no_limite_e_passe_libera_o_calendario(client):
     for dia in (1, 2, 3):
         client.post(f"/meu-sao-joao/dia/{dia}")
     entrar(client)
+    # conta grátis não libera: o 4º dia continua pedindo o Passe
+    assert client.post("/meu-sao-joao/dia/5").location == "/passe?origem=calendario"
+    r = client.post("/passe/comprar", data={"aceite": "sim"})
+    client.post(r.headers["Location"] + "/simular")
     for dia in (5, 9, 12, 22, 30):
         assert client.post(f"/meu-sao-joao/dia/{dia}").location == "/meu-sao-joao"
     pagina = client.get("/meu-sao-joao").get_data(as_text=True)
@@ -113,7 +117,7 @@ def test_visitante_preserva_marcacoes_que_ja_passavam_do_limite(client, app):
     assert client.post("/meu-sao-joao/dia/7").location == "/passe?origem=calendario"
     pagina = client.get("/meu-sao-joao").get_data(as_text=True)
     assert all(f'aria-label="Dia {dia}, presente"' in pagina for dia in range(1, 7))
-    assert 'aria-label="Dia 7, entra pra marcar"' in pagina
+    assert 'aria-label="Dia 7, libera com o Passe"' in pagina
 
 
 def test_pagina_mostra_preco(client):
