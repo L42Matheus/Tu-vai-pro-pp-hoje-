@@ -10,7 +10,7 @@ CORREIO_CENTAVOS = 199
 PASSE = {
     "produto": "passe-2027",
     "nome": "Passe do PP",
-    "preco_centavos": 1490,
+    "preco_centavos": 1590,
     "validade": "toda a temporada do São João 2027",
     "beneficios": [
         ("balao", "noite", "Resenha", "Publica looks, comenta e reage."),

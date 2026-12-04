@@ -48,7 +48,7 @@ def test_sem_passe_le_e_escreve_antes_de_postar(app):
     for c in (sem, anon):
         pagina = html(c)
         assert len(ids_posts(pagina)) == 5 and "post numero 4" in pagina
-        assert "R$ 14,90" in pagina and 'id="form-post"' in pagina
+        assert "R$ 15,90" in pagina and 'id="form-post"' in pagina
         assert "Participa com o Passe do PP" not in pagina
         assert "Respeito sempre" in pagina and "3 denúncias de pessoas diferentes" in pagina
     envio = {"tipo": "resenha", "texto": "Meu primeiro rascunho"}

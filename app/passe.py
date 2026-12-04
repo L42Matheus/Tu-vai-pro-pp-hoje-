@@ -44,7 +44,7 @@ def contexto_passe():
 
 
 def preco_formatado(centavos: int = None) -> str:
-    """1490 -> '14,90'"""
+    """1590 -> '15,90'"""
     centavos = data.PASSE["preco_centavos"] if centavos is None else centavos
     return f"{centavos // 100},{centavos % 100:02d}"
 

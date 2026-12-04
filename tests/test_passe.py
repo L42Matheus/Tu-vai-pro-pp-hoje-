@@ -76,7 +76,7 @@ def test_visitante_so_pode_marcar_quatro_presencas(client):
     resposta = client.post("/meu-sao-joao/dia/16")
     assert resposta.status_code == 303 and resposta.location == "/passe?origem=calendario"
     oferta = client.get(resposta.location).get_data(as_text=True)
-    assert "Libera teu" in oferta and "R$ 14,90" in oferta and "Continuar no calendário" in oferta
+    assert "Libera teu" in oferta and "R$ 15,90" in oferta and "Continuar no calendário" in oferta
     calendario = client.get("/meu-sao-joao").get_data(as_text=True)
     assert 'aria-label="Dia 16, presente"' in calendario and convite in calendario
     assert 'aria-label="Dia 22, entra pra marcar"' in calendario
@@ -118,7 +118,7 @@ def test_visitante_preserva_marcacoes_que_ja_passavam_do_limite(client, app):
 
 def test_pagina_mostra_preco(client):
     html = client.get("/passe").get_data(as_text=True)
-    assert "R$ 14,90" in html and "Modo demonstração" in html
+    assert "R$ 15,90" in html and "Modo demonstração" in html
 
 
 def test_comprar_exige_login_e_aceite(client):
@@ -132,7 +132,7 @@ def test_comprar_exige_login_e_aceite(client):
 def test_fluxo_demonstracao_libera_social(client):
     pag = gerar_pix(client)
     html = client.get(f"/passe/pagamento/{pag}").get_data(as_text=True)
-    assert "Simular pagamento aprovado" in html and "R$ 14,90" in html
+    assert "Simular pagamento aprovado" in html and "R$ 15,90" in html
     assert client.get(f"/passe/pagamento/{pag}/status").get_json() == {"status": "pendente"}
     client.post(f"/passe/pagamento/{pag}/simular")
     assert client.get(f"/passe/pagamento/{pag}/status").get_json() == {"status": "aprovado"}
@@ -155,7 +155,7 @@ def test_mercadopago_webhook_aprova(app, client):
     app.extensions["pagamentos"] = falso
     pag = gerar_pix(client)
     assert falso.ultimo["email"] == "teste@exemplo.com"
-    assert falso.ultimo["valor"] == 1490 and falso.ultimo["ref"] == f"tuvai-{pag}"
+    assert falso.ultimo["valor"] == 1590 and falso.ultimo["ref"] == f"tuvai-{pag}"
     html = client.get(f"/passe/pagamento/{pag}").get_data(as_text=True)
     assert "00020126PIXREAL" in html and "Simular" not in html
     # simular não existe com provedor real
