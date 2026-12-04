@@ -47,8 +47,8 @@ DENUNCIAS_PARA_ESCONDER = 3
 MAX_MARCACOES_POR_PESSOA = 5
 PREVIA_SEGUNDOS = 60
 COOKIE_VISITA = "pp_city_visita"
-# Contra aba anônima / limpar cookies: cada IP ganha no máximo PREVIAS_POR_IP prévias por dia.
-PREVIAS_POR_IP = 3
+# Contra aba anônima / limpar cookies: cada IP ganha só PREVIAS_POR_IP prévia(s) por dia.
+PREVIAS_POR_IP = 1
 JANELA_PREVIAS = 24 * 3600
 # Só aceita pontos dentro da área da maquete (centro da cena.json ± ~520 m)
 LIMITES = {"lat": (-7.2280, -7.2180), "lon": (-35.8930, -35.8830)}
