@@ -175,7 +175,13 @@ def _quem_vai(comparecem):
 @bp.get("/bem-vindo")
 def bem_vindo():
     """Tela de apresentação: aparece na primeira vez que a pessoa abre o app."""
-    return render_template("bem_vindo.html")
+    return render_template("bem_vindo.html", tour=False)
+
+
+@bp.get("/tour")
+def tour():
+    """Tour pelo app (depois de pagar o Passe): as mesmas telas da apresentação, com atalho pra cada recurso."""
+    return render_template("bem_vindo.html", tour=True, nome=g.usuario["nome"] if esta_logado() else None)
 
 
 @bp.get("/conexoes")

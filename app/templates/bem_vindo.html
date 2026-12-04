@@ -40,8 +40,13 @@
         <img class="logo-app" src="{{ url_for('static', filename='icones/icone-512.png') }}" alt="">
         <h1 class="marca-grande" aria-label="aPPZeiros">a<span class="marca-pp">PP</span>Zeiros</h1>
       </div>
+      {% if tour %}
+      <p class="slogan">Bem-vindo(a){% if nome %}, {{ nome }}{% endif %}!</p>
+      <p class="texto-slide">Teu Passe tá ativo. Bora conhecer o que tem no app?</p>
+      {% else %}
       <p class="slogan">Tu vai pro PP hoje?</p>
       <p class="texto-slide">O app de quem vive o São João de Campina Grande.</p>
+      {% endif %}
     </section>
     <section class="slide slide-recurso slide-city">
       <div class="apres-previa previa-city" aria-hidden="true">
@@ -63,6 +68,7 @@
       </div>
       <h2>Conta teus dias no PP</h2>
       <p class="texto-slide">Marca cada noite no Parque do Povo, ganha títulos e compartilha teu RG Junino.</p>
+      {% if tour %}<a class="apres-link-city" href="{{ url_for('main.meu_sao_joao') }}">Abrir meu calendário {{ icone('seta') }}</a>{% endif %}
     </section>
     <section class="slide slide-recurso slide-par">
       <div class="apres-previa previa-par" aria-hidden="true">
@@ -75,6 +81,7 @@
       </div>
       <h2>Correio elegante e Meu par</h2>
       <p class="texto-slide">Manda uma cantada ou descobre quem também tá procurando um par pra dançar.</p>
+      {% if tour %}<a class="apres-link-city" href="{{ url_for('main.meu_par') }}">Abrir o Meu par {{ icone('seta') }}</a>{% endif %}
     </section>
     <section class="slide slide-recurso slide-turmas">
       <div class="apres-previa previa-turmas" aria-hidden="true">
@@ -86,6 +93,7 @@
       </div>
       <h2>Bora junto?</h2>
       <p class="texto-slide">Entra numa turma ou cria a tua pra combinar encontros, conversar e guardar memórias do São João.</p>
+      {% if tour %}<a class="apres-link-city" href="{{ url_for('turmas.lista') }}">Ver as turmas {{ icone('seta') }}</a>{% endif %}
     </section>
     <section class="slide slide-recurso slide-resenha">
       <div class="apres-previa previa-resenha" aria-hidden="true">
@@ -98,6 +106,7 @@
       </div>
       <h2>Resenha do PP</h2>
       <p class="texto-slide">Vê o que tá rolando no Parque do Povo, confere os looks da noite e fica de olho nos achados e perdidos.</p>
+      {% if tour %}<a class="apres-link-city" href="{{ url_for('main.participar_resenha') }}">Abrir a Resenha {{ icone('seta') }}</a>{% endif %}
     </section>
   </div>
 
@@ -108,8 +117,12 @@
       {% endfor %}
     </nav>
     <button class="botao milho cheio" type="button" id="proximo">Próximo {{ icone('seta') }}</button>
+    {% if tour %}
+    <a class="botao milho cheio" href="{{ url_for('main.inicio') }}" id="comecar" data-fim hidden>Bora pro PP!</a>
+    {% else %}
     <a class="botao milho cheio" href="{{ url_for('auth.entrar', proximo=url_for('main.participar_resenha')) }}" id="comecar" data-fim hidden>Criar conta ou entrar</a>
     <a class="explorar" href="{{ url_for('main.inicio') }}" data-fim>Explorar primeiro</a>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

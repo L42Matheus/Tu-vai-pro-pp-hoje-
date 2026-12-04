@@ -2171,3 +2171,9 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .market-card-vitrine:has(.market-card-selo) .market-card-logo { margin-top: 1.2rem; }
 .market-hero > div { max-width: 86%; }
 .market-hero-balao { width: 2.6rem; }
+/* boas-vindas depois do Passe */
+.passe-boas-vindas { display: grid; gap: .7rem; }
+.passe-boas-vindas h2 { margin: 0; }
+.passe-ganhou { list-style: none; margin: 0 0 .3rem; padding: 0; display: grid; gap: .45rem; }
+.passe-ganhou li { display: flex; align-items: center; gap: .55rem; font-weight: 600; font-size: .92rem; }
+.passe-ganhou .ic { color: var(--brasa); }

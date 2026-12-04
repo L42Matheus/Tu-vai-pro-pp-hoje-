@@ -4,6 +4,7 @@
 {% block appbar %}Passe do PP{% endblock %}
 {% set veio_do_calendario = request.args.get('origem') == 'calendario' and not tem_passe %}
 {% set veio_do_mapa = request.args.get('origem') == 'pp-city' and not tem_passe %}
+{% set veio_da_conta = request.args.get('origem') == 'conta' and logado and not tem_passe %}
 
 {% block voltar_topo %}
   {% if veio_do_mapa %}
@@ -14,7 +15,11 @@
 {% endblock %}
 
 {% block hero %}
-  {% if veio_do_calendario %}
+  {% if veio_da_conta %}
+    <p class="kicker">{{ icone('check') }} Conta criada</p>
+    <h1>Tua conta tá <em>pronta!</em></h1>
+    <p class="lead">Agora libera o Passe do PP e usa o app inteiro na temporada: mapa sem limite, calendário completo, Resenha, Meu par e turmas.</p>
+  {% elif veio_do_calendario %}
     <p class="kicker">{{ icone('ticket') }} Passe do PP · {{ edicao }}</p>
     <h1>Libera teu <em>Passe do PP</em></h1>
     <p class="lead">Marca todas as noites no calendário, publica na Resenha, dá match e junta tua turma.</p>
@@ -38,7 +43,7 @@
   </div>
 </section>
 {% else %}
-<section class="cartao passe-compra{{ ' passe-compra-calendario' if veio_do_calendario or veio_do_mapa }}" aria-labelledby="preco-passe">
+<section class="cartao passe-compra{{ ' passe-compra-calendario' if veio_do_calendario or veio_do_mapa or veio_da_conta }}" aria-labelledby="preco-passe">
   <div>
     <h2 class="passe-valor" id="preco-passe">R$ {{ preco_passe }}</h2>
     <p class="muted">Pagamento único para toda a temporada.</p>
@@ -54,6 +59,7 @@
     </label>
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix</button>
   </form>
+  {% if veio_da_conta %}<a class="botao fantasma cheio" href="{{ depois }}">Agora não</a>{% endif %}
   {% else %}
     <a class="botao cheio" href="{{ url_for('auth.entrar', proximo=url_for('passe.pagina', resenha=request.args.get('resenha'), origem=request.args.get('origem') if veio_do_calendario or veio_do_mapa else none)) }}">Criar conta ou entrar</a>
     <p class="nota">Depois de entrar, tu pode gerar o Pix.</p>

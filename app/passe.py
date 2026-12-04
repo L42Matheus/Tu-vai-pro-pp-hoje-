@@ -99,7 +99,9 @@ def pagina():
         (g.uid, data.PASSE["produto"], PENDENTE)).fetchone()
     if pendente is not None and _sincronizar(pendente) != PENDENTE:
         pendente = None
-    return render_template("passe.html", passe=data.PASSE, pendente=pendente)
+    from .auth import proximo_seguro
+    depois = proximo_seguro(request.args.get("proximo"), url_for("main.inicio"))
+    return render_template("passe.html", passe=data.PASSE, pendente=pendente, depois=depois)
 
 
 @bp.post("/passe/comprar")
@@ -186,7 +188,7 @@ def pagamento(pag_id):
     if status == APROVADO:
         if row["retorno_resenha"]:
             return redirect(url_for("main.participar_resenha", filtro=row["retorno_resenha"]))
-        return render_template("passe_ok.html", passe=data.PASSE)
+        return render_template("passe_ok.html", passe=data.PASSE, nome=g.usuario["nome"])
     return render_template("pagamento.html", pag=row, status=status, passe=data.PASSE)
 
 

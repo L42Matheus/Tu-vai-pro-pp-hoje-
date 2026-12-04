@@ -193,3 +193,19 @@ def test_provedor_padrao_sem_token_e_simulado():
 def test_manifest_e_icones(client):
     assert client.get("/static/manifest.webmanifest").status_code == 200
     assert client.get("/static/icones/icone-192.png").status_code == 200
+
+
+def test_conta_nova_ve_passe_paga_e_ganha_boas_vindas_e_tour(client):
+    r = client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
+    assert r.location.startswith("/passe?origem=conta")
+    oferta = client.get(r.location).get_data(as_text=True)
+    assert "Tua conta tá" in oferta and "Gerar Pix" in oferta and "Agora não" in oferta
+    pix = client.post("/passe/comprar", data={"aceite": "sim"}).location
+    ok = client.post(pix + "/simular", follow_redirects=True).get_data(as_text=True)
+    assert "Bem-vindo(a) ao PP" in ok and "Lu" in ok and 'href="/tour"' in ok and "PP City sem limite" in ok
+    tour = client.get("/tour").get_data(as_text=True)
+    assert "Teu Passe tá ativo" in tour and "Bora pro PP!" in tour and 'href="/meu-par"' in tour
+    assert "Criar conta ou entrar" not in tour
+    # quem já tem conta não vê a oferta de novo ao entrar
+    client.post("/sair")
+    assert client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"}).location == "/perfil"

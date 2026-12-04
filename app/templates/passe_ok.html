@@ -5,17 +5,33 @@
 
 {% block hero %}
   <p class="kicker">{{ icone('check') }} Pagamento confirmado</p>
-  <h1>Bem-vindo(a) ao <em>Passe do PP!</em></h1>
-  <p class="lead">Teu acesso à Resenha e às conversas está liberado até o fim da temporada.</p>
+  <h1>Bem-vindo(a) ao PP{% if nome %}, <em>{{ nome }}</em>{% endif %}!</h1>
+  <p class="lead">Teu Passe tá ativo até o fim da temporada. Agora o app é todo teu.</p>
 {% endblock %}
 
 {% block conteudo %}
+<section class="cartao passe-boas-vindas">
+  <h2>{{ icone('estrela') }} O que tu ganhou</h2>
+  <ul class="passe-ganhou">
+    <li>{{ icone('pin') }} PP City sem limite de tempo</li>
+    <li>{{ icone('calendario') }} Calendário completo e conquistas</li>
+    <li>{{ icone('balao') }} Resenha: publica, comenta e reage</li>
+    <li>{{ icone('coracao') }} Meu par de forró e conversas</li>
+    <li>{{ icone('pessoas') }} Turmas e chats do Bora junto</li>
+    <li>{{ icone('ticket') }} Selo do Passe no perfil e no story</li>
+  </ul>
+  <a class="botao milho cheio" href="{{ url_for('main.tour') }}">{{ icone('bussola') }} Fazer o tour pelo app</a>
+  <a class="botao fantasma cheio" href="{{ url_for('main.inicio') }}">Agora não, ir pro início</a>
+</section>
+
+<h2 class="titulo-bloco">Ou já começa por aqui</h2>
 <section class="grade">
+  <a class="atalho" href="{{ url_for('city.mapa') }}"><span class="chip-icone cor-mato">{{ icone('pin') }}</span><b>PP City</b><small>Acha palcos e barracas</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_sao_joao') }}"><span class="chip-icone cor-noite">{{ icone('calendario') }}</span><b>Meu São João</b><small>Marca tuas noites</small></a>
   <a class="atalho" href="{{ url_for('main.participar_resenha', filtro='look') }}"><span class="chip-icone cor-chita">{{ icone('imagem') }}</span><b>Look da noite</b><small>Vê as fotos e publica teu look</small></a>
-  <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Descobre quem te mandou</small></a>
-  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-chita">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Quem combina contigo</small></a>
+  <a class="atalho" href="{{ url_for('main.meu_par') }}"><span class="chip-icone cor-fogo">{{ icone('coracao') }}</span><b>Meu par de forró</b><small>Quem combina contigo</small></a>
   <a class="atalho" href="{{ url_for('turmas.lista') }}"><span class="chip-icone cor-ceu">{{ icone('pessoas') }}</span><b>Bora junto?</b><small>Entra numa turma</small></a>
-  <a class="atalho" href="{{ url_for('main.meu_sao_joao') }}"><span class="chip-icone cor-milho">{{ icone('estrela') }}</span><b>Teu selo</b><small>Já aparece no story</small></a>
+  <a class="atalho" href="{{ url_for('main.correio') }}"><span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b><small>Descobre quem te mandou</small></a>
 </section>
 <p class="rodape">Pagamento único: sem mensalidade e sem renovação automática.</p>
 {% endblock %}

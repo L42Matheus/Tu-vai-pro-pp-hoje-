@@ -118,7 +118,8 @@ def _entrar(conta, proximo):
         flash("Essa conta está indisponível.")
         return redirect(url_for("auth.entrar", proximo=proximo))
     session["versao_senha"] = assinatura_senha(conta["senha_hash"])
-    return redirect(proximo)
+    from .auth import destino_depois_de_entrar
+    return redirect(destino_depois_de_entrar(proximo))
 
 
 @bp.post("/entrar")

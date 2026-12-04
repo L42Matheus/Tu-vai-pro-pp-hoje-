@@ -192,6 +192,7 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
     atual = g.uid
     atual_logado = esta_logado(atual)
     row = db.execute("SELECT user_id FROM identidades WHERE provedor = ? AND sub = ?", (provedor, sub)).fetchone()
+    nova = row is None
     if row:
         conta = row["user_id"]
         if conta != atual and not atual_logado:
@@ -218,7 +219,20 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
     session["uid"] = conta
     if rascunho:
         session["rascunho_resenha"] = rascunho
+    if nova:
+        session["conta_nova"] = True  # a primeira tela depois do cadastro é a oferta do Passe
     return conta
+
+
+def destino_depois_de_entrar(proximo: str) -> str:
+    """Conta recém-criada e sem Passe vê primeiro a oferta do Passe (com 'Agora não' pro destino)."""
+    from .passe import tem_passe
+    nova = session.pop("conta_nova", False)
+    # quem já está a caminho do Passe (ou de completar o perfil pra comprar) segue o caminho que estava
+    a_caminho = proximo.startswith(("/passe", "/perfil/editar", "/resenha/participar"))
+    if nova and not a_caminho and not tem_passe(session.get("uid")):
+        return url_for("passe.pagina", origem="conta", proximo=proximo)
+    return proximo
 
 
 # ------------------------------------------------------------------ rotas
@@ -274,7 +288,7 @@ def google_retorno():
         flash("Essa conta foi banida por violar as regras da comunidade.")
         return redirect(url_for("main.inicio"))
     flash("Pronto, tu entrou! Teu São João tá salvo na tua conta.")
-    return redirect(pendente["proximo"])
+    return redirect(destino_depois_de_entrar(pendente["proximo"]))
 
 
 def demo_disponivel():
@@ -308,7 +322,7 @@ def entrar_demo():
         flash("Essa conta foi banida por violar as regras da comunidade.")
         return redirect(url_for("main.inicio"))
     flash("Pronto, tu entrou! (modo demonstração)")
-    return redirect(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil")))
+    return redirect(destino_depois_de_entrar(proximo_seguro(request.form.get("proximo"), url_for("auth.perfil"))))
 
 
 @bp.post("/sair")

@@ -56,7 +56,9 @@ def test_login_demo_leva_dados_do_visitante(client):
     visitante = uid(client)
     r = client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"}, follow_redirects=True)
     html = r.get_data(as_text=True)
-    assert "Pronto, tu entrou" in html and "2/30 dias" in html
+    # conta nova: primeiro a oferta do Passe, com "Agora não" pro perfil
+    assert "Pronto, tu entrou" in html and "Tua conta tá" in html and 'href="/perfil">Agora não' in html
+    assert "2/30 dias" in client.get("/perfil").get_data(as_text=True)
     assert uid(client) == visitante  # o visitante virou a conta
 
 
@@ -242,7 +244,8 @@ def test_cadastro_com_confirmacao_e_recuperacao(app, client, monkeypatch):
     assert enviar_formulario("/entrar", email="lu@example.com", senha=senha).location.startswith("/entrar")
     confirmacao = links[-1]
     assert app.test_client().get(confirmacao).status_code == 404
-    assert enviar_formulario(confirmacao).location == destino
+    # conta nova vê a oferta do Passe; "Agora não" volta pro destino
+    assert enviar_formulario(confirmacao).location == "/passe?origem=conta&proximo=/resenha?filtro%3Dlook"
     assert client.get("/perfil").status_code == 200
     enviar_formulario("/senha", email="lu@example.com")
     redefinir = links[-1]
