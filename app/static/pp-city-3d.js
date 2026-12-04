@@ -439,13 +439,14 @@ const v = new THREE.Vector3();
 function posicionarPinos() {
   const w = caixa.clientWidth, h = caixa.clientHeight;
   for (const [id, m] of marcadores) {
-    v.set(m.x, (m.y || 0) + 6, m.z).project(camera);
+    // a ponta do pino fica cravada no chão (antes ficava 6 m no ar e escorregava ao mover o mapa)
+    v.set(m.x, m.y || 0, m.z).project(camera);
     const visivel = v.z < 1 && (id === 'previa' || passaFiltro(m.p)) && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2;
     m.el.hidden = !visivel;
     if (visivel) {
       m.sx = (v.x + 1) / 2 * w;
       m.sy = (1 - v.y) / 2 * h;
-      m.el.style.transform = `translate(${m.sx}px, ${m.sy}px) translate(-50%, -100%)`;
+      m.el.style.transform = `translate(${m.sx}px, ${m.sy}px) translate(-50%, calc(-100% - 5px))`;  // 5px = bico
     }
   }
   if (aberto) {
