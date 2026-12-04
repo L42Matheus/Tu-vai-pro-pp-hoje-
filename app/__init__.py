@@ -47,8 +47,11 @@ def create_app(config: dict = None) -> Flask:
     os.makedirs(app.config["FOTOS_DIR"], exist_ok=True)
     app.config.setdefault("MAX_CONTENT_LENGTH", 4 * 1024 * 1024)
 
-    # Railway fica atrás de um proxy: usa o host/esquema reais nas URLs externas
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+    # Railway fica atrás de um proxy: usa o host/esquema reais nas URLs externas e, só lá, o IP real
+    # de quem acessa (vem no X-Forwarded-For). Fora do Railway o cabeçalho é ignorado pra ninguém se
+    # passar por outro IP (ex.: 127.0.0.1 e o modo demonstração).
+    no_railway = bool(os.environ.get("RAILWAY_ENVIRONMENT"))
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1 if no_railway else 0, x_proto=1, x_host=1)
     app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
     app.extensions["google"] = auth.criar_google(app.config)
 

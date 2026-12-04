@@ -193,3 +193,23 @@ def test_agora_json(app):
     r = visita.get("/pp-city/agora.json").json
     assert {"dia", "shows", "evento", "barracas", "pontos", "turmas"} <= set(r)
     assert r["turmas"] == [] and r["barracas"] == 0
+
+
+def test_aba_anonima_nao_renova_a_previa_sem_limite(app, monkeypatch):
+    agora = 1000
+    monkeypatch.setattr(city, "time", lambda: agora)
+    # cada aba anônima é um navegador "novo", mas do mesmo IP
+    for _ in range(city.PREVIAS_POR_IP):
+        assert 'data-segundos="60"' in app.test_client().get("/pp-city").get_data(as_text=True)
+    anonima = app.test_client()
+    assert anonima.get("/pp-city").location == "/passe?origem=pp-city"
+    assert anonima.get("/pp-city/cena.json").status_code == 403
+    # entrar na conta continua liberando o mapa
+    anonima.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    assert anonima.get("/pp-city").status_code == 200
+    # outro IP tem as prévias dele
+    outro = app.test_client()
+    assert 'data-segundos="60"' in outro.get("/pp-city", environ_base={"REMOTE_ADDR": "10.0.0.9"}).get_data(as_text=True)
+    # passado um dia, o IP ganha prévias de novo
+    agora += city.JANELA_PREVIAS + 1
+    assert 'data-segundos="60"' in app.test_client().get("/pp-city").get_data(as_text=True)

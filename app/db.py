@@ -92,6 +92,11 @@ CREATE TABLE IF NOT EXISTS contas_email (
     senha_hash TEXT NOT NULL,
     verificado INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS city_previas (
+    ip TEXT NOT NULL,
+    criado_em REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS city_previas_ip ON city_previas (ip, criado_em);
 CREATE TABLE IF NOT EXISTS tentativas_auth (
     chave TEXT PRIMARY KEY,
     inicio INTEGER NOT NULL,

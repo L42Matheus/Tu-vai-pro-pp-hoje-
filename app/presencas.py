@@ -2,7 +2,7 @@
 
 from .db import get_db
 
-LIMITE_VISITANTE = 4
+LIMITE_VISITANTE = 3
 
 
 def limite_visitante_atingido(qtd: int, *, logado: bool) -> bool:

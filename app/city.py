@@ -12,6 +12,7 @@ Pontos:
 """
 from __future__ import annotations
 
+import hashlib
 import hmac
 from math import ceil
 from pathlib import Path
@@ -46,8 +47,30 @@ DENUNCIAS_PARA_ESCONDER = 3
 MAX_MARCACOES_POR_PESSOA = 5
 PREVIA_SEGUNDOS = 60
 COOKIE_VISITA = "pp_city_visita"
+# Contra aba anônima / limpar cookies: cada IP ganha no máximo PREVIAS_POR_IP prévias por dia.
+PREVIAS_POR_IP = 3
+JANELA_PREVIAS = 24 * 3600
 # Só aceita pontos dentro da área da maquete (centro da cena.json ± ~520 m)
 LIMITES = {"lat": (-7.2280, -7.2180), "lon": (-35.8930, -35.8830)}
+
+
+def _ip_embaralhado() -> str:
+    """Guarda só um hash do IP (com a chave do app), nunca o número em si."""
+    ip = request.remote_addr or "-"
+    return hashlib.sha256(f"{current_app.secret_key}:{ip}".encode()).hexdigest()[:32]
+
+
+def _nova_previa(agora: float) -> float:
+    """Prazo de uma prévia nova; se o IP já gastou as prévias do dia, o prazo já nasce vencido."""
+    db = get_db()
+    ip = _ip_embaralhado()
+    db.execute("DELETE FROM city_previas WHERE criado_em < ?", (agora - JANELA_PREVIAS,))
+    usadas = db.execute("SELECT COUNT(*) FROM city_previas WHERE ip = ? AND criado_em >= ?",
+                        (ip, agora - JANELA_PREVIAS)).fetchone()[0]
+    if usadas >= current_app.config.get("PP_CITY_PREVIAS_POR_IP", PREVIAS_POR_IP):
+        return agora
+    db.execute("INSERT INTO city_previas (ip, criado_em) VALUES (?, ?)", (ip, agora))
+    return agora + PREVIA_SEGUNDOS
 
 
 def _assinatura_visita():
@@ -90,8 +113,12 @@ def limitar_visita_ao_mapa():
     prazo_navegador = _prazo_do_navegador()
     prazo = g.usuario["pp_city_prazo_visita"]
     if prazo is None or (prazo_navegador is not None and prazo_navegador < prazo):
-        prazo_inicial = (prazo_navegador if prazo_navegador is not None
-                         else session.get("pp_city_prazo_visita", agora + PREVIA_SEGUNDOS))
+        if prazo_navegador is not None:
+            prazo_inicial = prazo_navegador
+        elif "pp_city_prazo_visita" in session:
+            prazo_inicial = session["pp_city_prazo_visita"]
+        else:
+            prazo_inicial = _nova_previa(agora)  # visitante novo (ou aba anônima): conta pro IP
         db = get_db()
         prazo = db.execute(
             """UPDATE usuarios SET pp_city_prazo_visita = CASE

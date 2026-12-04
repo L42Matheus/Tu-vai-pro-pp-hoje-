@@ -66,9 +66,9 @@ def test_gratis_continua_gratis(client):
     assert client.post("/meu-sao-joao/dia/1").status_code == 302
 
 
-def test_visitante_so_pode_marcar_quatro_presencas(client):
+def test_visitante_so_pode_marcar_tres_presencas(client):
     convite = 'id="convite-passe-presencas"'
-    for dia in (4, 9, 12):
+    for dia in (4, 9):
         resposta = client.post(f"/meu-sao-joao/dia/{dia}")
         assert resposta.location == "/meu-sao-joao"
         assert convite not in client.get(resposta.location).get_data(as_text=True)
@@ -91,14 +91,14 @@ def test_visitante_so_pode_marcar_quatro_presencas(client):
 
 
 def test_login_sem_passe_libera_calendario_e_preserva_presencas(client):
-    for dia in (1, 2, 3, 4):
+    for dia in (1, 2, 3):
         client.post(f"/meu-sao-joao/dia/{dia}")
     entrar(client)
     for dia in (5, 9, 12, 22, 30):
         assert client.post(f"/meu-sao-joao/dia/{dia}").location == "/meu-sao-joao"
     pagina = client.get("/meu-sao-joao").get_data(as_text=True)
     assert 'id="convite-passe-presencas"' not in pagina
-    assert 'aria-label="Dia 4, presente"' in pagina
+    assert 'aria-label="Dia 3, presente"' in pagina
     assert 'aria-label="Dia 30, presente"' in pagina
 
 
