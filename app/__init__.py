@@ -24,6 +24,13 @@ def create_app(config: dict = None) -> Flask:
         MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),
         LOGIN_DEMO_LOCAL=False,
         AUTH_PUBLIC_URL=os.environ.get("AUTH_PUBLIC_URL", ""),
+        # Bucket de fotos (Railway Storage Bucket / S3). Sem isso, as fotos ficam no banco.
+        S3_ENDPOINT=os.environ.get("S3_ENDPOINT", ""),
+        S3_BUCKET=os.environ.get("S3_BUCKET", ""),
+        S3_REGION=os.environ.get("S3_REGION", "auto"),
+        S3_ACCESS_KEY_ID=os.environ.get("S3_ACCESS_KEY_ID", ""),
+        S3_SECRET_ACCESS_KEY=os.environ.get("S3_SECRET_ACCESS_KEY", ""),
+        S3_URL_STYLE=os.environ.get("S3_URL_STYLE", "virtual-host"),
         SMTP_HOST=os.environ.get("SMTP_HOST", ""),
         SMTP_PORT=os.environ.get("SMTP_PORT", "465"),
         SMTP_USER=os.environ.get("SMTP_USER", ""),
@@ -55,6 +62,8 @@ def create_app(config: dict = None) -> Flask:
     from . import compressao
     compressao.ligar(app)
     app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
+    from . import armazenamento
+    app.extensions.setdefault("armazenamento", armazenamento.criar(app.config))
     app.extensions["google"] = auth.criar_google(app.config)
 
     app.teardown_appcontext(db.close_db)

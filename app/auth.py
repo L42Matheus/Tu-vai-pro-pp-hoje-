@@ -488,6 +488,13 @@ def apagar_conta():
         return redirect(url_for("auth.perfil"))
     db = get_db()
     uid = g.uid
+    from . import armazenamento
+    # fotos da pessoa no bucket (posts e mural) também saem
+    fotos_bucket = [c for r in db.execute(
+        "SELECT f.chave FROM look_fotos f JOIN posts p ON p.id = f.post_id WHERE p.autor = ? AND f.chave IS NOT NULL", (uid,))
+        for c in armazenamento.chaves_post(r["chave"])]
+    fotos_bucket += [r["foto_chave"] for r in db.execute(
+        "SELECT foto_chave FROM grupo_publicacoes WHERE autor = ? AND foto_chave IS NOT NULL", (uid,))]
     db.execute("""DELETE FROM contas_email WHERE email IN
                    (SELECT sub FROM identidades WHERE user_id = ? AND provedor = 'email')""", (uid,))
     for tabela in ["identidades", "presencas", "votos", "curtidas", "interesses", "missoes_feitas",
@@ -514,6 +521,7 @@ def apagar_conta():
     db.execute("""UPDATE usuarios SET nome = 'Conta apagada', email = NULL, foto = NULL, cidade = NULL,
                   bio = NULL, nascimento = NULL WHERE id = ?""", (uid,))
     db.commit()
+    armazenamento.apagar(fotos_bucket)
     session.clear()
     flash("Tua conta foi apagada.")
     return redirect(url_for("main.inicio"))

@@ -698,7 +698,7 @@ def _publicacoes(gid, *, memorias=False):
     campo_memoria = "AND p.memoria_em IS NOT NULL" if memorias else ""
     ordem = "p.edicao DESC, p.capa DESC, p.memoria_em DESC, p.id DESC" if memorias else "p.id DESC"
     rows = db.execute(
-        f"""SELECT p.id, p.autor, p.tipo, p.texto, p.opcoes, p.edicao, p.criado_em, p.memoria_em, p.capa, p.foto IS NOT NULL AS tem_foto,
+        f"""SELECT p.id, p.autor, p.tipo, p.texto, p.opcoes, p.edicao, p.criado_em, p.memoria_em, p.capa, (p.foto IS NOT NULL OR p.foto_chave IS NOT NULL) AS tem_foto,
                    u.nome, (SELECT opcao FROM grupo_votos v WHERE v.publicacao_id = p.id AND v.user_id = ?) AS meu_voto
             FROM grupo_publicacoes p JOIN usuarios u ON u.id = p.autor
             WHERE p.grupo_id = ? {campo_memoria} ORDER BY {ordem}""", (g.uid, gid)).fetchall()
@@ -752,10 +752,23 @@ def publicar(gid):
     gr = _membro_ou_404(gid)
     if tipo == "aviso" and not _eh_admin(gr, g.uid):
         abort(403)
-    db.execute("INSERT INTO grupo_publicacoes (grupo_id, autor, tipo, texto, opcoes, foto, edicao) VALUES (?, ?, ?, ?, ?, ?, ?)",
-               (gid, g.uid, tipo, texto, json.dumps(opcoes, ensure_ascii=False), foto, data.EDICAO))
+    pub = db.execute("INSERT INTO grupo_publicacoes (grupo_id, autor, tipo, texto, opcoes, foto, edicao) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                     (gid, g.uid, tipo, texto, json.dumps(opcoes, ensure_ascii=False), foto, data.EDICAO))
     db.commit()
+    if foto:
+        _mover_foto_pro_bucket(pub.lastrowid, foto)
     return redirect(destino)
+
+
+def _mover_foto_pro_bucket(pid: int, foto: bytes) -> str | None:
+    from . import armazenamento
+    chave = f"mural/{pid}/foto.jpg"
+    if not armazenamento.guardar({chave: (foto, "image/jpeg")}):
+        return None
+    db = get_db()
+    db.execute("UPDATE grupo_publicacoes SET foto = NULL, foto_chave = ? WHERE id = ?", (chave, pid))
+    db.commit()
+    return chave
 
 
 @bp.get("/bora-junto/<int:gid>/mural/<int:pid>/foto")
@@ -763,11 +776,15 @@ def publicar(gid):
 def foto_mural(gid, pid):
     _membro_ou_404(gid)
     _publicacao(gid, pid)
-    foto = get_db().execute("SELECT foto FROM grupo_publicacoes WHERE id = ?", (pid,)).fetchone()
-    if not foto or not foto["foto"]:
-        abort(404)
+    from . import armazenamento
     from .imagens import resposta_foto
-    return resposta_foto(bytes(foto["foto"]), "image/jpeg")
+    foto = get_db().execute("SELECT foto, foto_chave FROM grupo_publicacoes WHERE id = ?", (pid,)).fetchone()
+    if not foto or not (foto["foto"] or foto["foto_chave"]):
+        abort(404)
+    chave = foto["foto_chave"] or _mover_foto_pro_bucket(pid, bytes(foto["foto"]))  # antiga vai pro bucket
+    if chave is None:
+        return resposta_foto(bytes(foto["foto"]), "image/jpeg")
+    return redirect(armazenamento.link(chave), code=302)
 
 
 @bp.post("/bora-junto/<int:gid>/mural/<int:pid>/<acao>")
@@ -804,6 +821,7 @@ def acao_mural(gid, pid, acao):
     elif acao == "apagar":
         if not (admin or p["autor"] == g.uid):
             abort(403)
+        foto_bucket = db.execute("SELECT foto_chave FROM grupo_publicacoes WHERE id = ?", (pid,)).fetchone()["foto_chave"]
         db.execute("DELETE FROM grupo_publicacoes WHERE id = ?", (pid,))
     elif acao == "denunciar":
         motivo = request.form.get("motivo")
@@ -816,6 +834,9 @@ def acao_mural(gid, pid, acao):
     else:
         abort(404)
     db.commit()
+    if acao == "apagar":
+        from . import armazenamento
+        armazenamento.apagar([foto_bucket])  # depois do banco confirmar
     return redirect(url_for("turmas.turma", gid=gid, aba=aba))
 
 

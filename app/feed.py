@@ -128,6 +128,19 @@ def _post_visivel(pid: int):
     return row
 
 
+def mover_pro_bucket(pid: int, jpeg: bytes, mini: bytes) -> str | None:
+    """Manda a foto (e a miniatura) do post pro bucket e tira do banco. Sem bucket ou com falha, fica no banco."""
+    from . import armazenamento
+    prefixo = f"posts/{pid}"
+    foto, miniatura_ = armazenamento.chaves_post(prefixo)
+    if not armazenamento.guardar({foto: (jpeg, "image/jpeg"), miniatura_: (mini, "image/webp")}):
+        return None
+    db = get_db()
+    db.execute("UPDATE look_fotos SET chave = ?, jpeg = ?, mini = NULL WHERE post_id = ?", (prefixo, b"", pid))
+    db.commit()
+    return prefixo
+
+
 def preparar_foto(arquivo):
     if not arquivo:
         return None
@@ -152,19 +165,27 @@ def foto_post(pid):
     row = _post_visivel(pid)
     if not row["publico"] and not feed_liberado():
         abort(404)
+    from . import armazenamento
     from .imagens import miniatura, resposta_foto
     db = get_db()
-    foto = db.execute("SELECT jpeg, mini FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
+    foto = db.execute("SELECT jpeg, mini, chave FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
     if foto is None:
         abort(404)
-    if request.args.get("tam") != "mini":
-        return resposta_foto(foto["jpeg"], "image/jpeg")
-    mini = foto["mini"]
-    if mini is None:  # foto de antes das miniaturas: gera uma vez e guarda
-        mini = miniatura(foto["jpeg"])
-        db.execute("UPDATE look_fotos SET mini = ? WHERE post_id = ?", (mini, pid))
-        db.commit()
-    return resposta_foto(bytes(mini), "image/webp")
+    quer_mini = request.args.get("tam") == "mini"
+    prefixo = foto["chave"]
+    if prefixo is None:
+        mini = foto["mini"]
+        if mini is None:  # foto de antes das miniaturas: gera uma vez
+            mini = miniatura(foto["jpeg"])
+            db.execute("UPDATE look_fotos SET mini = ? WHERE post_id = ?", (mini, pid))
+            db.commit()
+        prefixo = mover_pro_bucket(pid, bytes(foto["jpeg"]), bytes(mini))  # foto antiga vai pro bucket
+        if prefixo is None:  # sem bucket: o app entrega como antes
+            return resposta_foto(bytes(mini) if quer_mini else bytes(foto["jpeg"]),
+                                 "image/webp" if quer_mini else "image/jpeg")
+    inteira, pequena = armazenamento.chaves_post(prefixo)
+    # o app já conferiu quem pode ver; a foto em si sai do bucket (sem custo de tráfego pro app)
+    return redirect(armazenamento.link(pequena if quer_mini else inteira), code=302)
 
 
 # ------------------------------------------------------------------ postar
@@ -205,9 +226,11 @@ def postar():
                (g.uid, tipo, texto[:LIMITE_TEXTO], expira))
     if foto:
         from .imagens import miniatura
-        db.execute("INSERT INTO look_fotos (post_id, jpeg, mini) VALUES (?, ?, ?)",
-                   (post.lastrowid, foto, miniatura(foto)))
+        mini = miniatura(foto)
+        db.execute("INSERT INTO look_fotos (post_id, jpeg, mini) VALUES (?, ?, ?)", (post.lastrowid, foto, mini))
     db.commit()
+    if foto:
+        mover_pro_bucket(post.lastrowid, foto, mini)
     session.pop("rascunho_resenha", None)
     flash("Postado! " + ("Some sozinho em 4 horas." if tipo == "agora"
                          else "Ninguém vê que foi tu." if tipo == "confissao" else "A galera já pode ver."))
@@ -217,10 +240,13 @@ def postar():
 @bp.post("/resenha/post/<int:pid>/apagar")
 @requer_login
 def apagar(pid):
+    from . import armazenamento
     db = get_db()
+    foto = db.execute("SELECT chave FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
     if not db.execute("DELETE FROM posts WHERE id = ? AND autor = ?", (pid, g.uid)).rowcount:
         abort(404)
     db.commit()
+    armazenamento.apagar(armazenamento.chaves_post(foto["chave"] if foto else None))
     flash("Post apagado.")
     return redirect(url_for("main.resenha"))
 
