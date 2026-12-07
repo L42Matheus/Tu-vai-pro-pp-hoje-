@@ -573,6 +573,7 @@ class ConexaoPG:
 # Colunas adicionadas depois da v0.1 (bancos já existentes ganham via ALTER TABLE)
 COLUNAS_NOVAS = {
     "posts": [("publico", "INTEGER NOT NULL DEFAULT 0")],
+    "look_fotos": [("mini", "BLOB")],  # miniatura WebP pro feed (a foto inteira só abre no post)
     "post_curtidas": [("reacao", "TEXT NOT NULL DEFAULT 'coracao'")],
     "pagamentos": [("retorno_resenha", "TEXT")],
     "usuarios": [

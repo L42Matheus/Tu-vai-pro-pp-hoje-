@@ -766,8 +766,8 @@ def foto_mural(gid, pid):
     foto = get_db().execute("SELECT foto FROM grupo_publicacoes WHERE id = ?", (pid,)).fetchone()
     if not foto or not foto["foto"]:
         abort(404)
-    return Response(foto["foto"], mimetype="image/jpeg",
-                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    from .imagens import resposta_foto
+    return resposta_foto(bytes(foto["foto"]), "image/jpeg")
 
 
 @bp.post("/bora-junto/<int:gid>/mural/<int:pid>/<acao>")

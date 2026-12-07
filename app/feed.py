@@ -152,11 +152,19 @@ def foto_post(pid):
     row = _post_visivel(pid)
     if not row["publico"] and not feed_liberado():
         abort(404)
-    foto = get_db().execute("SELECT jpeg FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
+    from .imagens import miniatura, resposta_foto
+    db = get_db()
+    foto = db.execute("SELECT jpeg, mini FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()
     if foto is None:
         abort(404)
-    return Response(foto["jpeg"], mimetype="image/jpeg",
-                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+    if request.args.get("tam") != "mini":
+        return resposta_foto(foto["jpeg"], "image/jpeg")
+    mini = foto["mini"]
+    if mini is None:  # foto de antes das miniaturas: gera uma vez e guarda
+        mini = miniatura(foto["jpeg"])
+        db.execute("UPDATE look_fotos SET mini = ? WHERE post_id = ?", (mini, pid))
+        db.commit()
+    return resposta_foto(bytes(mini), "image/webp")
 
 
 # ------------------------------------------------------------------ postar
@@ -196,7 +204,9 @@ def postar():
     post = db.execute("INSERT INTO posts (autor, tipo, texto, expira_em, publico) VALUES (?, ?, ?, ?, 1)",
                (g.uid, tipo, texto[:LIMITE_TEXTO], expira))
     if foto:
-        db.execute("INSERT INTO look_fotos (post_id, jpeg) VALUES (?, ?)", (post.lastrowid, foto))
+        from .imagens import miniatura
+        db.execute("INSERT INTO look_fotos (post_id, jpeg, mini) VALUES (?, ?, ?)",
+                   (post.lastrowid, foto, miniatura(foto)))
     db.commit()
     session.pop("rascunho_resenha", None)
     flash("Postado! " + ("Some sozinho em 4 horas." if tipo == "agora"

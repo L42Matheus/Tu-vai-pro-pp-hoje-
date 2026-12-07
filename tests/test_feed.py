@@ -178,7 +178,13 @@ def test_look_foto_reacoes_e_ordem(app):
     assert foto in html(bia, url)
     resposta = bia.get(foto)
     assert resposta.mimetype == "image/jpeg" and Image.open(BytesIO(resposta.data)).size == (50, 80)
-    assert resposta.cache_control.no_store
+    # o navegador guarda a foto (privada) e revalida pelo ETag sem baixar de novo
+    assert resposta.cache_control.private and resposta.cache_control.max_age == 86400
+    assert bia.get(foto, headers={"If-None-Match": resposta.headers["ETag"]}).status_code == 304
+    # o feed usa a miniatura WebP; a foto inteira fica pra página do post
+    assert f"{foto}?tam=mini" in html(bia, url)
+    mini = bia.get(f"{foto}?tam=mini")
+    assert mini.mimetype == "image/webp" and Image.open(BytesIO(mini.data)).size == (50, 80)
     assert app.test_client().get(foto).status_code == 200
     assert conta(app, "Sem", "sem@e.com", passe=False).get(foto).status_code == 200
     reagir = f"/resenha/post/{antigo}/curtir"
@@ -307,3 +313,14 @@ def test_contador_de_comentarios_e_pagina_sem_cache(app):
     assert r.headers["Cache-Control"] == "private, no-store"
     import re
     assert re.search(r'#comentarios[^>]*>.*?</svg>\s*1\b', r.get_data(as_text=True), re.S)
+
+
+def test_foto_antiga_ganha_miniatura_na_primeira_vez(app):
+    ana = conta(app, "Ana", "ana@e.com")
+    publicar_look(ana)
+    pid = ids_posts(html(ana, "/resenha?filtro=look"))[0]
+    executar(app, "UPDATE look_fotos SET mini = NULL WHERE post_id = ?", (pid,))  # como as fotos de antes
+    assert ana.get(f"/resenha/post/{pid}/foto?tam=mini").mimetype == "image/webp"
+    from app.db import get_db
+    with app.app_context():
+        assert get_db().execute("SELECT mini FROM look_fotos WHERE post_id = ?", (pid,)).fetchone()[0]

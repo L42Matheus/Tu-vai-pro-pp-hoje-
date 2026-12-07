@@ -11,7 +11,7 @@
     </div>
   </header>
   {% if p.tem_foto %}
-    <img class="foto-look" src="{{ url_for('feed.foto_post', pid=p.id) }}" alt="{{ 'Look da noite de ' ~ p.autor.nome if p.tipo.id == 'look' else 'Foto do objeto em achados e perdidos' }}" loading="lazy">
+    <img class="foto-look" src="{{ url_for('feed.foto_post', pid=p.id, tam=None if na_pagina else 'mini') }}" alt="{{ 'Look da noite de ' ~ p.autor.nome if p.tipo.id == 'look' else 'Foto do objeto em achados e perdidos' }}" loading="lazy">
   {% endif %}
   {% if p.texto %}<p class="post-texto{{ ' legenda-look' if p.tipo.id == 'look' and not na_pagina }}">{{ p.texto }}</p>{% endif %}
   <footer class="post-acoes">
