@@ -12,7 +12,6 @@
 {% block conteudo %}
 {{ abas_conta("entrar", proximo) }}
 <section class="cartao cartao-auth">
-  {{ botao_google(proximo) }}
   <form method="post" action="{{ url_for('auth.entrar_email') }}" class="formulario">
     <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
     <input type="hidden" name="proximo" value="{{ proximo }}">
@@ -21,6 +20,7 @@
     <a class="auth-recuperar" href="{{ url_for('auth.recuperar_senha', proximo=proximo) }}">Esqueci minha senha</a>
     <button class="botao cheio" type="submit">Bora pro arraiá</button>
   </form>
+  {{ botao_google(proximo) }}
 </section>
 {% if login_demo %}
 <p class="auth-rodape"><a href="{{ url_for('auth.tela_demo', proximo=proximo) }}">Testar o app em modo demonstração</a></p>

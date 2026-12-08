@@ -44,6 +44,16 @@ class BucketS3:
                                         Delete={"Objects": [{"Key": c} for c in chaves[i:i + 1000]], "Quiet": True})
 
 
+    def apagar_prefixo(self, prefixo: str) -> int:
+        total = 0
+        for pagina in self.cliente.get_paginator("list_objects_v2").paginate(Bucket=self.bucket, Prefix=prefixo):
+            chaves = [o["Key"] for o in pagina.get("Contents", [])]
+            if chaves:
+                self.apagar(chaves)
+                total += len(chaves)
+        return total
+
+
 class BucketNaMemoria:
     """Bucket de mentira pros testes."""
     def __init__(self, falhar=False):
@@ -61,6 +71,11 @@ class BucketNaMemoria:
     def apagar(self, chaves):
         for c in chaves:
             self.objetos.pop(c, None)
+
+    def apagar_prefixo(self, prefixo):
+        chaves = [c for c in self.objetos if c.startswith(prefixo)]
+        self.apagar(chaves)
+        return len(chaves)
 
 
 def criar(config) -> BucketS3 | None:

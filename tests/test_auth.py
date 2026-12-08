@@ -269,16 +269,16 @@ def test_login_demo_desabilitado_fora_dos_testes(app, client):
     assert client.get("/perfil").location.startswith("/entrar")
 
 
-def test_botao_google_vem_primeiro_no_entrar_e_no_cadastro(tmp_path):
+def test_botao_google_vem_embaixo_no_entrar_e_no_cadastro(tmp_path):
     from app import create_app
     sem = create_app({"TESTING": True, "DATABASE": str(tmp_path / "a.sqlite3"), "SECRET_KEY": "t"}).test_client()
-    assert "Continuar com Google" not in sem.get("/entrar").get_data(as_text=True)
+    assert "Entrar com Google" not in sem.get("/entrar").get_data(as_text=True)
     com = create_app({"TESTING": True, "DATABASE": str(tmp_path / "b.sqlite3"), "SECRET_KEY": "t",
                       "GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "segredo"}).test_client()
     for url in ["/entrar", "/cadastro"]:
         pagina = com.get(url).get_data(as_text=True)
-        assert "Continuar com Google" in pagina and "ou com e-mail" in pagina
-        assert pagina.index("Continuar com Google") < pagina.index('type="email"')
+        assert "Entrar com Google" in pagina and 'class="auth-divisor">ou<' in pagina
+        assert pagina.index('type="email"') < pagina.index("Entrar com Google")
 
 
 def _conta_email(app, email, senha="senha-forte-1", verificado=1):

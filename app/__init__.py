@@ -19,6 +19,8 @@ def create_app(config: dict = None) -> Flask:
         DATABASE_URL=os.environ.get("DATABASE_URL", ""),
         # Uma vez: traz os dados do Postgres de volta pro SQLite (ex.: ${{Postgres.DATABASE_URL}}).
         COPIAR_DO_POSTGRES_URL=os.environ.get("COPIAR_DO_POSTGRES_URL", ""),
+        # Limpeza única dos dados de teste (roda uma vez por valor; ver app/limpeza.py)
+        LIMPAR_DADOS_DE_TESTE=os.environ.get("LIMPAR_DADOS_DE_TESTE", ""),
         PERMANENT_SESSION_LIFETIME=timedelta(days=400),
         # Sem token, o Passe roda em modo demonstração (nada é cobrado)
         MP_ACCESS_TOKEN=os.environ.get("MP_ACCESS_TOKEN"),

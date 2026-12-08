@@ -736,6 +736,23 @@ def init_db():
             current_app.logger.error("SQLite FORA do volume (%s): os dados somem a cada deploy!", caminho)
         elif volume:
             current_app.logger.warning("Banco: SQLite em %s (no volume).", caminho)
+    marca = current_app.config.get("LIMPAR_DADOS_DE_TESTE")
+    if marca:
+        from . import limpeza
+        db.execute("CREATE TABLE IF NOT EXISTS ppz_meta (chave TEXT PRIMARY KEY, valor TEXT)")
+        apagados = limpeza.limpar(db, marca)
+        if apagados is not None:
+            current_app.logger.warning("Limpeza dos dados de teste feita: %s",
+                                       {k: v for k, v in apagados.items() if v})
+            current_app.config["LIMPEZA_FEITA_AGORA"] = True
+            from . import armazenamento
+            b = armazenamento.bucket()
+            if b is not None:
+                try:
+                    fotos = sum(b.apagar_prefixo(p) for p in ("posts/", "mural/"))
+                    current_app.logger.warning("Limpeza: %s fotos de teste apagadas do bucket.", fotos)
+                except Exception as erro:  # noqa: BLE001 - o banco já está limpo; fotos soltas não aparecem
+                    current_app.logger.warning("Limpeza: não deu pra apagar as fotos do bucket: %s", erro)
     # renomeações de turmas iniciais em bancos que já existem
     db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
                   descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'

@@ -12,7 +12,6 @@
 {% block conteudo %}
 {% if modo == "cadastro" %}{{ abas_conta("cadastro", proximo) }}{% endif %}
 <section class="cartao cartao-auth">
-  {% if modo == "cadastro" %}{{ botao_google(proximo) }}{% endif %}
   {% if modo == 'demo' %}<p class="demo-aviso">Acesso local de teste com Pix simulado.</p>{% endif %}
   <form method="post" class="formulario">
     {% if modo != 'demo' %}<input type="hidden" name="csrf" value="{{ csrf_conta() }}">{% endif %}
@@ -30,6 +29,7 @@
     {% set botoes = {'cadastro': 'Entrar na quadrilha', 'recuperar': 'Enviar link por e-mail', 'redefinir': 'Salvar nova senha', 'confirmar': 'Confirmar e entrar', 'demo': 'Entrar no modo demonstração'} %}
     <button class="botao cheio" type="submit">{{ botoes[modo] }}</button>
   </form>
+  {% if modo == "cadastro" %}{{ botao_google(proximo) }}{% endif %}
   {% if modo != "cadastro" %}<p class="auth-rodape"><a href="{{ url_for('auth.entrar', proximo=proximo | default(None)) }}">Voltar pro arraiá</a></p>{% endif %}
 </section>
 {{ fogueira() }}
