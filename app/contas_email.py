@@ -78,7 +78,7 @@ def _token():
     return URLSafeTimedSerializer(current_app.secret_key, salt="ppzeiros-contas-email")
 
 
-def _enviar(conta, rota, assunto, texto, **dados):
+def _enviar(conta, rota, assunto, texto, *, titulo, botao, aviso="", **dados):
     config = current_app.config
     origem = config["AUTH_PUBLIC_URL"].rstrip("/")
     if not (origem.startswith("https://") and config["SMTP_HOST"] and config["SMTP_FROM"]
@@ -87,7 +87,11 @@ def _enviar(conta, rota, assunto, texto, **dados):
     token = _token().dumps({"email": conta["email"], "versao": assinatura_senha(conta["senha_hash"]), **dados})
     email = EmailMessage()
     email["From"], email["To"], email["Subject"] = config["SMTP_FROM"], conta["email"], assunto
-    email.set_content(f"{texto}\n\n{origem}{url_for(rota, token=token)}\n\nO link vale por 30 minutos.")
+    link = f"{origem}{url_for(rota, token=token)}"
+    email.set_content(f"{titulo}\n\n{texto} {aviso}\n\n{link}\n\nO link vale por 30 minutos.")
+    email.add_alternative(render_template("emails/acesso.html", assunto=assunto, previa=texto, titulo=titulo,
+                                          texto=texto, botao=botao, aviso=aviso, link=link, origem=origem),
+                          subtype="html")
     try:
         with smtplib.SMTP_SSL(config["SMTP_HOST"], int(config["SMTP_PORT"]),
                               context=ssl.create_default_context(), timeout=8) as smtp:
@@ -157,7 +161,9 @@ def cadastro():
         vinculo = secrets.token_urlsafe(24)
         session["confirmacao_cadastro"] = vinculo
         if not _enviar(conta, "auth.confirmar_email", "Confirma teu e-mail no aPPZeiros",
-                       "Abre o link no mesmo navegador em que tu fez o cadastro.",
+                       "Falta só um toque pra tu entrar na quadrilha do PP.",
+                       titulo=f"Oi, {conta['nome']}! Bora pro arraiá?", botao="Confirmar meu e-mail",
+                       aviso="Abre no mesmo celular (e navegador) em que tu fez o cadastro.",
                        finalidade="cadastro", vinculo=vinculo, proximo=_destino()):
             flash("O envio de e-mail está indisponível agora. Tenta mais tarde.")
             return redirect(url_for("auth.cadastro", proximo=_destino()))
@@ -192,7 +198,8 @@ def recuperar_senha():
     conta = _conta(email)
     if conta and conta["verificado"]:
         _enviar(conta, "auth.redefinir_senha", "Redefine tua senha no aPPZeiros",
-                "Abre o link para escolher outra senha. Se tu não pediu a troca, ignora este e-mail.",
+                "Toca no botão pra escolher uma senha nova. Se tu não pediu a troca, é só ignorar.",
+                titulo="Esqueceu a senha? Acontece!", botao="Criar senha nova",
                 finalidade="senha", proximo=_destino())
     flash("Se esse e-mail tiver uma conta, tu vai receber um link pra redefinir a senha.")
     return redirect(url_for("auth.entrar", proximo=_destino()))

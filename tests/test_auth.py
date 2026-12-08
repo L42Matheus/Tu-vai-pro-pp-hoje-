@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from urllib.parse import parse_qs, urlparse
 
@@ -226,8 +227,11 @@ def test_cadastro_com_confirmacao_e_recuperacao(app, client, monkeypatch):
             pass
 
         def send_message(self, mensagem):
-            caminho = urlparse(mensagem.get_content().splitlines()[2]).path
-            links.append(caminho)
+            texto = mensagem.get_body(preferencelist=("plain",)).get_content()
+            html = mensagem.get_body(preferencelist=("html",)).get_content()
+            link = re.search(r"https://\S+", texto).group(0)
+            assert f'href="{link}"' in html and "O link vale por 30 minutos" in html  # e-mail com a arte do app
+            links.append(urlparse(link).path)
 
     def enviar_formulario(url, **campos):
         pagina = client.get(url).get_data(as_text=True)
@@ -263,3 +267,15 @@ def test_login_demo_desabilitado_fora_dos_testes(app, client):
     assert client.get("/entrar/demo").status_code == 404
     assert client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@example.com"}).status_code == 404
     assert client.get("/perfil").location.startswith("/entrar")
+
+
+def test_botao_google_vem_primeiro_no_entrar_e_no_cadastro(tmp_path):
+    from app import create_app
+    sem = create_app({"TESTING": True, "DATABASE": str(tmp_path / "a.sqlite3"), "SECRET_KEY": "t"}).test_client()
+    assert "Continuar com Google" not in sem.get("/entrar").get_data(as_text=True)
+    com = create_app({"TESTING": True, "DATABASE": str(tmp_path / "b.sqlite3"), "SECRET_KEY": "t",
+                      "GOOGLE_CLIENT_ID": "id", "GOOGLE_CLIENT_SECRET": "segredo"}).test_client()
+    for url in ["/entrar", "/cadastro"]:
+        pagina = com.get(url).get_data(as_text=True)
+        assert "Continuar com Google" in pagina and "ou com e-mail" in pagina
+        assert pagina.index("Continuar com Google") < pagina.index('type="email"')

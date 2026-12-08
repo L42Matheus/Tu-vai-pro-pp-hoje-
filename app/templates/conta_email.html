@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_conta.html" import abas_conta, campo_senha, fogueira %}
+{% from "_conta.html" import abas_conta, botao_google, campo_senha, fogueira with context %}
 {% block classe_body %}conta-junina{% endblock %}
 {% set titulos = {'cadastro': 'Entrar na quadrilha', 'recuperar': 'Recuperar senha', 'redefinir': 'Nova senha', 'confirmar': 'Confirmar e-mail', 'demo': 'Modo demonstração'} %}
 {% block titulo %}{{ titulos[modo] }} • aPPZeiros{% endblock %}
@@ -12,6 +12,7 @@
 {% block conteudo %}
 {% if modo == "cadastro" %}{{ abas_conta("cadastro", proximo) }}{% endif %}
 <section class="cartao cartao-auth">
+  {% if modo == "cadastro" %}{{ botao_google(proximo) }}{% endif %}
   {% if modo == 'demo' %}<p class="demo-aviso">Acesso local de teste com Pix simulado.</p>{% endif %}
   <form method="post" class="formulario">
     {% if modo != 'demo' %}<input type="hidden" name="csrf" value="{{ csrf_conta() }}">{% endif %}
