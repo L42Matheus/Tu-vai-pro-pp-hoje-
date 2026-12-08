@@ -69,7 +69,8 @@ def test_visita_ao_mapa_expira_sem_reiniciar_ao_atualizar(app, monkeypatch):
     assert 'data-segundos="40"' in visita.get("/pp-city").get_data(as_text=True)
     outra_aba = app.test_client()
     outra_aba.set_cookie(cookie_sessao, cookie_antes_do_mapa)
-    assert 'data-segundos="40"' in outra_aba.get("/pp-city").get_data(as_text=True)
+    # outra aba com a sessão de antes do mapa, no mesmo IP: não ganha prévia nova
+    assert outra_aba.get("/pp-city").location == "/passe?origem=pp-city"
     agora += 40
     oferta = "/passe?origem=pp-city"
     resposta = visita.get("/pp-city?ver=exemplo-sabores-do-milho")

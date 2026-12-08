@@ -14,7 +14,7 @@ from urllib.parse import urlparse
 from flask import Blueprint, Response, abort, flash, g, redirect, render_template, request, url_for
 
 from . import core, data
-from .auth import esta_logado
+from .auth import requer_login, esta_logado
 from .db import get_db, usa_postgres
 from .passe import tem_passe
 
@@ -68,6 +68,7 @@ def pagina():
 
 
 @bp.post("/artes/rg")
+@requer_login
 def salvar_rg():
     f = request.form
 

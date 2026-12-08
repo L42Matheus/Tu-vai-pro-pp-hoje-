@@ -49,6 +49,8 @@ def test_painel_agenda_enquete_com_votos_reais(app, monkeypatch):
     monkeypatch.setattr(enquetes, "agora", lambda: "2027-06-24 22:59:59")
     assert 'id="enquete-inicio"' not in pagina(visita)
     voto = "/resenha/enquete/inicio-1/votar"
+    assert visita.post(voto, data={"opcao": "0", "versao": "1"}).location.startswith("/entrar")  # votar pede conta
+    visita.post("/entrar/demo", data={"nome": "Vi", "email": "vi@e.com"})
     assert visita.post(voto, data={"opcao": "0", "versao": "1"}).status_code == 404
     monkeypatch.setattr(enquetes, "agora", lambda: "2027-06-24 23:00:00")
     inicial = pagina(visita)

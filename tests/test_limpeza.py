@@ -37,3 +37,15 @@ def test_limpeza_apaga_dados_de_teste_uma_vez_e_mantem_o_do_app(tmp_path):
     de_novo = create_app({**cfg, "LIMPAR_DADOS_DE_TESTE": "pre-lancamento"})
     assert not de_novo.config.get("LIMPEZA_FEITA_AGORA")
     assert contar(de_novo, "SELECT COUNT(*) FROM identidades") == 1
+
+
+def test_visitantes_antigos_saem_do_banco_ao_subir(tmp_path):
+    from tests.banco import executar
+    cfg = {"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"}
+    app = create_app(cfg)
+    pessoa(app, "Ana", "ana@e.com")  # conta de verdade
+    executar(app, "INSERT INTO usuarios (id, total_dias) VALUES ('visitante-velho', 30)")
+    executar(app, "INSERT INTO presencas (user_id, dia) VALUES ('visitante-velho', 3)")
+    de_novo = create_app(cfg)
+    assert contar(de_novo, "SELECT COUNT(*) FROM usuarios") == 1
+    assert contar(de_novo, "SELECT COUNT(*) FROM presencas") == 0

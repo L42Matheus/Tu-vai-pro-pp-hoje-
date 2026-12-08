@@ -28,6 +28,7 @@ def test_paginas_de_arte_abrem_para_visitante(client):
 
 
 def test_dados_do_contador(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
     client.post("/meu-sao-joao/dia/1")
     client.post("/meu-sao-joao/dia/2")
     d = dados_da_pagina(client.get("/artes").get_data(as_text=True))
@@ -36,6 +37,7 @@ def test_dados_do_contador(client):
 
 
 def test_salvar_rg_valida_opcoes(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
     client.post("/artes/rg", data={"nome": "Lu", "apelido": "Lu do Xote", "cidade": "Patos – PB",
                                     "tipo": "Pé de serra raiz", "danca": "Inventada", "comida": "Pamonha",
                                     "artista": "Trio Nordestino"})
@@ -45,6 +47,7 @@ def test_salvar_rg_valida_opcoes(client):
 
 
 def test_dados_escapados_no_script(client):
+    client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@e.com"})
     client.post("/artes/rg", data={"nome": "</script><script>alert(1)</script>"})
     html = client.get("/artes?tipo=rg").get_data(as_text=True)
     assert "</script><script>alert(1)" not in html

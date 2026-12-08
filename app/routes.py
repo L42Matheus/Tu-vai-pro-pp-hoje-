@@ -46,18 +46,25 @@ def carregar_usuario():
             session.clear()
             usuario = None
     if usuario is None:
-        uid = uuid.uuid4().hex
-        db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (uid, data.TOTAL_DIAS_PADRAO))
-        db.execute(
-            "INSERT INTO correios (user_id, perfil_id, mensagem, direcao, status) VALUES (?, ?, ?, 'recebido', 'pendente')",
-            (uid, data.CORREIO_BOAS_VINDAS["perfil_id"], data.CORREIO_BOAS_VINDAS["mensagem"]),
-        )
-        db.commit()
+        # visitante: só olha (programação, prévia do mapa...). Nada vai pro banco até criar a conta;
+        # o id fica só na sessão (rascunho da Resenha, prazo da prévia do mapa).
+        uid = session.get("uid") or uuid.uuid4().hex
         session.permanent = True
         session["uid"] = uid
-        usuario = db.execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone()
+        usuario = Visitante(id=uid)
     g.uid = uid
     g.usuario = usuario
+
+
+class Visitante(dict):
+    """Perfil de quem ainda não entrou: os valores padrão de um usuário, sem linha no banco."""
+    PADRAO = {"nome": "Forrozeiro(a)", "total_dias": data.TOTAL_DIAS_PADRAO, "objetivos": "[]", "meu_par_ativo": 0}
+
+    def __init__(self, **campos):
+        super().__init__({**self.PADRAO, **campos})
+
+    def __missing__(self, chave):
+        return None
 
 
 @bp.app_context_processor
@@ -242,6 +249,7 @@ def meu_sao_joao():
 
 
 @bp.post("/meu-sao-joao/dia/<int:dia>")
+@requer_login
 def alternar_dia(dia):
     if not 1 <= dia <= g.usuario["total_dias"]:
         abort(400)
@@ -255,6 +263,7 @@ def alternar_dia(dia):
 
 
 @bp.post("/meu-sao-joao/config")
+@requer_login
 def configurar():
     nome = (request.form.get("nome") or "").strip()[:30] or "Forrozeiro(a)"
     try:
@@ -315,6 +324,7 @@ def enviar_correio():
 
 
 @bp.post("/correio/<int:correio_id>/responder")
+@requer_login
 def responder_correio(correio_id):
     """Correio de demonstração: só dá pra dispensar (não existe pessoa por trás)."""
     if request.form.get("acao") not in ("recusar", "entendi"):
@@ -423,6 +433,7 @@ def ativar_meu_par():
 
 
 @bp.post("/meu-par/desativar")
+@requer_login
 def desativar_meu_par():
     if not esta_logado():
         abort(404)
@@ -449,6 +460,7 @@ def tenho_interesse(uid):
 
 
 @bp.post("/meu-par/<uid>/dispensar")
+@requer_login
 def dispensar(uid):
     if not esta_logado():
         abort(404)
@@ -459,6 +471,7 @@ def dispensar(uid):
 
 
 @bp.post("/meu-par/rever")
+@requer_login
 def rever_pulados():
     if not esta_logado():
         abort(404)
@@ -477,6 +490,7 @@ def _voltar_meu_par() -> str:
 
 
 @bp.post("/meu-par/interesses")
+@requer_login
 def salvar_interesses():
     escolhidos = [i for i in request.form.getlist("interesse") if i in data.INTERESSES]
     db = get_db()
@@ -501,6 +515,7 @@ def passaporte():
 
 
 @bp.post("/passaporte/<missao_id>")
+@requer_login
 def checkin(missao_id):
     if not data.PASSAPORTE_ATIVO or missao_id not in MISSOES_POR_ID:
         abort(404)
@@ -551,6 +566,7 @@ def participar_resenha():
 
 
 @bp.post("/resenha/enquete/<enquete_id>/votar")
+@requer_login
 def votar(enquete_id):
     db = get_db()
     if enquete_id.startswith("inicio-"):

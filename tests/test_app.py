@@ -72,6 +72,10 @@ def test_paginas_abrem(client, url):
 
 
 def test_contador_marca_e_desmarca(client):
+    # visitante só olha: marcar uma noite pede a conta e volta pro calendário depois
+    r = client.post("/meu-sao-joao/dia/3", headers={"Referer": "http://localhost/meu-sao-joao"})
+    assert r.location.startswith("/entrar?proximo=/meu-sao-joao")
+    entrar(client)
     client.post("/meu-sao-joao/dia/3")
     client.post("/meu-sao-joao/dia/4")
     assert "<strong>2</strong><span>/30</span>" in client.get("/meu-sao-joao").get_data(as_text=True)
@@ -81,6 +85,7 @@ def test_contador_marca_e_desmarca(client):
 
 
 def test_config_reduz_total_e_apaga_dias_fora(client):
+    entrar(client)
     client.post("/meu-sao-joao/dia/10")
     client.post("/meu-sao-joao/config", data={"nome": "Lucas", "total_dias": "5"})
     html = client.get("/meu-sao-joao").get_data(as_text=True)
@@ -89,13 +94,15 @@ def test_config_reduz_total_e_apaga_dias_fora(client):
 
 
 def test_cartao_escapa_nome(client):
+    entrar(client)
     client.post("/meu-sao-joao/config", data={"nome": "<script>x", "total_dias": "30"})
     svg = client.get("/meu-sao-joao/cartao.svg").get_data(as_text=True)
     assert "<script>" not in svg and "&lt;script&gt;" in svg
 
 
 def test_correio_de_exemplo_e_perfis_ficticios(client):
-    client.get("/")
+    entrar(client)  # o correio de exemplo chega quando a conta é criada
+    client.get("/")  # consome os avisos do login
     pagina = client.get("/correio").get_data(as_text=True)
     # o exemplo de boas-vindas não vende o Passe nem conta no sino
     assert "Exemplo • assim chega um correio elegante" in pagina and "Ver quem foi" not in pagina
@@ -126,8 +133,8 @@ def test_correio_publico_convida_visitante_sem_exibir_perfis_ficticios(client):
 def test_correio_de_outro_usuario_nao_pode_ser_respondido(tmp_path):
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
     a, b = app.test_client(), app.test_client()
-    a.get("/")
-    b.get("/")
+    entrar(a, email="a@e.com")
+    entrar(b, email="b@e.com")
     assert b.post("/correio/1/responder", data={"acao": "recusar"}).status_code == 404
 
 
@@ -246,6 +253,7 @@ def test_passaporte_e_guia_desativados_sem_promessas(client):
     for url in ["/passaporte", "/guia", "/guia?orcamento=150"]:
         r = client.get(url)
         assert r.status_code == 302 and r.headers["Location"].endswith("/explorar")
+    entrar(client)
     assert client.post("/passaporte/comida").status_code == 404
     # nenhuma promessa de desconto, brinde ou parceiro
     for url in ["/meu-sao-joao", "/passe", "/explorar", "/"]:
@@ -255,6 +263,7 @@ def test_passaporte_e_guia_desativados_sem_promessas(client):
 
 
 def test_passaporte_pontos(client):
+    entrar(client)
     # o Passaporte fica desligado; quando voltar, os pontos continuam somando
     from app import data
     data.PASSAPORTE_ATIVO = True
@@ -269,6 +278,7 @@ def test_passaporte_pontos(client):
 
 
 def test_votar_e_curtir(client):
+    entrar(client)
     assert client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "9"}).status_code == 400
     assert client.post("/resenha/enquete/xyz/votar", data={"opcao": "0"}).status_code == 404
     # a Resenha não mostra mais enquetes nem memes oficiais
@@ -277,5 +287,6 @@ def test_votar_e_curtir(client):
 
 
 def test_voltar_nao_redireciona_para_fora(client):
+    entrar(client)
     r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "1", "voltar": "//evil.com"})
     assert r.headers["Location"].endswith("/")

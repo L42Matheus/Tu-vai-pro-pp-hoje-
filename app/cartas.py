@@ -265,6 +265,7 @@ def demonstrar_interesse(de: str, para: str) -> tuple:
 
 
 @bp.post("/carta/<int:cid>/responder")
+@requer_login
 def responder(cid):
     acao = request.form.get("acao")
     if acao not in ("retribuir", "recusar"):

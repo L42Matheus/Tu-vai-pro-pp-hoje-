@@ -16,6 +16,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from urllib.parse import urlparse
 from datetime import date, datetime, timezone
 from functools import wraps
 from typing import Optional
@@ -120,7 +121,13 @@ def requer_login(view):
     @wraps(view)
     def envolvida(*args, **kwargs):
         if not esta_logado():
-            return redirect(url_for("auth.entrar", proximo=request.full_path.rstrip("?")))
+            if request.method == "GET":
+                volta = request.full_path.rstrip("?")
+            else:  # ação (POST): depois de entrar, volta pra página de onde veio
+                origem = urlparse(request.referrer or "")
+                volta = origem.path + (f"?{origem.query}" if origem.query else "") if origem.netloc == request.host else "/"
+            flash("Entra na tua conta pra continuar.")
+            return redirect(url_for("auth.entrar", proximo=proximo_seguro(volta, url_for("main.inicio"))))
         return view(*args, **kwargs)
     return envolvida
 
@@ -214,12 +221,16 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
         if conta != atual and not atual_logado:
             mesclar(atual, conta)
     else:
-        if atual_logado:
+        if atual_logado or not atual:
             # outra conta já está aberta neste aparelho: a nova identidade ganha conta própria
             conta = uuid.uuid4().hex
-            db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (conta, data.TOTAL_DIAS_PADRAO))
         else:
-            conta = atual  # o visitante vira a conta, com tudo o que já fez
+            conta = atual  # o id do visitante (só na sessão até aqui) vira a conta
+        if not db.execute("SELECT 1 FROM usuarios WHERE id = ?", (conta,)).fetchone():
+            db.execute("INSERT INTO usuarios (id, total_dias) VALUES (?, ?)", (conta, data.TOTAL_DIAS_PADRAO))
+            db.execute("""INSERT INTO correios (user_id, perfil_id, mensagem, direcao, status)
+                          VALUES (?, ?, ?, 'recebido', 'pendente')""",
+                       (conta, data.CORREIO_BOAS_VINDAS["perfil_id"], data.CORREIO_BOAS_VINDAS["mensagem"]))
         db.execute("INSERT INTO identidades (provedor, sub, user_id, email) VALUES (?, ?, ?, ?)",
                    (provedor, sub, conta, email))
     db.execute(

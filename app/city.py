@@ -70,6 +70,7 @@ def _nova_previa(agora: float) -> float:
     if usadas >= current_app.config.get("PP_CITY_PREVIAS_POR_IP", PREVIAS_POR_IP):
         return agora
     db.execute("INSERT INTO city_previas (ip, criado_em) VALUES (?, ?)", (ip, agora))
+    db.commit()
     return agora + PREVIA_SEGUNDOS
 
 
@@ -121,15 +122,18 @@ def limitar_visita_ao_mapa():
             prazo_inicial = session["pp_city_prazo_visita"]
         else:
             prazo_inicial = _nova_previa(agora)  # visitante novo (ou aba anônima): conta pro IP
-        db = get_db()
-        prazo = db.execute(
-            """UPDATE usuarios SET pp_city_prazo_visita = CASE
-                 WHEN pp_city_prazo_visita IS NULL OR pp_city_prazo_visita > ? THEN ?
-                 ELSE pp_city_prazo_visita END
-               WHERE id = ? RETURNING pp_city_prazo_visita""",
-            (prazo_inicial, prazo_inicial, g.uid),
-        ).fetchone()[0]
-        db.commit()
+        prazo = prazo_inicial
+        if g.city_logado:  # conta sem Passe: o prazo fica na conta (vale em qualquer aparelho)
+            db = get_db()
+            prazo = db.execute(
+                """UPDATE usuarios SET pp_city_prazo_visita = CASE
+                     WHEN pp_city_prazo_visita IS NULL OR pp_city_prazo_visita > ? THEN ?
+                     ELSE pp_city_prazo_visita END
+                   WHERE id = ? RETURNING pp_city_prazo_visita""",
+                (prazo_inicial, prazo_inicial, g.uid),
+            ).fetchone()[0]
+            db.commit()
+        session["pp_city_prazo_visita"] = prazo  # visitante: fica na sessão, no cookie e no IP
     if prazo_navegador != prazo:
         g.city_prazo_cookie = prazo
     if prazo > agora:

@@ -66,7 +66,8 @@ def test_gratis_continua_gratis(client):
     assert client.post("/meu-sao-joao/dia/1").status_code == 302
 
 
-def test_visitante_so_pode_marcar_tres_presencas(client):
+def test_conta_sem_passe_so_pode_marcar_tres_presencas(client):
+    entrar(client)
     convite = 'id="convite-passe-presencas"'
     for dia in (4, 9):
         resposta = client.post(f"/meu-sao-joao/dia/{dia}")
@@ -91,9 +92,9 @@ def test_visitante_so_pode_marcar_tres_presencas(client):
 
 
 def test_conta_sem_passe_continua_no_limite_e_passe_libera_o_calendario(client):
+    entrar(client)
     for dia in (1, 2, 3):
         client.post(f"/meu-sao-joao/dia/{dia}")
-    entrar(client)
     # conta grátis não libera: o 4º dia continua pedindo o Passe
     assert client.post("/meu-sao-joao/dia/5").location == "/passe?origem=calendario"
     r = client.post("/passe/comprar", data={"aceite": "sim"})
@@ -106,8 +107,8 @@ def test_conta_sem_passe_continua_no_limite_e_passe_libera_o_calendario(client):
     assert 'aria-label="Dia 30, presente"' in pagina
 
 
-def test_visitante_preserva_marcacoes_que_ja_passavam_do_limite(client, app):
-    client.get("/meu-sao-joao")
+def test_conta_preserva_marcacoes_que_ja_passavam_do_limite(client, app):
+    entrar(client)
     with client.session_transaction() as sessao:
         uid = sessao["uid"]
     with app.app_context():

@@ -753,6 +753,20 @@ def init_db():
                     current_app.logger.warning("Limpeza: %s fotos de teste apagadas do bucket.", fotos)
                 except Exception as erro:  # noqa: BLE001 - o banco já está limpo; fotos soltas não aparecem
                     current_app.logger.warning("Limpeza: não deu pra apagar as fotos do bucket: %s", erro)
+    # visitantes não ficam mais no banco: apaga as linhas de visitante que sobraram de antes
+    # (conta apagada fica, por causa dos pagamentos; só sai quem nunca entrou)
+    visitantes = """SELECT id FROM usuarios u WHERE NOT EXISTS (SELECT 1 FROM identidades i WHERE i.user_id = u.id)
+                    AND NOT EXISTS (SELECT 1 FROM pagamentos p WHERE p.user_id = u.id) AND u.nome <> 'Conta apagada'"""
+    try:
+        for tabela in ("presencas", "correios", "votos", "interesses", "curtidas", "missoes_feitas"):
+            db.execute(f"DELETE FROM {tabela} WHERE user_id IN ({visitantes})")
+        saiu = db.execute(f"DELETE FROM usuarios WHERE id IN ({visitantes})").rowcount
+        db.commit()
+        if saiu:
+            current_app.logger.warning("Visitantes antigos apagados do banco: %s", saiu)
+    except Exception as erro:  # noqa: BLE001 - visitante com algum dado inesperado: fica, e o app sobe igual
+        db.rollback()
+        current_app.logger.warning("Não deu pra apagar os visitantes antigos: %s", erro)
     # renomeações de turmas iniciais em bancos que já existem
     db.execute("""UPDATE grupos SET nome = 'Turistando no PP',
                   descricao = 'Primeira vez no São João de Campina? Chega junto e bora conhecer tudo!'

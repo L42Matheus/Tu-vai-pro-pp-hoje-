@@ -51,30 +51,32 @@ def test_visitante_ve_entrar_e_perfil_exige_login(client):
     assert "/entrar" in client.get("/perfil").headers["Location"]
 
 
-def test_login_demo_leva_dados_do_visitante(client):
-    client.post("/meu-sao-joao/dia/3")
-    client.post("/meu-sao-joao/dia/4")
+def test_visitante_nao_vira_conta_ate_entrar(app, client):
+    from app.db import get_db
+    for url in ["/", "/programacao", "/meu-sao-joao", "/resenha", "/explorar"]:
+        assert client.get(url).status_code == 200
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0  # só olhou: nada no banco
     visitante = uid(client)
     r = client.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"}, follow_redirects=True)
     html = r.get_data(as_text=True)
     # conta nova: primeiro a oferta do Passe, com "Agora não" pro perfil
     assert "Pronto, tu entrou" in html and "Tua conta tá" in html and 'href="/perfil">Agora não' in html
-    assert "2/30 dias" in client.get("/perfil").get_data(as_text=True)
-    assert uid(client) == visitante  # o visitante virou a conta
+    assert uid(client) == visitante  # o id da sessão vira a conta (o rascunho da Resenha vai junto)
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 1
+    # o correio de exemplo chega uma vez, na conta nova
+    assert client.get("/correio").get_data(as_text=True).count("assim chega um correio elegante") == 1
 
 
-def test_login_em_outro_aparelho_junta_tudo(app):
+def test_login_em_outro_aparelho_entra_na_mesma_conta(app):
     a, b = app.test_client(), app.test_client()
-    a.post("/meu-sao-joao/dia/1")
     a.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
     conta = uid(a)
-    # outro celular: marca dias como visitante e depois entra na mesma conta
-    b.post("/meu-sao-joao/dia/1")
-    b.post("/meu-sao-joao/dia/2")
+    a.post("/meu-sao-joao/dia/1")
     b.post("/entrar/demo", data={"nome": "Lu", "email": "lu@exemplo.com"})
     assert uid(b) == conta
-    assert "<strong>2</strong><span>/30</span>" in a.get("/meu-sao-joao").get_data(as_text=True)
-    # o correio de boas-vindas não fica duplicado
+    assert "<strong>1</strong><span>/30</span>" in b.get("/meu-sao-joao").get_data(as_text=True)
     assert b.get("/correio").get_data(as_text=True).count("assim chega um correio elegante") == 1
 
 
