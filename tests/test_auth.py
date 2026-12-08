@@ -279,3 +279,59 @@ def test_botao_google_vem_primeiro_no_entrar_e_no_cadastro(tmp_path):
         pagina = com.get(url).get_data(as_text=True)
         assert "Continuar com Google" in pagina and "ou com e-mail" in pagina
         assert pagina.index("Continuar com Google") < pagina.index('type="email"')
+
+
+def _conta_email(app, email, senha="senha-forte-1", verificado=1):
+    from werkzeug.security import generate_password_hash
+    from tests.banco import executar
+    executar(app, "INSERT INTO contas_email (email, nome, senha_hash, verificado) VALUES (?, ?, ?, ?)",
+             (email, "Lu", generate_password_hash(senha, method="pbkdf2:sha256:1000"), verificado))
+
+
+def _entrar_email(client, email, senha="senha-forte-1"):
+    import re
+    pagina = client.get("/entrar").get_data(as_text=True)
+    csrf = re.search(r'name="csrf" value="([^"]+)"', pagina).group(1)
+    return client.post("/entrar", data={"csrf": csrf, "email": email, "senha": senha})
+
+
+def test_google_e_email_confirmado_com_mesmo_endereco_sao_a_mesma_conta(app, client):
+    app.extensions["google"] = GoogleFalso()
+    # 1) conta de e-mail e senha (já confirmada), marca uma noite
+    _conta_email(app, "lu@gmail.com")
+    _entrar_email(client, "lu@gmail.com")
+    conta = uid(client)
+    client.post("/meu-sao-joao/dia/5")
+    client.post("/sair")
+    # 2) entra com o Google (mesmo e-mail): cai na mesma conta, sem oferta de conta nova
+    r = login_google(client)
+    assert uid(client) == conta and "/passe?origem=conta" not in r.location
+    assert "1/30 dias" in client.get("/perfil").get_data(as_text=True)
+    # 3) e o e-mail e senha continuam funcionando na mesma conta
+    client.post("/sair")
+    _entrar_email(client, "lu@gmail.com")
+    assert uid(client) == conta
+
+
+def test_google_primeiro_e_depois_email_confirmado_tambem_juntam(app, client):
+    app.extensions["google"] = GoogleFalso()
+    login_google(client)
+    conta = uid(client)
+    client.post("/sair")
+    _conta_email(app, "lu@gmail.com")
+    _entrar_email(client, "lu@gmail.com")
+    assert uid(client) == conta
+
+
+def test_conta_banida_nao_volta_por_outro_jeito_de_entrar(app, client):
+    from tests.banco import executar
+    app.extensions["google"] = GoogleFalso()
+    _conta_email(app, "lu@gmail.com")
+    _entrar_email(client, "lu@gmail.com")
+    executar(app, "UPDATE usuarios SET banido_em = CURRENT_TIMESTAMP WHERE id = ?", (uid(client),))
+    client.post("/sair")
+    r = login_google(client)
+    assert "banida" in client.get(r.location).get_data(as_text=True)
+    from app.db import get_db
+    with app.app_context():
+        assert get_db().execute("SELECT COUNT(*) FROM identidades WHERE provedor = 'google'").fetchone()[0] == 0

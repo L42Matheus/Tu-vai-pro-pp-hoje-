@@ -193,6 +193,22 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
     atual_logado = esta_logado(atual)
     row = db.execute("SELECT user_id FROM identidades WHERE provedor = ? AND sub = ?", (provedor, sub)).fetchone()
     nova = row is None
+    if row is None and provedor in ("google", "email") and email:
+        # mesmo e-mail já confirmado em outro jeito de entrar (Google <-> e-mail e senha): é a mesma pessoa,
+        # então entra na mesma conta em vez de criar outra. Só junta com e-mail garantido dos dois lados:
+        # o Google só manda e-mail verificado e a conta de e-mail só chega aqui depois de confirmada.
+        row = db.execute(
+            """SELECT i.user_id FROM identidades i
+               LEFT JOIN contas_email c ON i.provedor = 'email' AND c.email = i.sub
+               WHERE lower(i.email) = ? AND i.provedor <> ?
+                 AND (i.provedor = 'google' OR (i.provedor = 'email' AND c.verificado = 1))
+               ORDER BY i.criado_em LIMIT 1""", (email.lower(), provedor)).fetchone()
+        if row and db.execute("SELECT banido_em FROM usuarios WHERE id = ?", (row["user_id"],)).fetchone()["banido_em"]:
+            return None
+        if row:
+            db.execute("INSERT INTO identidades (provedor, sub, user_id, email) VALUES (?, ?, ?, ?)",
+                       (provedor, sub, row["user_id"], email))
+            nova = False
     if row:
         conta = row["user_id"]
         if conta != atual and not atual_logado:
@@ -217,6 +233,7 @@ def logar(provedor: str, sub: str, email: str, nome: Optional[str], foto: Option
     session.clear()
     session.permanent = True
     session["uid"] = conta
+    session["provedor"] = provedor
     if rascunho:
         session["rascunho_resenha"] = rascunho
     if nova:

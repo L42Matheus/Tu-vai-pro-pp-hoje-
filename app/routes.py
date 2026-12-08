@@ -29,9 +29,13 @@ def carregar_usuario():
     usuario = db.execute("SELECT * FROM usuarios WHERE id = ?", (uid,)).fetchone() if uid else None
     if usuario is not None:
         from .contas_email import assinatura_senha
+        # a conta pode ter mais de um jeito de entrar (Google e e-mail): confere o que abriu esta sessão
+        provedor = session.get("provedor")
         identidade = db.execute(
             """SELECT i.provedor, c.senha_hash FROM identidades i LEFT JOIN contas_email c
-               ON i.provedor = 'email' AND i.sub = c.email WHERE i.user_id = ?""", (uid,)).fetchone()
+               ON i.provedor = 'email' AND i.sub = c.email WHERE i.user_id = ?"""
+            + (" AND i.provedor = ?" if provedor else "") + " ORDER BY i.criado_em LIMIT 1",
+            (uid, provedor) if provedor else (uid,)).fetchone()
         sessao_invalida = identidade and (
             (identidade["provedor"] == "demo" and not demo_disponivel())
             or (identidade["provedor"] == "email" and (
