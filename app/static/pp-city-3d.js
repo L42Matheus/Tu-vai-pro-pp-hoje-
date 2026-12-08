@@ -418,8 +418,17 @@ function montar(dados) {
   controles.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE };
   controles.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
   controles.addEventListener('change', () => {
-    controles.target.x = THREE.MathUtils.clamp(controles.target.x, -r, r);
-    controles.target.z = THREE.MathUtils.clamp(controles.target.z, -r, r);
+    // segura o mapa na borda da maquete: alvo E câmera param juntos (antes só o alvo parava e a câmera
+    // seguia andando pra fora do mapa, deixando a maquete no fundo e os pinos soltos no vazio)
+    // a maquete é redonda: o alvo fica dentro do círculo (com folga), não nos cantos vazios do quadrado
+    const limite = r * 0.8, dist = Math.hypot(controles.target.x, controles.target.z);
+    const k = dist > limite ? limite / dist : 1;
+    const x = controles.target.x * k - controles.target.x;
+    const z = controles.target.z * k - controles.target.z;
+    if (x || z) {
+      controles.target.x += x; controles.target.z += z;
+      camera.position.x += x; camera.position.z += z;
+    }
   });
   new ResizeObserver(() => {
     camera.aspect = caixa.clientWidth / caixa.clientHeight;
@@ -605,6 +614,8 @@ async function iniciar() {
     pontos.pontos.forEach(adicionar);
     if (area.dataset.pontoExemplo) adicionar(JSON.parse(area.dataset.pontoExemplo));
     (cena.lugares || []).forEach((l, i) => {
+      // a maquete é redonda (raio da cena): lugar fora dela ficaria flutuando no vazio
+      if (Math.hypot(l.x, l.z) > cena.raio - 15) return;
       const [lat, lon] = [cena.centro.lat - l.z / cena.kz, cena.centro.lon + l.x / cena.kx];
       if (l.nome === TERMINAL) {  // o terminal de ônibus é referência pra quem chega: pino de transporte, sempre à vista
         adicionar({ id: 'terminal', nome: l.nome, tipo: 'transporte', emoji: '🚌', icone: 'onibus', tipo_nome: 'Terminal de ônibus',
