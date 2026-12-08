@@ -525,10 +525,6 @@ function balao(m) {
     div.append(prog);
   }
   if (p.descricao) { const d = document.createElement('p'); d.textContent = p.descricao; div.append(d); }
-  if (p.whatsapp) {
-    const zap = Object.assign(document.createElement('a'), { className: 'botao mini', href: p.whatsapp, target: '_blank', rel: 'noopener noreferrer', textContent: 'Chamar no WhatsApp' });
-    div.append(zap);
-  }
   if (p.fixo) {
     // referência fixa do PP (túnel, terminal): sem fonte e sem apagar
   } else if (p.lugar) {
@@ -742,8 +738,8 @@ if (logado && area.querySelector('.pp-city-marcar')) {
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     if (!local || salvar.disabled) return;
-    const corpo = { nome: form.elements.nome.value, tipo: form.elements.tipo.value, descricao: form.elements.descricao.value,
-                    whatsapp: form.elements.whatsapp?.value || '', ...local };
+    const corpo = { nome: form.elements.nome.value, tipo: form.elements.tipo.value,
+                    descricao: form.elements.descricao.value, ...local };
     salvar.disabled = fechar.disabled = cancelar.disabled = true;
     erro.hidden = true;
     try {

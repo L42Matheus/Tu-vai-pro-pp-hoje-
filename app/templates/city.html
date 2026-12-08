@@ -89,8 +89,9 @@
   <div class="cartao pp-city-admin">
     <b>{{ icone('pin') }} {{ 'Modo moderação' if admin else 'Ajuda a montar o mapa' }}</b>
     <p class="muted">{% if admin %}Os pontos que tu marca já saem como oficiais. Toca num ponto pra apagar.
-      {% else %}Marca tua barraca, um banheiro, onde vende comida... Aparece na hora pra todo mundo. A moderação confere e, se 3 pessoas denunciarem lugar errado, o ponto sai do ar. Até {{ max_marcacoes }} pontos por pessoa.{% endif %}</p>
+      {% else %}Indica banheiros, entradas ou pontos de encontro. Tu pode marcar até {{ max_marcacoes }} pontos. A moderação confere as marcações.{% endif %}</p>
     <button type="button" class="botao ceu cheio pp-city-marcar" aria-pressed="false">{{ icone('mais') }} Marcar um ponto no mapa</button>
+    {% if not admin %}<p class="nota">Quer cadastrar tua barraca? <a href="{{ url_for('lojista.entrar') }}">Vai pra Área da loja.</a></p>{% endif %}
   </div>
   <dialog class="pp-city-ponto-dialogo" aria-labelledby="pp-city-ponto-titulo">
     <header>
@@ -101,9 +102,8 @@
       <label class="campo">Tipo
         <select name="tipo">{% for id, emoji, nome in tipos %}<option value="{{ id }}">{{ emoji }} {{ nome }}</option>{% endfor %}</select>
       </label>
-      <label class="campo">Nome <input name="nome" maxlength="50" required placeholder="Ex.: Barraca do Zé / Banheiros perto do palco"></label>
-      <label class="campo">Detalhe <small class="muted">(opcional)</small><input name="descricao" maxlength="140" placeholder="Ex.: Milho, pamonha e canjica"></label>
-      {% if not admin %}<label class="campo">WhatsApp <small class="muted">(opcional, se for tua barraca)</small><input name="whatsapp" inputmode="tel" maxlength="20" placeholder="(83) 99999-9999"></label>{% endif %}
+      <label class="campo">Nome <input name="nome" maxlength="50" required placeholder="Ex.: Banheiros perto do palco"></label>
+      <label class="campo">Detalhe <small class="muted">(opcional)</small><input name="descricao" maxlength="140" placeholder="Ex.: Ao lado da entrada principal"></label>
       <p class="nota pp-city-erro" role="alert" hidden></p>
       <div class="acoes"><button class="botao" type="submit">Salvar ponto</button><button class="botao fantasma pp-city-cancelar" type="button">Cancelar</button></div>
     </form>
@@ -111,7 +111,7 @@
   {% else %}
   <a class="cartao bloqueio pp-city-convite" href="{{ url_for('auth.entrar', proximo=request.path) }}">
     <span class="chip-icone cor-mato pp-city-convite-mapa" aria-hidden="true">{{ icone('pin') }}</span>
-    <div class="corpo"><b>Tem barraca ou sabe onde fica algo?</b><p>Entra na tua conta pra marcar no mapa.</p></div>
+    <div class="corpo"><b>Conhece algum ponto de referência?</b><p>Entra na tua conta pra marcar no mapa.</p></div>
     <span class="pp-city-convite-seta">{{ icone('seta') }}</span>
   </a>
   {% endif %}

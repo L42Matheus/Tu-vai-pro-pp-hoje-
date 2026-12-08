@@ -128,7 +128,7 @@ def test_explorar_tem_pp_city(app):
     assert "PP City" in app.test_client().get("/explorar").get_data(as_text=True)
 
 
-MARCA = {"nome": "Barraca do Zé", "tipo": "barraca", "descricao": "Milho e pamonha", "whatsapp": "(83) 99999-1234",
+MARCA = {"nome": "Banheiro do palco", "tipo": "banheiro", "descricao": "Perto da entrada principal",
          "lat": -7.2240, "lon": -35.8875}
 
 
@@ -138,15 +138,17 @@ def test_galera_marca_ponto_e_tres_denuncias_tiram_do_ar(app):
     assert "Entra na tua conta pra marcar" in visita.get("/pp-city").get_data(as_text=True)
     assert 'data-acao="marcar"' not in visita.get("/pp-city").get_data(as_text=True)
     ze = pessoa(app, "Zé", "ze@e.com")  # com Passe: sem ele, o mapa não abre depois da prévia
-    assert "Ajuda a montar o mapa" in ze.get("/pp-city").get_data(as_text=True)
-    assert 'data-acao="marcar"' in ze.get("/pp-city").get_data(as_text=True)
+    pagina = ze.get("/pp-city").get_data(as_text=True)
+    assert "Ajuda a montar o mapa" in pagina and 'data-acao="marcar"' in pagina
+    assert 'value="barraca"' not in pagina and 'name="whatsapp"' not in pagina
+    assert 'href="/lojista/entrar"' in pagina
     assert ze.post("/pp-city/marcacoes", json=MARCA).status_code == 400  # sem csrf
     r = ze.post("/pp-city/marcacoes", json=MARCA, headers=token(ze))
     assert r.status_code == 201
     ponto = r.json["ponto"]
-    assert ponto["da_galera"] and ponto["meu"] and ponto["whatsapp"].startswith("https://wa.me/5583999991234?text=")
+    assert ponto["da_galera"] and ponto["meu"] and "whatsapp" not in ponto
     # aparece na hora pra todo mundo
-    assert [p["nome"] for p in visita.get("/pp-city/pontos.json").json["pontos"]] == ["Barraca do Zé"]
+    assert [p["nome"] for p in visita.get("/pp-city/pontos.json").json["pontos"]] == [MARCA["nome"]]
     # quem marcou não denuncia o próprio ponto
     assert ze.post(f"/pp-city/pontos/{ponto['id']}/denunciar", json={"motivo": "nao_existe"}, headers=token(ze)).status_code == 403
     for i in range(3):
@@ -158,11 +160,11 @@ def test_galera_marca_ponto_e_tres_denuncias_tiram_do_ar(app):
     assert visita.get("/pp-city/pontos.json").json["pontos"] == []
     mod = moderador(app)
     painel = mod.get("/moderacao").get_data(as_text=True)
-    assert "Barraca do Zé" in painel and "3 denúncias" in painel and "Lugar errado" in painel
+    assert MARCA["nome"] in painel and "3 denúncias" in painel and "Lugar errado" in painel
     with mod.session_transaction() as s:
         s["csrf_conta"] = "tok"
     mod.post(f"/moderacao/barraca/{ponto['id']}/restaurar", data={"csrf": "tok"})
-    assert [p["nome"] for p in visita.get("/pp-city/pontos.json").json["pontos"]] == ["Barraca do Zé"]
+    assert [p["nome"] for p in visita.get("/pp-city/pontos.json").json["pontos"]] == [MARCA["nome"]]
     # dono apaga o próprio ponto
     assert ze.post(f"/pp-city/pontos/{ponto['id']}/apagar", headers=token(ze)).status_code == 204
     assert visita.get("/pp-city/pontos.json").json["pontos"] == []
@@ -171,7 +173,10 @@ def test_galera_marca_ponto_e_tres_denuncias_tiram_do_ar(app):
 def test_limite_de_marcacoes_e_validacao(app):
     ze = pessoa(app, "Zé", "ze@e.com", passe=False)
     h = token(ze)
-    assert ze.post("/pp-city/marcacoes", json={**MARCA, "whatsapp": "123"}, headers=h).json["erro"].startswith("WhatsApp")
+    barraca = ze.post("/pp-city/marcacoes", json={**MARCA, "tipo": "barraca"}, headers=h)
+    assert barraca.status_code == 403 and "Área da loja" in barraca.json["erro"]
+    contato = ze.post("/pp-city/marcacoes", json={**MARCA, "whatsapp": "(83) 99999-1234"}, headers=h)
+    assert contato.status_code == 400 and "Área da loja" in contato.json["erro"]
     assert ze.post("/pp-city/marcacoes", json={**MARCA, "tipo": "xyz"}, headers=h).status_code == 400
     assert ze.post("/pp-city/marcacoes", json={**MARCA, "lat": -7.30}, headers=h).status_code == 400
     for i in range(5):

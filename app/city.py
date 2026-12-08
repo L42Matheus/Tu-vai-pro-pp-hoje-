@@ -5,7 +5,7 @@ dados_pp_city/cena.json (gerado por tools/gerar_cena_pp_city.py).
 
 Pontos:
 - a moderação marca os oficiais (palcos, entradas...), que já nascem conferidos;
-- qualquer pessoa logada marca o que achar (barraca, banheiro, comida, ponto de encontro...).
+- pessoas logadas marcam pontos de referência (banheiros, entradas e pontos de encontro).
   Aparece na hora; a moderação confere depois e, com DENUNCIAS_PARA_ESCONDER denúncias de pessoas
   diferentes, o ponto sai do ar até a revisão. Assim o mapa fica vivo e com os lugares certos.
 - Barracas da Área da loja (perfil pago e aprovado) marcam o próprio lugar e viram pino com selo de verificada.
@@ -17,7 +17,6 @@ import hmac
 from math import ceil
 from pathlib import Path
 from time import time
-from urllib.parse import quote
 
 from flask import (Blueprint, abort, current_app, g, jsonify, redirect, render_template,
                    request, send_file, session, url_for)
@@ -42,6 +41,7 @@ TIPOS = [
     ("outro", "⭐", "Outro"),
 ]
 TIPOS_POR_ID = {t[0]: {"id": t[0], "emoji": t[1], "nome": t[2]} for t in TIPOS}
+TIPOS_GALERA = [tipo for tipo in TIPOS if tipo[0] != "barraca"]
 MOTIVOS = {"lugar_errado": "Lugar errado", "nao_existe": "Não existe", "outro": "Outro problema"}
 DENUNCIAS_PARA_ESCONDER = 3
 MAX_MARCACOES_POR_PESSOA = 5
@@ -145,11 +145,9 @@ def limitar_visita_ao_mapa():
 def _ponto(r) -> dict:
     t = TIPOS_POR_ID.get(r["tipo"], TIPOS_POR_ID["outro"])
     meu = esta_logado() and r["criado_por"] == g.uid
-    texto = f"Oi! Vi {r['nome']} no mapa do PP City."
     return {"id": r["id"], "nome": r["nome"], "tipo": t["id"], "emoji": t["emoji"], "tipo_nome": t["nome"],
             "descricao": r["descricao"] or "", "lat": r["lat"], "lon": r["lon"],
-            "da_galera": r["origem"] == "galera", "meu": meu,
-            "whatsapp": f"https://wa.me/{r['whatsapp']}?text={quote(texto)}" if r["whatsapp"] else None}
+            "da_galera": r["origem"] == "galera", "meu": meu}
 
 
 def _admin() -> bool:
@@ -182,7 +180,8 @@ def mapa():
     from .lojista import barraca_para_marcar
     from .market import ponto_exemplo
 
-    return render_template("city.html", tipos=TIPOS, admin=_admin(), logado=g.city_logado,
+    admin = _admin()
+    return render_template("city.html", tipos=TIPOS if admin else TIPOS_GALERA, admin=admin, logado=g.city_logado,
                            motivos=MOTIVOS, max_marcacoes=MAX_MARCACOES_POR_PESSOA,
                            tempo_restante=g.city_tempo_restante,
                            loja_marcar=barraca_para_marcar(request.args.get("barraca", type=int)),
@@ -224,22 +223,21 @@ def criar_ponto():
 
 @bp.post("/pp-city/marcacoes")
 def criar_marcacao():
-    """Qualquer pessoa logada marca um ponto (barraca, banheiro, comida...); aparece na hora."""
+    """Adiciona um ponto de referência marcado pela galera."""
     if not esta_logado():
         abort(401)
     _checar_csrf()
     dados = request.get_json(silent=True) or {}
     nome = _texto(dados, "nome", 50)
-    tipo = dados.get("tipo") or "barraca"
+    tipo = dados.get("tipo")
+    if tipo == "barraca":
+        return jsonify(erro="Pra cadastrar tua barraca, vai pra Área da loja."), 403
     if tipo not in TIPOS_POR_ID:
         abort(400)
     if len(nome) < 2:
         return jsonify(erro="Dá um nome pro ponto."), 400
-    from .market import whatsapp_limpo
-    try:
-        whatsapp = whatsapp_limpo(str(dados.get("whatsapp") or ""))
-    except ValueError:
-        return jsonify(erro="WhatsApp inválido. Usa DDD + número, ex.: (83) 99999-9999."), 400
+    if dados.get("whatsapp"):
+        return jsonify(erro="O WhatsApp comercial é cadastrado na Área da loja."), 400
     lat, lon = _local(dados)
     db = get_db()
     db.execute("BEGIN IMMEDIATE")
@@ -248,9 +246,9 @@ def criar_marcacao():
     if minhas >= MAX_MARCACOES_POR_PESSOA:
         db.commit()
         return jsonify(erro=f"Cada pessoa marca até {MAX_MARCACOES_POR_PESSOA} pontos. Apaga um pra marcar outro."), 400
-    pid = db.execute("""INSERT INTO city_pontos (nome, tipo, descricao, lat, lon, criado_por, origem, whatsapp)
-                        VALUES (?, ?, ?, ?, ?, ?, 'galera', ?)""",
-                     (nome, tipo, _texto(dados, "descricao", 140) or None, lat, lon, g.uid, whatsapp)).lastrowid
+    pid = db.execute("""INSERT INTO city_pontos (nome, tipo, descricao, lat, lon, criado_por, origem)
+                        VALUES (?, ?, ?, ?, ?, ?, 'galera')""",
+                     (nome, tipo, _texto(dados, "descricao", 140) or None, lat, lon, g.uid)).lastrowid
     db.commit()
     return jsonify(ponto=_ponto(db.execute("SELECT * FROM city_pontos WHERE id = ?", (pid,)).fetchone())), 201
 
