@@ -954,9 +954,9 @@ body.home .bloco .titulo-bloco { color: var(--tinta); }
 
 /* botões da foto: mesmo tamanho e mesmo estilo */
 .foto-edicao .foto-acoes { flex: 1; min-width: 0; justify-items: stretch; }
-.botoes-foto { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: .5rem; }
+.botoes-foto { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); gap: .5rem; }
 .botoes-foto form { margin: 0; display: contents; }
-.botoes-foto .botao { width: 100%; padding: .65rem .5rem; font-size: .9rem; }
+.botoes-foto .botao { width: 100%; padding: .65rem .5rem; font-size: .9rem; white-space: nowrap; overflow-wrap: normal; }
 .botoes-foto .botao .ic { width: 1.1em; height: 1.1em; }
 .botoes-foto .remover { color: #b4234d; }
 
