@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% from "_atalhos_explorar.html" import atalho_perfil, atalho_meu_sao_joao, atalhos_extras with context %}
+{% from "_atalhos_explorar.html" import atalho_meu_sao_joao, atalhos_extras with context %}
 {% from "_conta.html" import fogueira %}
 {% block classe_body %}home{% endblock %}
 {% block head_extra %}
@@ -134,7 +134,6 @@
     <div class="grade-boa">
       {{ atalhos_extras(inicio=true) }}
       {{ atalho_meu_sao_joao(inicio=true) }}
-      {{ atalho_perfil(inicio=true) }}
     </div>
   </details>
 </section>

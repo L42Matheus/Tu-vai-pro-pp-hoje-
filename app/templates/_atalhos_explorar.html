@@ -8,10 +8,10 @@
 </a>
 {%- endmacro %}
 
-{% macro atalho_perfil(inicio=false) -%}
+{% macro atalho_perfil() -%}
   {{ atalhos_cartao(
     url_for('auth.perfil') if logado else url_for('auth.entrar'), 'pessoas', 'cor-noite',
-    'Meu perfil' if logado else 'Entrar', 'Dados, Passe e conta' if logado else 'Salva teu São João', inicio
+    'Meu perfil' if logado else 'Entrar', 'Dados, Passe e conta' if logado else 'Salva teu São João', false
   ) }}
 {%- endmacro %}
 
@@ -33,6 +33,8 @@
   {{ atalhos_cartao(url_for('lojista.entrar'), 'ticket', 'cor-milho', 'Área da loja', 'Tem barraca? Coloca no app', inicio) }}
   {{ atalhos_cartao(url_for('main.resenha'), 'balao', 'cor-noite', 'Resenha do PP', 'O que tá rolando no PP', inicio) }}
   {{ atalhos_cartao(url_for('artes.pagina', tipo='rg'), 'ticket', 'cor-fogo', 'RG Junino', 'Tua carteirinha pro story', inicio) }}
-  {{ atalhos_cartao(url_for('main.status'), 'info', 'cor-noite', 'Sobre o app', 'Conhece o aPPZeiros', inicio) }}
-  {{ atalhos_cartao(url_for('main.contato'), 'balao', 'cor-chita', 'Fale com o aPPZeiros', 'Sugestões, bugs e dúvidas', inicio) }}
+  {% if not inicio %}
+    {{ atalhos_cartao(url_for('main.status'), 'info', 'cor-noite', 'Sobre o app', 'Conhece o aPPZeiros', false) }}
+    {{ atalhos_cartao(url_for('main.contato'), 'balao', 'cor-chita', 'Fale com o aPPZeiros', 'Sugestões, bugs e dúvidas', false) }}
+  {% endif %}
 {%- endmacro %}
