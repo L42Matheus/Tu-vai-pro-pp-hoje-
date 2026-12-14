@@ -66,6 +66,7 @@ def create_app(config: dict = None) -> Flask:
     app.wsgi_app = ProxyFix(IPRealCloudflare(app.wsgi_app), x_for=1 if no_railway else 0, x_proto=1, x_host=1)
     from . import compressao
     compressao.ligar(app)
+    _redirecionar_endereco_antigo(app)
     app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
     from . import armazenamento
     app.extensions.setdefault("armazenamento", armazenamento.criar(app.config))
@@ -106,3 +107,22 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(city_bp)
     app.register_blueprint(lojista_bp)
     return app
+
+
+def _redirecionar_endereco_antigo(app):
+    """Quem abre pelo endereço *.up.railway.app vai pro domínio oficial (AUTH_PUBLIC_URL).
+
+    Assim o login com Google (que só volta pro domínio oficial) e os cookies ficam num lugar só.
+    """
+    from urllib.parse import urlparse
+
+    from flask import redirect, request
+
+    @app.before_request
+    def _ir_pro_dominio_oficial():
+        oficial = app.config.get("AUTH_PUBLIC_URL") or ""
+        host_oficial = urlparse(oficial).netloc
+        host = (request.host or "").split(":")[0].lower()
+        if host_oficial and host.endswith(".up.railway.app") and host != host_oficial:
+            return redirect(oficial.rstrip("/") + request.full_path.rstrip("?"), code=301)
+        return None
