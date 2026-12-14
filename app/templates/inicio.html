@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
+{% from "_atalhos_explorar.html" import atalho_perfil, atalho_meu_sao_joao, atalhos_extras with context %}
 {% from "_conta.html" import fogueira %}
 {% block classe_body %}home{% endblock %}
 {% block head_extra %}
@@ -126,17 +127,14 @@
     </a>
   </div>
   <details class="boa-mais">
-    <summary>Tem mais, visse</summary>
+    <summary>
+      <span class="boa-mais-abrir">Tem mais, visse</span>
+      <span class="boa-mais-fechar">Só os quatro, visse</span>
+    </summary>
     <div class="grade-boa">
-      <a href="{{ url_for('main.correio') }}">
-        <span class="chip-icone cor-chita">{{ icone('carta') }}</span><b>Correio elegante</b>
-        <small>{% if correios_pendentes %}{{ correios_pendentes }} novidade{{ 's' if correios_pendentes != 1 }} pra ti{% else %}Manda uma cantada{% endif %}</small>
-        {% if correios_pendentes %}<span class="badge-inline">{{ correios_pendentes }}</span>{% endif %}
-      </a>
-      <a href="{{ url_for('market.vitrine') }}">
-        <span class="chip-icone cor-milho">{{ icone('presente') }}</span><b>PP Market</b>
-        <small>Comida, looks e mais</small>
-      </a>
+      {{ atalhos_extras(inicio=true) }}
+      {{ atalho_meu_sao_joao(inicio=true) }}
+      {{ atalho_perfil(inicio=true) }}
     </div>
   </details>
 </section>
@@ -178,12 +176,22 @@
 {% block scripts %}
 <script>
   const maisAtalhos = document.querySelector('.boa-mais');
-  maisAtalhos.querySelector('summary').addEventListener('click', (evento) => {
+  const resumoAtalhos = maisAtalhos.querySelector('summary');
+  const gradePrincipal = document.getElementById('atalhos-inicio');
+  const gradeExtra = maisAtalhos.querySelector('.grade-boa');
+  const atalhosExtras = [...gradeExtra.children];
+
+  resumoAtalhos.addEventListener('click', (evento) => {
     evento.preventDefault();
-    const atalhosExtras = maisAtalhos.querySelectorAll('.grade-boa > a');
-    document.getElementById('atalhos-inicio').append(...atalhosExtras);
-    maisAtalhos.hidden = true;
-    atalhosExtras[0].focus({ preventScroll: true });
+    const expandir = !maisAtalhos.open;
+    (expandir ? gradePrincipal : gradeExtra).append(...atalhosExtras);
+    maisAtalhos.open = expandir;
+    if (expandir) {
+      atalhosExtras[0].focus({ preventScroll: true });
+    } else {
+      resumoAtalhos.focus({ preventScroll: true });
+      resumoAtalhos.scrollIntoView({ block: 'nearest' });
+    }
   });
 </script>
 {% endblock %}
