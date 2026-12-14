@@ -10,6 +10,12 @@
 {% endblock %}
 
 {% block conteudo %}
+{% if grupos %}
+<div class="turmas-topo">
+  <h2>Turmas no PP <span class="turmas-conta">{{ grupos | length }}</span></h2>
+  {% if logado and tem_passe %}<a class="botao pequeno" href="#criar">{{ icone('mais') }} Criar</a>{% endif %}
+</div>
+{% endif %}
 {% for gr in grupos %}
 <a class="cartao grupo" href="{{ url_for('turmas.turma', gid=gr.id) }}" style="text-decoration:none;color:inherit">
   <span class="chip-icone {{ ['cor-ceu', 'cor-chita', 'cor-mato', 'cor-fogo', 'cor-noite'][gr.id % 5] }}">{{ icone('pessoas') }}</span>
@@ -30,9 +36,29 @@
 </a>
 {% else %}
 {% if logado %}
-<section class="cartao">
-  <h2>{{ icone('pessoas') }} Ainda não tem turmas por aqui</h2>
-  <p class="muted">Cria uma turma pra combinar um show ou juntar a galera pro forró.</p>
+<section class="cartao turmas-vazio">
+  <svg class="turmas-vazio-arte" viewBox="0 0 220 70" aria-hidden="true">
+    <path d="M6 10 Q110 40 214 10" fill="none" stroke="#c9b9e6" stroke-width="2"/>
+    {% for x, cor in [(24,'#ff6b1a'),(52,'#ffc83d'),(80,'#e2407a'),(108,'#2f9e6e'),(136,'#4a7bd8'),(164,'#ff6b1a'),(192,'#ffc83d')] %}
+    {% set y = 10 + (30 * (1 - ((x - 110) / 104) ** 2)) * 0.62 %}
+    <path d="M{{ x - 9 }} {{ y }} L{{ x + 9 }} {{ y }} L{{ x }} {{ y + 18 }} Z" fill="{{ cor }}"/>
+    {% endfor %}
+  </svg>
+  <h2>Ainda não tem turma por aqui</h2>
+  <p class="muted">Cria a primeira e junta a galera pro forró, pros shows ou pras quadrilhas.</p>
+  {% if tem_passe %}
+  <p class="turmas-ideias-titulo">Ideias pra começar</p>
+  <div class="turmas-ideias">
+    {% for emoji, nome, descricao, quando, onde in [
+      ('💃', 'Forró na Pirâmide', 'Bora dançar forró hoje à noite', 'Hoje, 22h', 'Pirâmide do PP'),
+      ('🎤', 'Galera do show', 'Curtir o show principal junto', 'Sábado, 21h', 'Pirâmide do PP'),
+      ('🎉', 'Torcida das quadrilhas', 'Assistir às quadrilhas e torcer junto', 'Domingo, 19h', 'Parque do Povo')] %}
+    <button type="button" class="turmas-ideia" data-nome="{{ nome }}" data-descricao="{{ descricao }}" data-quando="{{ quando }}" data-onde="{{ onde }}">
+      <span>{{ emoji }}</span>{{ nome }}
+    </button>
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 {% endfor %}
@@ -50,39 +76,49 @@
   {{ icone('seta') }}
 </a>
 {% else %}
-<section class="cartao" id="criar">
+<section class="cartao criar-turma" id="criar">
   <h2>{{ icone('mais') }} Criar uma turma</h2>
   <form method="post" action="{{ url_for('turmas.criar') }}" class="formulario">
-    <label class="campo">Nome <input name="nome" maxlength="60" required placeholder="Turma de Natal no show de sábado"></label>
-    <label class="campo">Descrição <input name="descricao" maxlength="140" placeholder="Sou de Recife, cheguei hoje e procuro uma turma…"></label>
-    <div class="linha-2">
-      <label class="campo">Quando <input name="quando" maxlength="60" placeholder="Sábado, 21h"></label>
-      <label class="campo">Onde <input name="onde" maxlength="80" placeholder="Pirâmide do PP"></label>
-    </div>
-    <fieldset class="turma-acessos">
-      <legend>Quem pode entrar?</legend>
-      {% set acessos = [
-        ('aprovacao', 'balao', 'Com aprovação', 'A pessoa pede pra entrar e tu aprova ou recusa.'),
-        ('aberta', 'pessoas', 'Aberta', 'Quem tem Passe entra direto.'),
-        ('convite', 'carta', 'Por convite', 'Fica fora da lista. Só entra quem recebe o link.')
-      ] %}
-      {% for valor, simbolo, nome, descricao in acessos %}
-      <label class="turma-acesso turma-acesso-{{ valor }}">
-        <input type="radio" name="acesso" value="{{ valor }}"{% if loop.first %} checked{% endif %}>
-        <span class="turma-acesso-cartao">
-          <span class="turma-acesso-icone">{{ icone(simbolo) }}</span>
-          <span class="turma-acesso-texto"><b>{{ nome }}</b><small>{{ descricao }}</small></span>
-          <span class="turma-acesso-marcador" aria-hidden="true"></span>
-        </span>
+    <div class="criar-passo">
+      <p class="criar-passo-titulo"><span>1</span> Sobre a turma</p>
+      <label class="campo">Nome <input name="nome" maxlength="60" required placeholder="Ex.: Forró na Pirâmide"></label>
+      <label class="campo">Descrição <span class="opcional">opcional</span>
+        <textarea name="descricao" maxlength="140" rows="2" placeholder="Ex.: Cheguei hoje e procuro galera pro forró"></textarea>
       </label>
-      {% endfor %}
-    </fieldset>
-    <div class="campo" id="perguntas">Perguntas pra quem quiser entrar (até 3, opcional)
-      <input name="pergunta" maxlength="120" placeholder="De onde tu é?">
-      <input name="pergunta" maxlength="120" placeholder="Vai em quais dias?">
-      <input name="pergunta" maxlength="120" placeholder="Por que quer entrar na turma?">
     </div>
-    <button class="botao cheio" type="submit">Criar turma</button>
+    <div class="criar-passo">
+      <p class="criar-passo-titulo"><span>2</span> Quando e onde</p>
+      <div class="linha-2">
+        <label class="campo"><span class="campo-rotulo">{{ icone('relogio') }} Quando</span> <input name="quando" maxlength="60" placeholder="Sábado, 21h"></label>
+        <label class="campo"><span class="campo-rotulo">{{ icone('pin') }} Onde</span> <input name="onde" maxlength="80" placeholder="Pirâmide do PP"></label>
+      </div>
+    </div>
+    <div class="criar-passo">
+      <fieldset class="turma-acessos">
+        <legend class="criar-passo-titulo"><span>3</span> Quem pode entrar?</legend>
+        {% set acessos = [
+          ('aprovacao', 'balao', 'Com aprovação', 'A pessoa pede pra entrar e tu aprova ou recusa.'),
+          ('aberta', 'pessoas', 'Aberta', 'Quem tem Passe entra direto.'),
+          ('convite', 'carta', 'Por convite', 'Fica fora da lista. Só entra quem recebe o link.')
+        ] %}
+        {% for valor, simbolo, nome, descricao in acessos %}
+        <label class="turma-acesso turma-acesso-{{ valor }}">
+          <input type="radio" name="acesso" value="{{ valor }}"{% if loop.first %} checked{% endif %}>
+          <span class="turma-acesso-cartao">
+            <span class="turma-acesso-icone">{{ icone(simbolo) }}</span>
+            <span class="turma-acesso-texto"><b>{{ nome }}</b><small>{{ descricao }}</small></span>
+            <span class="turma-acesso-marcador" aria-hidden="true"></span>
+          </span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <div class="campo" id="perguntas">Perguntas pra quem pedir pra entrar <span class="opcional">até 3, opcional</span>
+        <input name="pergunta" maxlength="120" placeholder="De onde tu é?">
+        <input name="pergunta" maxlength="120" placeholder="Vai em quais dias?">
+        <input name="pergunta" maxlength="120" placeholder="Por que quer entrar na turma?">
+      </div>
+    </div>
+    <button class="botao cheio" type="submit">{{ icone('pessoas') }} Criar turma</button>
   </form>
   <p class="nota">{{ icone('info') }} Marca encontro sempre em lugar público e movimentado.</p>
 </section>
@@ -99,6 +135,10 @@
     };
     formCriar.addEventListener('change', atualizar);
     atualizar();
+    document.querySelectorAll('.turmas-ideia').forEach((b) => b.addEventListener('click', () => {
+      for (const campo of ['nome', 'descricao', 'quando', 'onde']) formCriar.elements[campo].value = b.dataset[campo];
+      formCriar.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
   }
 </script>
 {% endblock %}

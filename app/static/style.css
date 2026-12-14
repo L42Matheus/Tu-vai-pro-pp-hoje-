@@ -2179,3 +2179,30 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .passe-ganhou .ic { color: var(--brasa); }
 /* Meu par: aviso de erro junto do botão de ativar */
 .erro-ativar { margin: .2rem 0 .6rem; padding: .6rem .8rem; border-radius: 12px; background: #fde8e4; color: #a3321c; font-weight: 600; font-size: .92rem; }
+/* Bora junto: lista e criação de turma */
+.turmas-topo { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin: .2rem .2rem .7rem; }
+.turmas-topo h2 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: .45rem; }
+.turmas-conta { min-width: 1.6rem; padding: .05rem .45rem; border-radius: 99px; background: var(--milho); color: var(--tinta); font-size: .8rem; text-align: center; }
+.turmas-vazio { text-align: center; }
+.turmas-vazio h2 { justify-content: center; margin-top: .2rem; }
+.turmas-vazio-arte { width: min(220px, 70%); height: auto; display: block; margin: 0 auto .3rem; }
+.turmas-ideias-titulo { margin: 1rem 0 .5rem; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-2); }
+.turmas-ideias { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.turmas-ideia {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .5rem .8rem; border-radius: 99px;
+  border: 1.5px solid #ead9c4; background: #fff8ef; color: var(--tinta); font: inherit; font-weight: 600; font-size: .88rem; cursor: pointer;
+}
+.turmas-ideia:active { transform: scale(.97); }
+.criar-turma .formulario { gap: 1rem; }
+.criar-passo { display: grid; gap: .7rem; padding: .9rem; border-radius: var(--raio-p); background: #fbf6ef; }
+.criar-passo-titulo { display: flex; align-items: center; gap: .5rem; margin: 0; font-weight: 800; font-size: .95rem; }
+.criar-passo-titulo span {
+  display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  background: var(--tinta); color: #fff; font-size: .78rem;
+}
+.criar-passo .turma-acessos legend.criar-passo-titulo { margin-bottom: .6rem; font-size: .95rem; }
+.criar-passo input, .criar-passo textarea { background: #fff; }
+.criar-passo textarea { resize: vertical; min-height: 3.6rem; font: inherit; }
+.campo .opcional { font-weight: 500; color: var(--tinta-2); font-size: .78rem; }
+.campo-rotulo { display: inline-flex; align-items: center; gap: .3rem; }
+.campo-rotulo .ic { width: .95rem; height: .95rem; }

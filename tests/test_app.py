@@ -174,7 +174,7 @@ def test_turmas_de_exemplo_so_aparecem_para_visitantes(client):
 
     entrar(client)
     lista = client.get("/bora-junto").get_data(as_text=True)
-    assert "Ainda não tem turmas por aqui" in lista
+    assert "Ainda não tem turma por aqui" in lista
     assert "Entra e cria turmas com o Passe do PP" in lista
     assert "Solteiros no PP" not in lista and "Partiu Feira da Prata" not in lista
     assert "Cria tua turma" in client.get("/").get_data(as_text=True)
