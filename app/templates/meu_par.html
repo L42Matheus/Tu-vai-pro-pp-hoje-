@@ -93,7 +93,7 @@
 <section class="cartao ativar-par" id="ativar">
   <h2>{{ icone('coracao') }} Aparecer no Meu par</h2>
   <p class="muted">Só quem ativa aparece aqui e no correio, e só quem aparece pode puxar alguém pro forró. Tu sai quando quiser.</p>
-  <form method="post" action="{{ url_for('main.ativar_meu_par') }}" class="formulario" style="margin-top:.9rem">
+  <form method="post" action="{{ url_for('main.ativar_meu_par') }}" class="formulario" style="margin-top:.9rem" id="form-ativar-par">
     <div class="campo">O que tu procura no São João?
       <div class="chips">
         {% for id, emoji, nome in objetivos %}
@@ -112,8 +112,24 @@
       </ul>
     </div>
     <label class="aceite"><input type="checkbox" name="aceite" value="sim" required><span>Li e aceito as regras da comunidade.</span></label>
+    <p class="erro-ativar" id="erro-ativar" role="alert" {{ '' if erro_ativar else 'hidden' }}>{{ erro_ativar or "Escolhe pelo menos uma coisa que tu procura." }}</p>
     <button class="botao cheio" type="submit">{{ icone('coracao') }} Ativar meu Meu par</button>
   </form>
+  <script>
+  (function () {
+    var f = document.getElementById("form-ativar-par"), erro = document.getElementById("erro-ativar");
+    if (!f) return;
+    f.addEventListener("submit", function (ev) {
+      if (!f.querySelector('input[name="objetivo"]:checked')) {
+        ev.preventDefault();
+        erro.textContent = "Escolhe pelo menos uma coisa que tu procura.";
+        erro.hidden = false;
+        f.querySelector(".chips").scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    f.addEventListener("change", function () { erro.hidden = true; });
+  })();
+  </script>
 </section>
 {% endif %}
 

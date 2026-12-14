@@ -2177,3 +2177,5 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .passe-ganhou { list-style: none; margin: 0 0 .3rem; padding: 0; display: grid; gap: .45rem; }
 .passe-ganhou li { display: flex; align-items: center; gap: .55rem; font-weight: 600; font-size: .92rem; }
 .passe-ganhou .ic { color: var(--brasa); }
+/* Meu par: aviso de erro junto do botão de ativar */
+.erro-ativar { margin: .2rem 0 .6rem; padding: .6rem .8rem; border-radius: 12px; background: #fde8e4; color: #a3321c; font-weight: 600; font-size: .92rem; }

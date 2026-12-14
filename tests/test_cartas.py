@@ -184,3 +184,16 @@ def test_hora_local_campina_grande():
     from app.cartas import hora_local
     assert hora_local("2027-06-24 21:05:00") == "18:05"
     assert hora_local("lixo") == ""
+
+
+def test_erro_ao_ativar_meu_par_aparece_junto_do_botao(app):
+    c = pessoa(app, "Bia", "bia@e.com", ativar_par=False)
+    r = c.post("/meu-par/ativar", data={"aceite": "sim"})
+    assert "erro=objetivo" in r.headers["Location"]
+    pagina = c.get(r.headers["Location"]).get_data(as_text=True)
+    antes_do_botao = pagina.split("Ativar meu Meu par")[0]
+    assert "Escolhe pelo menos uma coisa que tu procura." in antes_do_botao.split('id="ativar"')[1]
+    r = c.post("/meu-par/ativar", data={"objetivo": "danca"})
+    assert "erro=regras" in r.headers["Location"]
+    c.post("/meu-par/ativar", data={"objetivo": "danca", "aceite": "sim"})
+    assert 'id="form-ativar-par"' not in c.get("/meu-par").get_data(as_text=True)

@@ -406,7 +406,9 @@ def meu_par():
                   key=lambda p: -p["compat"])
     vai_hoje = enquetes.participantes(enquetes.ativa())
     modo = "lista" if request.args.get("modo") == "lista" else "fila"
-    return render_template("meu_par.html", interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
+    erro_ativar = {"objetivo": "Escolhe pelo menos uma coisa que tu procura.",
+                   "regras": "Pra aparecer no Meu par, aceita as regras da comunidade."}.get(request.args.get("erro"))
+    return render_template("meu_par.html", erro_ativar=erro_ativar, interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
                            ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
                            filtrando=any(filtros.values()), atual=atual, na_fila=len(fila), fila=fila,
                            curtidas_enviadas=curtidas_enviadas, pulados=pulados, mensagens=data.MENSAGENS_PRONTAS,
@@ -418,12 +420,10 @@ def meu_par():
 def ativar_meu_par():
     escolhidos = [o for o in request.form.getlist("objetivo") if o in cartas.OBJETIVOS_POR_ID]
     if not escolhidos:
-        flash("Escolhe pelo menos uma coisa que tu procura.")
-        return redirect(url_for("main.meu_par") + "#ativar")
+        return redirect(url_for("main.meu_par", erro="objetivo") + "#ativar")
     db = get_db()
     if not cartas.par_ativo(g.uid) and request.form.get("aceite") != "sim":
-        flash("Pra aparecer no Meu par, aceita as regras da comunidade.")
-        return redirect(url_for("main.meu_par") + "#ativar")
+        return redirect(url_for("main.meu_par", erro="regras") + "#ativar")
     db.execute("""UPDATE usuarios SET meu_par_ativo = 1, objetivos = ?,
                   regras_aceitas_em = COALESCE(regras_aceitas_em, CURRENT_TIMESTAMP) WHERE id = ?""",
                (json.dumps(escolhidos), g.uid))
