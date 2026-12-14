@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Termos de uso • aPPZeiros{% endblock %}
+{% block appbar %}Termos de uso{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Combinado</p>
+  <h1>Termos de <em>uso</em></h1>
+  <p class="lead">As regras do aPPZeiros, sem juridiquês. Atualizados em {{ atualizada_em }}.</p>
+{% endblock %}
+
+{% block conteudo %}
+<article class="cartao texto-legal">
+  <p>Estes termos valem pra todo mundo que usa o <b>aPPZeiros</b>, o app de quem vive o São João de Campina Grande. Criando uma conta ou usando o app, tu concorda com eles e com a <a href="{{ url_for('main.privacidade') }}">Política de privacidade</a>.</p>
+
+  <h2>1. O que é o app</h2>
+  <p>O aPPZeiros reúne a programação, o mapa do Parque do Povo (PP City), a Resenha, as turmas, o Meu par de forró, o correio elegante e a vitrine das lojas (PP Market). O app é independente: <b>não é o site oficial</b> do São João, da Prefeitura nem dos organizadores do evento. Horários e atrações podem mudar sem aviso de quem organiza a festa.</p>
+
+  <h2>2. Tua conta</h2>
+  <ul>
+    <li>Tu é responsável pelo que acontece na tua conta. Não compartilha tua senha.</li>
+    <li>Usa teu nome e tua foto de verdade. Perfil falso pode ser removido.</li>
+    <li>Tu pode apagar tua conta quando quiser, em Perfil → Apagar minha conta.</li>
+  </ul>
+
+  <h2>3. Passe do PP e pagamentos</h2>
+  <ul>
+    <li>Algumas partes são grátis (como a programação e uma prévia do mapa). O resto é liberado com o <b>Passe do PP</b>, pago uma vez por Pix e válido até o fim da temporada, <b>sem renovação automática</b>.</li>
+    <li>O preço aparece antes de tu gerar o Pix. O Passe é liberado quando o pagamento é confirmado.</li>
+    <li>Se tu se arrepender da compra, pede o reembolso pelo <a href="{{ url_for('main.contato') }}">Fale com o aPPZeiros</a> em até <b>7 dias</b> depois do pagamento, como prevê o Código de Defesa do Consumidor.</li>
+    <li>Conta banida por quebrar as regras perde o acesso ao Passe, sem reembolso.</li>
+  </ul>
+
+  <h2>4. Regras da comunidade</h2>
+  <ul>
+    <li>Respeito sempre. “Não” é resposta e não se insiste.</li>
+    <li>Proibido: assédio, ameaça, discurso de ódio, preconceito, nudez, conteúdo sexual, violência, golpes e qualquer coisa ilegal.</li>
+    <li>Nada de pedir ou oferecer dinheiro, Pix, ingresso, camarote ou abadá nas conversas.</li>
+    <li>Não publica foto ou dado de outra pessoa sem a autorização dela.</li>
+    <li>Não usa o app pra propaganda, spam ou robôs.</li>
+  </ul>
+  <p>Viu algo errado? Usa o botão de denunciar. A moderação pode esconder conteúdo, suspender ou banir contas que quebrem essas regras.</p>
+
+  <h2>5. Meu par de forró</h2>
+  <ul>
+    <li>É só pra maiores de 18 anos, com o Passe do PP e identidade verificada (documento + selfie, pela Didit) (veja a <a href="{{ url_for('main.privacidade') }}#selfie">Política de privacidade</a>).</li>
+    <li>O app ajuda a galera a se conhecer, mas <b>não confere antecedentes</b> de ninguém e não se responsabiliza pelo que acontece em encontros.</li>
+    <li>Marca encontro sempre em lugar público e movimentado, avisa alguém de confiança e vai e volta por conta própria.</li>
+  </ul>
+
+  <h2>6. O que tu publica</h2>
+  <p>O que tu posta continua sendo teu. Ao publicar, tu deixa o aPPZeiros mostrar esse conteúdo dentro do app pra quem pode ver. Tu garante que tem o direito de publicar (por exemplo, que a foto é tua ou que tem autorização).</p>
+
+  <h2>7. Lojas e barracas (PP Market)</h2>
+  <ul>
+    <li>As lojas são responsáveis pelos próprios produtos, preços, cardápios, atendimento e entregas.</li>
+    <li>O aPPZeiros só mostra a loja: a compra e o pagamento são combinados direto com a loja (WhatsApp, Instagram ou na barraca). O app não intermedeia vendas.</li>
+    <li>O plano da loja é pago antes de entrar no ar e passa pela aprovação da moderação.</li>
+  </ul>
+
+  <h2>8. Mapa e informações</h2>
+  <p>O PP City e a programação são feitos com carinho, mas podem ter erros ou ficar desatualizados. Na dúvida, confere a informação oficial do evento.</p>
+
+  <h2>9. Responsabilidade</h2>
+  <p>A gente trabalha pra manter o app no ar e seguro, mas ele pode ficar fora do ar ou ter falhas. O aPPZeiros não responde pelo que outras pessoas publicam ou fazem, nem pelo que acontece fora do app.</p>
+
+  <h2>10. Mudanças e contato</h2>
+  <p>Estes termos podem mudar; a data lá em cima mostra a versão. Se a mudança for importante, a gente avisa no app. Dúvidas: <a href="mailto:{{ contato }}">{{ contato }}</a>. Vale a lei brasileira.</p>
+</article>
+{% endblock %}

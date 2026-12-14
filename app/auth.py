@@ -357,7 +357,7 @@ def entrar_demo():
 def sair():
     session.clear()
     flash("Tu saiu da conta. Até a próxima noite no PP!")
-    return redirect(url_for("main.inicio"))
+    return redirect(url_for("main.bem_vindo"))
 
 
 # ------------------------------------------------------------------ perfil
@@ -480,9 +480,10 @@ def enviar_foto():
     db = get_db()
     db.execute("UPDATE usuarios SET foto = ? WHERE id = ?", (f"/fotos/{nome}", g.uid))
     db.commit()
+    aviso = ""
     if request.accept_mimetypes.best == "application/json":
-        return jsonify(ok=True, foto=f"/fotos/{nome}")
-    flash("Foto atualizada!")
+        return jsonify(ok=True, foto=f"/fotos/{nome}", aviso=aviso.strip() or None)
+    flash("Foto atualizada!" + aviso)
     return redirect(url_for("auth.perfil"))
 
 

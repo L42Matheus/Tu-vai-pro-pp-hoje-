@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Política de privacidade • aPPZeiros{% endblock %}
+{% block appbar %}Privacidade{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('info') }} Teus dados</p>
+  <h1>Política de <em>privacidade</em></h1>
+  <p class="lead">O que o aPPZeiros guarda, pra quê e como tu manda apagar. Atualizada em {{ atualizada_em }}.</p>
+{% endblock %}
+
+{% block conteudo %}
+<article class="cartao texto-legal">
+  <p>Esta política explica como o <b>aPPZeiros</b> trata teus dados pessoais, seguindo a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018). Usando o app, tu concorda com o que está aqui.</p>
+
+  <h2>1. Quem cuida dos teus dados</h2>
+  <p>O aPPZeiros é o responsável (controlador) pelos dados tratados no app. Pra qualquer assunto sobre teus dados, fala com a gente pelo e-mail <a href="mailto:{{ contato }}">{{ contato }}</a> ou pelo <a href="{{ url_for('main.contato') }}">Fale com o aPPZeiros</a>.</p>
+
+  <h2>2. Que dados a gente guarda</h2>
+  <ul>
+    <li><b>Conta:</b> nome, e-mail e, se tu entrar com o Google, a foto e o identificador da tua conta Google. Se tu criar senha, ela fica guardada de forma embaralhada (ninguém consegue ler).</li>
+    <li><b>Perfil:</b> o que tu preencher: foto, data de nascimento, cidade, bio, interesses e o RG Junino.</li>
+    <li><b>O que tu faz no app:</b> noites marcadas no calendário, votos nas enquetes, posts, fotos, comentários e curtidas na Resenha, turmas, mensagens e fotos do mural, correios, conversas e matches.</li>
+    <li><b>Pagamentos:</b> o que tu comprou (como o Passe do PP), o valor, a data e o status do Pix. A gente <b>não</b> recebe nem guarda dados do teu banco: o Pix é processado pelo Mercado Pago.</li>
+    <li><b>Lojas e barracas:</b> pra quem tem loja: nome da loja, responsável, e-mail, WhatsApp, Instagram, logo, cardápio e o lugar marcado no mapa.</li>
+    <li><b>PP City:</b> os pontos que tu marca no mapa.</li>
+    <li><b>Mensagens pra equipe:</b> o que tu manda no Fale com o aPPZeiros e as denúncias que tu faz.</li>
+    <li><b>Dados técnicos:</b> um cookie de sessão (pra tu continuar logado) e o endereço IP de acesso. O IP é usado pra segurança e pra controlar a prévia grátis do mapa; nesse caso ele é guardado embaralhado, sem dar pra saber qual era.</li>
+  </ul>
+
+  <h2 id="selfie">3. Verificação de identidade do Meu par (biometria facial)</h2>
+  <p>A verificação com documento e selfie existe <b>só no Meu par de forró</b>. Nenhuma outra parte do app pede documento nem usa biometria facial.</p>
+  <ul>
+    <li><b>Pra quê:</b> confirmar que a pessoa é quem diz ser e que tem <b>18 anos ou mais</b>, pra deixar os encontros mais seguros e manter menores fora do Meu par.</li>
+    <li><b>Quem faz:</b> a <b>Didit</b> (didit.me), empresa especializada em verificação de identidade. Tu tira a foto do RG ou da CNH e uma selfie numa página segura dela; a Didit confere se o documento é válido, lê a data de nascimento e compara a selfie com a foto do documento, com prova de vida (confirma que tu tá ali na hora, e não uma foto de foto).</li>
+    <li><b>Dados sensíveis:</b> a selfie e a comparação de rosto são <b>dados biométricos</b>, que a LGPD trata como dados pessoais sensíveis. Por isso eles só são usados com o teu <b>consentimento específico</b>, marcado na tela de verificação, e só pra essa finalidade.</li>
+    <li><b>O que o aPPZeiros guarda:</b> só o resultado (aprovado ou não, e se é maior de 18) e a data. O app <b>não recebe nem guarda</b> foto do documento, selfie ou número do documento.</li>
+    <li><b>O que a Didit guarda:</b> as imagens e os dados lidos do documento ficam com a Didit pelo tempo das regras dela e da lei, e podem ser processados fora do Brasil. Tu pode pedir a exclusão pelos contatos do item 1.</li>
+    <li><b>Sem verificação:</b> tu só não entra no Meu par. O resto do app continua funcionando normalmente.</li>
+  </ul>
+
+  <h2>4. Pra que a gente usa os dados</h2>
+  <ul>
+    <li>Fazer o app funcionar: tua conta, teu perfil, a Resenha, as turmas, o Meu par, o mapa e a vitrine das lojas.</li>
+    <li>Liberar o que tu comprou, como o Passe do PP.</li>
+    <li>Mandar e-mails da tua conta (confirmação de cadastro e troca de senha). A gente não manda propaganda por e-mail.</li>
+    <li>Manter a comunidade segura: moderação, denúncias, bloqueios e prevenção de abuso.</li>
+    <li>Cumprir obrigações legais e fiscais.</li>
+  </ul>
+  <p>A gente <b>não vende</b> teus dados e não usa pra anúncios.</p>
+
+  <h2>5. Com quem os dados são compartilhados</h2>
+  <ul>
+    <li><b>Outras pessoas do app:</b> o que tu publica (posts, comentários, mensagens de turma) e, no Meu par, teu nome, idade, cidade, foto, bio e interesses aparecem pra quem também está lá.</li>
+    <li><b>Serviços que fazem o app rodar:</b> hospedagem e armazenamento de fotos (Railway), proteção e entrega do site (Cloudflare), login (Google), envio de e-mail (Gmail), pagamento (Mercado Pago) e verificação de identidade do Meu par (Didit). Eles só usam os dados pra prestar esse serviço.</li>
+    <li><b>Autoridades:</b> quando a lei ou uma ordem judicial exigir.</li>
+  </ul>
+  <p>Alguns desses serviços guardam dados em servidores fora do Brasil (por exemplo, nos Estados Unidos), com as proteções previstas na LGPD.</p>
+
+  <h2>6. Por quanto tempo</h2>
+  <ul>
+    <li>Os dados da conta ficam enquanto ela existir.</li>
+    <li>O app guarda só o resultado da verificação de identidade do Meu par; documento e selfie ficam com a Didit (item 3).</li>
+    <li>Quando tu apaga a conta, saem teus dados pessoais, fotos, posts, turmas criadas, correios e o resto do que é teu. Registros de pagamento ficam guardados sem teus dados pessoais, pelo prazo que a lei fiscal exige.</li>
+  </ul>
+
+  <h2>7. Teus direitos</h2>
+  <p>Pela LGPD, tu pode pedir pra: saber quais dados teus a gente tem, corrigir dados errados, apagar dados, levar teus dados pra outro serviço, saber com quem eles foram compartilhados e retirar um consentimento (como o da verificação do Meu par). Muita coisa tu mesmo faz no app: editar o perfil, sair do Meu par e <b>apagar a conta</b> em Perfil → Apagar minha conta. Pro resto, fala com a gente pelo e-mail acima.</p>
+
+  <h2>8. Segurança</h2>
+  <p>O app usa conexão segura (HTTPS), senhas embaralhadas, acesso restrito pra moderação e registro das ações da equipe. Nenhum sistema é 100% à prova de falhas; se acontecer um incidente que te afete, a gente avisa.</p>
+
+  <h2>9. Idade</h2>
+  <p>A parte de conhecer gente (Meu par, correio e conversas) é só pra maiores de 18 anos. O resto do app pode ser usado por qualquer idade, mas menores devem usar com o acompanhamento dos responsáveis.</p>
+
+  <h2>10. Mudanças</h2>
+  <p>Se esta política mudar, a data lá em cima muda junto. Se for uma mudança importante, a gente avisa no app.</p>
+
+  <p class="nota">{{ icone('info') }} Veja também os <a href="{{ url_for('main.termos') }}">Termos de uso</a>.</p>
+</article>
+{% endblock %}

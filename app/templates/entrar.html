@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_conta.html" import abas_conta, botao_google, campo_senha, fogueira with context %}
+{% from "_conta.html" import abas_conta, aviso_legal, botao_google, campo_senha, fogueira with context %}
 {% block classe_body %}conta-junina{% endblock %}
 {% block titulo %}Entrar • aPPZeiros{% endblock %}
 {% block appbar %}Tua conta{% endblock %}
@@ -21,6 +21,7 @@
     <button class="botao cheio" type="submit">Bora pro arraiá</button>
   </form>
   {{ botao_google(proximo) }}
+  {{ aviso_legal() }}
 </section>
 {% if login_demo %}
 <p class="auth-rodape"><a href="{{ url_for('auth.tela_demo', proximo=proximo) }}">Testar o app em modo demonstração</a></p>

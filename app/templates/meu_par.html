@@ -89,6 +89,25 @@
   <div class="corpo"><b>{% if reais %}{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!{% else %}A roda tá se formando!{% endif %}</b><p>Libera nomes, fotos, convites pro forró e conversas com o Passe do PP.</p></div>
   {{ icone('seta') }}
 </a>
+{% elif not ativo and verif.status != 'verificado' %}
+<section class="cartao verificar-par" id="ativar">
+  {% if verif.status in ('analise', 'aberta') %}
+  <span class="chip-icone cor-milho">{{ icone('relogio') }}</span>
+  <h2>Tua verificação tá em andamento</h2>
+  <p class="muted">Assim que a Didit confirmar teu documento e tua selfie, o Meu par libera. Se tu parou no meio, é só continuar.</p>
+  <a class="botao fantasma cheio" href="{{ url_for('verificacao.pagina') }}">Ver verificação</a>
+  {% elif verif.status == 'menor' %}
+  <span class="chip-icone cor-chita">{{ icone('info') }}</span>
+  <h2>Meu par é só pra maiores de 18</h2>
+  <p class="muted">Pelo teu documento, tu ainda não pode entrar no Meu par. O resto do app continua liberado.</p>
+  {% else %}
+  <span class="chip-icone cor-chita">{{ icone('check') }}</span>
+  <h2>Antes, confirma que é tu</h2>
+  <p class="muted">No Meu par só entra quem confirmou a identidade e tem 18 anos ou mais. Leva uns 2 minutos: foto do RG ou da CNH e uma selfie.</p>
+  {% if verif.status in ('recusada', 'expirada') %}<p class="erro-ativar">{{ verif.motivo }}</p>{% endif %}
+  <a class="botao cheio" href="{{ url_for('verificacao.pagina') }}">{{ icone('check') }} {{ 'Tentar de novo' if verif.status in ('recusada', 'expirada') else 'Verificar minha identidade' }}</a>
+  {% endif %}
+</section>
 {% elif not ativo %}
 <section class="cartao ativar-par" id="ativar">
   <h2>{{ icone('coracao') }} Aparecer no Meu par</h2>

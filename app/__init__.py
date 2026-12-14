@@ -43,6 +43,10 @@ def create_app(config: dict = None) -> Flask:
         GOOGLE_CLIENT_SECRET=os.environ.get("GOOGLE_CLIENT_SECRET"),
         # Moderação: e-mails Google separados por vírgula e/ou uma chave de acesso
         MODERADORES=os.environ.get("MODERADORES", ""),
+        # Verificação de identidade do Meu par (Didit). Sem isso, a verificação fica indisponível.
+        DIDIT_API_KEY=os.environ.get("DIDIT_API_KEY", ""),
+        DIDIT_WORKFLOW_ID=os.environ.get("DIDIT_WORKFLOW_ID", ""),
+        DIDIT_WEBHOOK_SECRET=os.environ.get("DIDIT_WEBHOOK_SECRET", ""),
         MODERACAO_CHAVE=os.environ.get("MODERACAO_CHAVE", ""),
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=bool(os.environ.get("RAILWAY_ENVIRONMENT")),
@@ -91,6 +95,7 @@ def create_app(config: dict = None) -> Flask:
     from .market import bp as market_bp
     from .city import bp as city_bp
     from .lojista import bp as lojista_bp
+    from .verificacao import bp as verificacao_bp
     from .passe import bp as passe_bp
     from .turmas import bp as turmas_bp
     from .routes import bp
@@ -106,6 +111,7 @@ def create_app(config: dict = None) -> Flask:
     app.register_blueprint(market_bp)
     app.register_blueprint(city_bp)
     app.register_blueprint(lojista_bp)
+    app.register_blueprint(verificacao_bp)
     return app
 
 

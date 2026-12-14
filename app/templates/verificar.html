@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Verificar identidade • aPPZeiros{% endblock %}
+{% block appbar %}Verificar identidade{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('coracao') }} Meu par</p>
+  <h1>Confirma que é <em>tu</em></h1>
+  <p class="lead">No Meu par só entra quem confirmou a identidade e tem 18 anos ou mais. Leva uns 2 minutos.</p>
+{% endblock %}
+
+{% block conteudo %}
+{% if situacao.status == 'verificado' %}
+<section class="cartao verif-resultado ok">
+  <span class="verif-escudo">{{ icone('check') }}</span>
+  <h2>Aprovado +18</h2>
+  <p class="muted">Tua identidade foi confirmada. Agora é só ativar o Meu par.</p>
+  <a class="botao cheio" href="{{ url_for('main.meu_par') }}#ativar">Ir pro Meu par</a>
+</section>
+{% elif situacao.status == 'menor' %}
+<section class="cartao verif-resultado nao">
+  <span class="verif-escudo">{{ icone('info') }}</span>
+  <h2>Acesso bloqueado</h2>
+  <p class="muted">{{ situacao.motivo }} O resto do app continua liberado pra ti.</p>
+  <a class="botao fantasma cheio" href="{{ url_for('main.inicio') }}">Voltar pro início</a>
+</section>
+{% else %}
+{% if situacao.status in ('analise', 'aberta') %}
+<section class="cartao aviso-verif">
+  <p>{{ icone('relogio') }} Tua verificação tá em andamento. Se tu parou no meio, toca em “Continuar verificação”. Quando sair o resultado, o Meu par libera sozinho.</p>
+</section>
+{% elif situacao.status in ('recusada', 'expirada') %}
+<section class="cartao aviso-verif recusada">
+  <p>{{ icone('info') }} {{ situacao.motivo }}</p>
+</section>
+{% endif %}
+
+<section class="cartao verif-fluxo">
+  <ol>
+    <li><span class="verif-etapa">{{ icone('usuario') }}</span><div><b>Foto do RG ou da CNH</b>
+      <small>Pra validar o documento e a tua idade. Vale a CNH digital também.</small></div></li>
+    <li><span class="verif-etapa">{{ icone('imagem') }}</span><div><b>Uma selfie</b>
+      <small>Biometria facial com prova de vida: confirma que tu tá ali na hora e que o rosto bate com o do documento.</small></div></li>
+    <li><span class="verif-etapa">{{ icone('check') }}</span><div><b>Resultado na hora</b>
+      <small>Aprovado com 18 anos ou mais, o Meu par libera. Senão, o acesso ao Meu par fica bloqueado.</small></div></li>
+  </ol>
+  <p class="nota">{{ icone('info') }} A verificação é feita pela <b>Didit</b>, numa página segura dela. O aPPZeiros não guarda foto do teu documento nem a selfie: só o resultado.</p>
+
+  {% if disponivel %}
+  <form method="post" action="{{ url_for('verificacao.comecar') }}" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="aceite"><input type="checkbox" name="aceite" value="sim" required>
+      <span>Aceito que a Didit use a foto do meu documento e a minha selfie só pra confirmar minha identidade e idade no Meu par (<a href="{{ url_for('main.privacidade') }}#selfie" target="_blank">saiba mais</a>).</span></label>
+    <button class="botao cheio" type="submit">{{ icone('seta') }} {{ 'Continuar verificação' if situacao.status in ('analise', 'aberta') else ('Tentar de novo' if situacao.status in ('recusada', 'expirada') else 'Começar verificação') }}</button>
+  </form>
+  {% else %}
+  <p class="erro-ativar">A verificação ainda não está disponível. Volta daqui a pouco.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

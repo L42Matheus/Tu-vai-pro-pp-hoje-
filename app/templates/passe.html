@@ -55,7 +55,7 @@
     <input type="hidden" name="resenha" value="{{ request.args.get('resenha', '') }}">
     <label class="aceite">
       <input type="checkbox" name="aceite" value="sim" required>
-      <span>Concordo com o valor acima. O Passe fica na minha conta até o fim da temporada, sem renovação automática.</span>
+      <span>Concordo com o valor acima e com os <a href="{{ url_for('main.termos') }}" target="_blank">Termos de uso</a>. O Passe fica na minha conta até o fim da temporada, sem renovação automática.</span>
     </label>
     <button class="botao cheio" type="submit">{{ icone('ticket') }} Gerar Pix</button>
   </form>

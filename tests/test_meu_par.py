@@ -32,7 +32,7 @@ def test_so_aparece_quem_ativa_e_aceita_regras(app):
     ana = pessoa(app, "Ana", "ana@e.com")
     oculta = pessoa(app, "Oculta", "oc@e.com", ativar_par=False)
     assert "Oculta" not in fila(ana) and "Oculta" not in html(ana, "/correio")
-    assert "Aparecer no Meu par" in html(oculta)
+    assert "Antes, confirma que é tu" in html(oculta)  # sem selfie aprovada, aparece a verificação
     # quem não ativou não manda correio nem interesse
     r = oculta.post("/correio/enviar", data={"destino": f"u:{ana.uid}", "mensagem": "Oi!"}, follow_redirects=True)
     assert "Ativa teu Meu par" in r.get_data(as_text=True)

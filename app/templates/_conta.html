@@ -16,6 +16,10 @@
 {% endif %}
 {% endmacro %}
 
+{% macro aviso_legal(texto="Entrando ou criando conta, tu concorda com os") %}
+<p class="links-legais"><span>{{ texto }} <a href="{{ url_for('main.termos') }}">Termos de uso</a> e a <a href="{{ url_for('main.privacidade') }}">Política de privacidade</a>.</span></p>
+{% endmacro %}
+
 {% macro campo_senha(rotulo, nova=false) %}
 <div class="campo">
   <label for="senha">{{ rotulo }}</label>
