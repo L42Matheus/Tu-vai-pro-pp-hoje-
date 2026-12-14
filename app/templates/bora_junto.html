@@ -83,7 +83,8 @@
       <p class="criar-passo-titulo"><span>1</span> Sobre a turma</p>
       <label class="campo">Nome <input name="nome" maxlength="60" required placeholder="Ex.: Forró na Pirâmide"></label>
       <label class="campo">Descrição <span class="opcional">opcional</span>
-        <textarea name="descricao" maxlength="140" rows="2" placeholder="Ex.: Cheguei hoje e procuro galera pro forró"></textarea>
+        <textarea name="descricao" maxlength="100" rows="2" placeholder="Ex.: Cheguei hoje e procuro galera pro forró"></textarea>
+        <small class="contador" id="contador-descricao" aria-live="polite">0/100</small>
       </label>
     </div>
     <div class="criar-passo">
@@ -128,8 +129,13 @@
     };
     formCriar.addEventListener('change', atualizar);
     atualizar();
+    const descricao = formCriar.elements.descricao, contador = document.getElementById('contador-descricao');
+    const contar = () => { contador.textContent = `${descricao.value.length}/100`; };
+    descricao.addEventListener('input', contar);
+    formCriar.addEventListener('change', contar);
     document.querySelectorAll('.turmas-ideia').forEach((b) => b.addEventListener('click', () => {
       for (const campo of ['nome', 'descricao']) formCriar.elements[campo].value = b.dataset[campo];
+      contar();
       formCriar.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
   }

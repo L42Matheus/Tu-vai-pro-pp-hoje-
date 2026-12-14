@@ -2206,3 +2206,5 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .campo .opcional { font-weight: 500; color: var(--tinta-2); font-size: .78rem; }
 .campo-rotulo { display: inline-flex; align-items: center; gap: .3rem; }
 .campo-rotulo .ic { width: .95rem; height: .95rem; }
+.campo .contador { justify-self: end; font-weight: 500; font-size: .75rem; color: var(--tinta-2); }
+.cartao.grupo .corpo > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

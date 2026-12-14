@@ -166,3 +166,19 @@ def test_admins_promovidos_e_limites(app):
     assert bia.post(f"/bora-junto/{gid}/remover/{ana.uid}").status_code == 403
     bia.post(f"/bora-junto/{gid}/remover/{cris.uid}")
     assert cris.get(f"/bora-junto/{gid}/novas").status_code == 404
+
+
+def test_descricao_da_turma_tem_limite_de_100_caracteres(tmp_path):
+    from app import create_app
+    from app.db import get_db
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.db"), "SECRET_KEY": "t"})
+    c = app.test_client()
+    c.post("/entrar/demo", data={"nome": "Ana", "email": "ana@e.com"})
+    c.post("/perfil", data={"nome": "Ana", "nascimento": "1996-06-24", "cidade": "Recife – PE"})
+    r = c.post("/passe/comprar", data={"aceite": "sim"})
+    c.post(r.headers["Location"] + "/simular")
+    c.post("/bora-junto/criar", data={"nome": "Turma longa", "descricao": "forró   " * 40, "acesso": "aberta"})
+    with app.app_context():
+        d = get_db().execute("SELECT descricao FROM grupos WHERE nome = 'Turma longa'").fetchone()[0]
+    assert len(d) == 100 and "  " not in d
+    assert 'maxlength="100"' in c.get("/bora-junto").get_data(as_text=True)

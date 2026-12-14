@@ -25,6 +25,8 @@ from .feed import REACOES, preparar_foto
 from .db import TURMA_DA_COMUNIDADE_SQL, get_db
 from .passe import tem_passe
 
+DESCRICAO_MAX = 100  # descrição curta da turma (cabe em 2 linhas no cartão)
+
 bp = Blueprint("turmas", __name__)
 LIMITE_MENSAGEM = 500
 LIMITE_TITULO_TEMA = 50
@@ -391,7 +393,7 @@ def criar():
     cur = db.execute(
         """INSERT INTO grupos (nome, descricao, quando, onde, criador, criado_em, aprovacao, perguntas, privado, convite)
            VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?, ?)""",
-        (nome, (f.get("descricao") or "").strip()[:140] or "Bora junto!",
+        (nome, " ".join((f.get("descricao") or "").split())[:DESCRICAO_MAX] or "Bora junto!",
          (f.get("quando") or "").strip()[:60] or None, (f.get("onde") or "").strip()[:80] or None, g.uid,
          aprovacao, json.dumps(perguntas, ensure_ascii=False), privado, secrets.token_urlsafe(24) if privado else None))
     db.execute("INSERT INTO grupo_membros (user_id, grupo_id, papel) VALUES (?, ?, 'admin')", (g.uid, cur.lastrowid))
