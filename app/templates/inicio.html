@@ -137,7 +137,24 @@
         <span class="chip-icone cor-milho">{{ icone('presente') }}</span><b>PP Market</b>
         <small>Comida, looks e mais</small>
       </a>
+      <a href="{{ url_for('main.meu_sao_joao') }}">
+        <span class="chip-icone cor-fogo">{{ icone('calendario') }}</span><b>Meu São João</b>
+        <small>Contador, conquistas e story</small>
+      </a>
+      <a href="{{ url_for('artes.pagina', tipo='rg') }}">
+        <span class="chip-icone cor-noite">{{ icone('ticket') }}</span><b>RG Junino</b>
+        <small>Tua carteirinha pro story</small>
+      </a>
+      <a href="{{ url_for('lojista.entrar') }}">
+        <span class="chip-icone cor-milho">{{ icone('barraca') }}</span><b>Área da loja</b>
+        <small>Tem barraca? Coloca no app</small>
+      </a>
+      <a href="{{ url_for('main.contato') }}">
+        <span class="chip-icone cor-ceu">{{ icone('balao') }}</span><b>Fale com a gente</b>
+        <small>Sugestões, bugs e dúvidas</small>
+      </a>
     </div>
+    <a class="boa-explorar" href="{{ url_for('main.mais') }}">Ver tudo no Explorar {{ icone('seta') }}</a>
   </details>
 </section>
 
