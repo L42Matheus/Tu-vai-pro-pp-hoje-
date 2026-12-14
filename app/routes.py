@@ -406,9 +406,11 @@ def meu_par():
                   key=lambda p: -p["compat"])
     vai_hoje = enquetes.participantes(enquetes.ativa())
     modo = "lista" if request.args.get("modo") == "lista" else "fila"
+    from . import verificacao
+    verif = verificacao.situacao(g.uid) if logado else {"status": "nenhuma", "motivo": None}
     erro_ativar = {"objetivo": "Escolhe pelo menos uma coisa que tu procura.",
                    "regras": "Pra aparecer no Meu par, aceita as regras da comunidade."}.get(request.args.get("erro"))
-    return render_template("meu_par.html", erro_ativar=erro_ativar, interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
+    return render_template("meu_par.html", erro_ativar=erro_ativar, verif=verif, tem_foto=bool(g.usuario["foto"]), interesses=data.INTERESSES, meus=meus, reais=pares, pares=demo,
                            ativo=ativo, objetivos=cartas.OBJETIVOS, meus_obj=meus_obj, filtros=filtros,
                            filtrando=any(filtros.values()), atual=atual, na_fila=len(fila), fila=fila,
                            curtidas_enviadas=curtidas_enviadas, pulados=pulados, mensagens=data.MENSAGENS_PRONTAS,
@@ -418,6 +420,9 @@ def meu_par():
 @bp.post("/meu-par/ativar")
 @requer_social
 def ativar_meu_par():
+    from . import verificacao
+    if not verificacao.verificado(g.uid):
+        return redirect(url_for("verificacao.pagina"))
     escolhidos = [o for o in request.form.getlist("objetivo") if o in cartas.OBJETIVOS_POR_ID]
     if not escolhidos:
         return redirect(url_for("main.meu_par", erro="objetivo") + "#ativar")

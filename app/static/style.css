@@ -2208,3 +2208,27 @@ body.pp-city-tela-cheia { overflow: hidden; }
 .campo-rotulo .ic { width: .95rem; height: .95rem; }
 .campo .contador { justify-self: end; font-weight: 500; font-size: .75rem; color: var(--tinta-2); }
 .cartao.grupo .corpo > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Verificação do Meu par */
+.verificar-par { text-align: center; display: grid; justify-items: center; gap: .5rem; }
+.verificar-par h2 { margin: .2rem 0 0; }
+.verificar-par .botao { width: 100%; }
+.aviso-verif p { margin: 0; display: flex; gap: .5rem; align-items: flex-start; }
+.aviso-verif.recusada { background: #fde8e4; color: #a3321c; }
+.verif-passos ol { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .85rem; }
+.verif-passos li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr); gap: .65rem; align-items: start; }
+.verif-passos li > span { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--tinta); color: #fff; font-weight: 800; font-size: .8rem; }
+.verif-passos li small { display: block; color: var(--tinta-2); margin-top: .15rem; }
+.verif-gesto { margin-top: .5rem; display: flex; align-items: center; gap: .7rem; padding: .75rem .9rem; border-radius: var(--raio-p); background: #fff4d6; border: 1.5px solid #f2d27a; }
+.verif-gesto-emoji { font-size: 2rem; line-height: 1; }
+.verif-perfil { display: flex; align-items: center; gap: .7rem; margin: 0 0 1rem; padding: .6rem; border-radius: var(--raio-p); background: #fbf6ef; }
+.verif-perfil img { width: 3.4rem; height: 3.4rem; border-radius: 50%; object-fit: cover; }
+.verif-perfil small { color: var(--tinta-2); }
+.verif-camera { position: relative; overflow: hidden; }
+.verif-camera input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.verif-previa { width: 100%; max-height: 360px; object-fit: cover; border-radius: var(--raio-p); }
+.selo-verificado { display: inline-flex; align-items: center; gap: .2rem; padding: .05rem .45rem; border-radius: 99px; background: #e3f4ec; color: #087251; font-size: .72rem; font-weight: 700; vertical-align: middle; }
+.mod-verif { display: grid; gap: .5rem; }
+.mod-verif-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.mod-verif-fotos figure { margin: 0; display: grid; gap: .25rem; }
+.mod-verif-fotos img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: #eee; }
+.mod-verif-fotos figcaption { font-size: .75rem; color: var(--tinta-2); text-align: center; }

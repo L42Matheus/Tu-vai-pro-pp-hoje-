@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_icones.html" import icone %}
+{% block titulo %}Verificar perfil • aPPZeiros{% endblock %}
+{% block appbar %}Verificar perfil{% endblock %}
+
+{% block hero %}
+  <p class="kicker">{{ icone('coracao') }} Meu par</p>
+  <h1>Mostra que é <em>tu</em></h1>
+  <p class="lead">Só perfil verificado aparece no Meu par. Leva menos de um minuto.</p>
+{% endblock %}
+
+{% block conteudo %}
+{% if situacao.status == 'verificado' %}
+<section class="cartao">
+  <h2>{{ icone('check') }} Perfil verificado</h2>
+  <p class="muted">Tá tudo certo. Agora é só ativar o Meu par.</p>
+  <a class="botao cheio" href="{{ url_for('main.meu_par') }}#ativar">Ir pro Meu par</a>
+</section>
+{% elif not tem_foto %}
+<section class="cartao">
+  <h2>{{ icone('usuario') }} Primeiro, tua foto</h2>
+  <p class="muted">A selfie é comparada com a foto do teu perfil. Coloca uma foto em que dá pra ver teu rosto.</p>
+  <a class="botao cheio" href="{{ url_for('auth.editar_perfil') }}">Colocar foto no perfil</a>
+</section>
+{% else %}
+{% if situacao.status == 'pendente' %}
+<section class="cartao aviso-verif">
+  <p>{{ icone('relogio') }} Já tem uma selfie tua em análise. Se mandar outra, ela substitui a anterior.</p>
+</section>
+{% elif situacao.status == 'recusada' %}
+<section class="cartao aviso-verif recusada">
+  <p>{{ icone('info') }} A última selfie não passou: {{ situacao.motivo or 'tenta de novo.' }}</p>
+</section>
+{% endif %}
+
+<section class="cartao verif-passos">
+  <ol>
+    <li><span>1</span><div><b>Faz este gesto</b>
+      <div class="verif-gesto"><span class="verif-gesto-emoji">{{ gesto[0] }}</span><b>{{ gesto[1] }}</b></div></div></li>
+    <li><span>2</span><div><b>Tira a selfie com a câmera da frente</b>
+      <small>Rosto inteiro, sem óculos escuros, num lugar com luz.</small></div></li>
+    <li><span>3</span><div><b>A equipe compara com a foto do teu perfil</b>
+      <small>Normalmente em poucas horas.</small></div></li>
+  </ol>
+  <div class="verif-perfil">
+    <img src="{{ g.usuario.foto }}" alt="Tua foto do perfil" referrerpolicy="no-referrer">
+    <small>É com esta foto que a selfie vai ser comparada.</small>
+  </div>
+
+  <form method="post" action="{{ url_for('verificacao.enviar') }}" enctype="multipart/form-data" class="formulario" id="form-verif">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <label class="botao cheio verif-camera">
+      {{ icone('imagem') }} <span id="verif-rotulo">Abrir a câmera</span>
+      <input type="file" name="selfie" accept="image/*" capture="user" required>
+    </label>
+    <img class="verif-previa" id="verif-previa" alt="Prévia da tua selfie" hidden>
+    <label class="aceite"><input type="checkbox" name="aceite" value="sim" required>
+      <span>Aceito que a equipe use esta selfie só pra verificar meu perfil. Ela é apagada depois da análise.</span></label>
+    <button class="botao cheio" type="submit" id="verif-enviar" hidden>{{ icone('enviar') }} Enviar selfie</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const campo = document.querySelector('#form-verif input[name="selfie"]');
+  if (campo) {
+    campo.addEventListener('change', () => {
+      const arquivo = campo.files[0];
+      if (!arquivo) return;
+      const previa = document.getElementById('verif-previa');
+      previa.src = URL.createObjectURL(arquivo);
+      previa.hidden = false;
+      document.getElementById('verif-enviar').hidden = false;
+      document.getElementById('verif-rotulo').textContent = 'Tirar outra';
+    });
+  }
+</script>
+{% endblock %}

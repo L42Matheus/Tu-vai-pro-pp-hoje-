@@ -84,8 +84,9 @@ def esta_suspenso(uid: str) -> bool:
 
 
 def par_ativo(uid: str) -> bool:
-    row = get_db().execute("SELECT meu_par_ativo FROM usuarios WHERE id = ?", (uid,)).fetchone()
-    return bool(row and row["meu_par_ativo"])
+    """Aparece no Meu par: ativou e teve a selfie aprovada pela moderação."""
+    row = get_db().execute("SELECT meu_par_ativo, verificado_em FROM usuarios WHERE id = ?", (uid,)).fetchone()
+    return bool(row and row["meu_par_ativo"] and row["verificado_em"])
 
 
 def conta_nova(uid: str) -> bool:
@@ -105,7 +106,7 @@ def pessoas_reais(uid: str) -> list:
     """Contas visíveis: Meu par ativado + login + Passe + 18+, sem bloqueio nem suspensão."""
     rows = get_db().execute(
         """SELECT u.id, u.nome, u.cidade, u.bio, u.foto, u.nascimento, u.objetivos FROM usuarios u
-           WHERE u.id != ? AND u.meu_par_ativo = 1
+           WHERE u.id != ? AND u.meu_par_ativo = 1 AND u.verificado_em IS NOT NULL
              AND EXISTS (SELECT 1 FROM identidades i WHERE i.user_id = u.id)
              AND EXISTS (SELECT 1 FROM pagamentos p WHERE p.user_id = u.id AND p.produto = ? AND p.status = ?)
            ORDER BY u.logado_em DESC""",

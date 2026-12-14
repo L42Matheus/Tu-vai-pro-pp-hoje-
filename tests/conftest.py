@@ -42,3 +42,21 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "sqlite: teste que abre o arquivo SQLite diretamente")
+    config.addinivalue_line("markers", "verificacao_real: não pula a verificação por selfie do Meu par")
+
+
+@pytest.fixture(autouse=True)
+def _meu_par_ja_verificado(request, monkeypatch):
+    """Nos testes, quem ativa o Meu par já passa como verificado (a selfie tem testes próprios)."""
+    if "verificacao_real" in request.keywords:
+        return
+    from app import verificacao
+    from app.db import get_db
+
+    def verificado(uid):
+        get_db().execute("UPDATE usuarios SET verificado_em = COALESCE(verificado_em, CURRENT_TIMESTAMP) WHERE id = ?",
+                         (uid,))
+        get_db().commit()
+        return True
+
+    monkeypatch.setattr(verificacao, "verificado", verificado)

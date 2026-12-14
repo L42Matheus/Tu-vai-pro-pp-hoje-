@@ -383,6 +383,20 @@ CREATE TABLE IF NOT EXISTS barraca_pagamentos (
 );
 CREATE INDEX IF NOT EXISTS idx_barraca_pagamentos ON barraca_pagamentos(barraca_id, status);
 -- Moderação
+-- Meu par: selfie com gesto, conferida pela moderação (a foto é apagada depois da decisão)
+CREATE TABLE IF NOT EXISTS verificacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+    gesto TEXT NOT NULL,
+    selfie BLOB,
+    status TEXT NOT NULL DEFAULT 'pendente',
+    motivo TEXT,
+    criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revisado_em TEXT,
+    revisado_por TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_verificacoes_status ON verificacoes(status, id);
+CREATE INDEX IF NOT EXISTS idx_verificacoes_user ON verificacoes(user_id, id);
 CREATE TABLE IF NOT EXISTS banidos (
     email TEXT PRIMARY KEY,
     user_id TEXT,
@@ -593,6 +607,8 @@ COLUNAS_NOVAS = {
         # número do RG Junino (fixo por conta)
         ("numero", "INTEGER"),
         ("pp_city_prazo_visita", "REAL"),
+        # Meu par: verificação por selfie aprovada pela moderação
+        ("verificado_em", "TEXT"),
     ],
     "denuncias": [("resolvida_em", "TEXT"), ("resultado", "TEXT"), ("resolvida_por", "TEXT")],
     # PP City: barracas marcadas pela galera (aparecem na hora; 3 denúncias escondem até a moderação revisar)

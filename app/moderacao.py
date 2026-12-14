@@ -158,7 +158,9 @@ def painel():
     from .market import lojas_pendentes
     from .city import para_moderacao
     from .lojista import para_moderacao as barracas_lojistas
-    return render_template("moderacao/painel.html", contas=contas, posts=posts, comentarios=comentarios,
+    from .verificacao import MOTIVOS_RECUSA, pendentes as verificacoes_pendentes
+    return render_template("moderacao/painel.html", verificacoes=verificacoes_pendentes(),
+                           motivos_verificacao=MOTIVOS_RECUSA, contas=contas, posts=posts, comentarios=comentarios,
                            banidos=banidos, log=log, lojas=lojas_pendentes(), barracas=para_moderacao(),
                            barracas_loja=barracas_lojistas(),
                            resumo={"revisao": sum(1 for c in contas if c["suspensa"]),
@@ -341,6 +343,35 @@ def conteudo(alvo, aid, acao):
     db.commit()
     flash("Restaurado." if acao == "restaurar" else "Apagado.")
     return redirect(url_for("moderacao.painel") + "#resenha")
+
+
+# ------------------------------------------------------------------ Meu par: verificação por selfie
+@bp.get("/verificacao/<int:vid>/selfie")
+@requer_moderador
+def selfie_verificacao(vid):
+    from flask import Response
+    from .verificacao import selfie
+    return Response(selfie(vid), mimetype="image/jpeg",
+                    headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+
+@bp.post("/verificacao/<int:vid>/<acao>")
+@requer_moderador
+def decidir_verificacao(vid, acao):
+    from .contas_email import validar_formulario
+    from .verificacao import MOTIVOS_RECUSA, decidir
+    validar_formulario()
+    if acao not in ("aprovar", "recusar"):
+        abort(404)
+    motivo = MOTIVOS_RECUSA.get(request.form.get("motivo"), MOTIVOS_RECUSA["foto"])
+    uid = decidir(vid, acao == "aprovar", motivo, g.uid)
+    if uid is None:
+        flash("Essa selfie já foi analisada.")
+        return redirect(url_for("moderacao.painel") + "#verificacoes")
+    registrar(f"{acao} verificação", uid, None if acao == "aprovar" else motivo)
+    get_db().commit()
+    flash("Perfil verificado." if acao == "aprovar" else "Selfie recusada. A pessoa vê o motivo e pode tentar de novo.")
+    return redirect(url_for("moderacao.painel") + "#verificacoes")
 
 
 # ------------------------------------------------------------------ PP Market

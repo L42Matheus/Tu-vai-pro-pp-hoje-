@@ -89,6 +89,25 @@
   <div class="corpo"><b>{% if reais %}{{ reais | length }} pessoa{{ 's' if reais|length != 1 }} na tua roda agora!{% else %}A roda tá se formando!{% endif %}</b><p>Libera nomes, fotos, convites pro forró e conversas com o Passe do PP.</p></div>
   {{ icone('seta') }}
 </a>
+{% elif not ativo and verif.status != 'verificado' %}
+<section class="cartao verificar-par" id="ativar">
+  {% if verif.status == 'pendente' %}
+  <span class="chip-icone cor-milho">{{ icone('relogio') }}</span>
+  <h2>Tua selfie tá em análise</h2>
+  <p class="muted">A equipe confere se o rosto bate com a foto do teu perfil. Normalmente leva poucas horas. Assim que aprovar, tu ativa o Meu par.</p>
+  {% else %}
+  <span class="chip-icone cor-chita">{{ icone('check') }}</span>
+  <h2>Antes, mostra que é tu</h2>
+  <p class="muted">No Meu par só entra perfil verificado. Tu tira uma selfie fazendo um gesto que o app pede, e a equipe compara com a foto do teu perfil. Assim ninguém usa foto dos outros.</p>
+  {% if verif.status == 'recusada' %}<p class="erro-ativar">A última selfie não passou: {{ verif.motivo or 'tenta de novo.' }}</p>{% endif %}
+  {% if tem_foto %}
+  <a class="botao cheio" href="{{ url_for('verificacao.pagina') }}">{{ icone('check') }} {{ 'Tentar de novo' if verif.status == 'recusada' else 'Verificar meu perfil' }}</a>
+  {% else %}
+  <a class="botao cheio" href="{{ url_for('auth.editar_perfil') }}">{{ icone('usuario') }} Colocar foto no perfil</a>
+  <p class="nota">{{ icone('info') }} Primeiro coloca uma foto tua no perfil: é com ela que a selfie é comparada.</p>
+  {% endif %}
+  {% endif %}
+</section>
 {% elif not ativo %}
 <section class="cartao ativar-par" id="ativar">
   <h2>{{ icone('coracao') }} Aparecer no Meu par</h2>
