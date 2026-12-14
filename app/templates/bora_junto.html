@@ -49,11 +49,11 @@
   {% if tem_passe %}
   <p class="turmas-ideias-titulo">Ideias pra começar</p>
   <div class="turmas-ideias">
-    {% for emoji, nome, descricao, quando, onde in [
-      ('💃', 'Forró na Pirâmide', 'Bora dançar forró hoje à noite', 'Hoje, 22h', 'Pirâmide do PP'),
-      ('🎤', 'Galera do show', 'Curtir o show principal junto', 'Sábado, 21h', 'Pirâmide do PP'),
-      ('🎉', 'Torcida das quadrilhas', 'Assistir às quadrilhas e torcer junto', 'Domingo, 19h', 'Parque do Povo')] %}
-    <button type="button" class="turmas-ideia" data-nome="{{ nome }}" data-descricao="{{ descricao }}" data-quando="{{ quando }}" data-onde="{{ onde }}">
+    {% for emoji, nome, descricao in [
+      ('💃', 'Forró na Pirâmide', 'Galera pra dançar forró todas as noites'),
+      ('🎤', 'Galera dos shows', 'Curtir os shows do São João junto'),
+      ('🎉', 'Torcida das quadrilhas', 'Assistir às quadrilhas e torcer junto')] %}
+    <button type="button" class="turmas-ideia" data-nome="{{ nome }}" data-descricao="{{ descricao }}">
       <span>{{ emoji }}</span>{{ nome }}
     </button>
     {% endfor %}
@@ -87,15 +87,8 @@
       </label>
     </div>
     <div class="criar-passo">
-      <p class="criar-passo-titulo"><span>2</span> Quando e onde</p>
-      <div class="linha-2">
-        <label class="campo"><span class="campo-rotulo">{{ icone('relogio') }} Quando</span> <input name="quando" maxlength="60" placeholder="Sábado, 21h"></label>
-        <label class="campo"><span class="campo-rotulo">{{ icone('pin') }} Onde</span> <input name="onde" maxlength="80" placeholder="Pirâmide do PP"></label>
-      </div>
-    </div>
-    <div class="criar-passo">
       <fieldset class="turma-acessos">
-        <legend class="criar-passo-titulo"><span>3</span> Quem pode entrar?</legend>
+        <legend class="criar-passo-titulo"><span>2</span> Quem pode entrar?</legend>
         {% set acessos = [
           ('aprovacao', 'balao', 'Com aprovação', 'A pessoa pede pra entrar e tu aprova ou recusa.'),
           ('aberta', 'pessoas', 'Aberta', 'Quem tem Passe entra direto.'),
@@ -120,7 +113,7 @@
     </div>
     <button class="botao cheio" type="submit">{{ icone('pessoas') }} Criar turma</button>
   </form>
-  <p class="nota">{{ icone('info') }} Marca encontro sempre em lugar público e movimentado.</p>
+  <p class="nota">{{ icone('info') }} Depois de criar, marca o encontro (dia, hora e lugar) dentro da turma. Sempre em lugar público e movimentado.</p>
 </section>
 {% endif %}
 {% endblock %}
@@ -136,7 +129,7 @@
     formCriar.addEventListener('change', atualizar);
     atualizar();
     document.querySelectorAll('.turmas-ideia').forEach((b) => b.addEventListener('click', () => {
-      for (const campo of ['nome', 'descricao', 'quando', 'onde']) formCriar.elements[campo].value = b.dataset[campo];
+      for (const campo of ['nome', 'descricao']) formCriar.elements[campo].value = b.dataset[campo];
       formCriar.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }));
   }
