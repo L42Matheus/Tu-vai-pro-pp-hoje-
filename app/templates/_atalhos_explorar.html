@@ -1,0 +1,38 @@
+{% from "_icones.html" import icone %}
+
+{% macro atalhos_cartao(rota, simbolo, cor, titulo, descricao, inicio, pendentes=0) -%}
+<a{% if not inicio %} class="atalho"{% endif %} href="{{ rota }}">
+  <span class="chip-icone {{ cor }}">{{ icone(simbolo) }}</span><b>{{ titulo }}</b>
+  <small>{{ descricao }}</small>
+  {% if pendentes %}<span class="badge-inline">{{ pendentes }}</span>{% endif %}
+</a>
+{%- endmacro %}
+
+{% macro atalho_perfil(inicio=false) -%}
+  {{ atalhos_cartao(
+    url_for('auth.perfil') if logado else url_for('auth.entrar'), 'pessoas', 'cor-noite',
+    'Meu perfil' if logado else 'Entrar', 'Dados, Passe e conta' if logado else 'Salva teu São João', inicio
+  ) }}
+{%- endmacro %}
+
+{% macro atalho_meu_sao_joao(inicio=false) -%}
+  {{ atalhos_cartao(url_for('main.meu_sao_joao'), 'calendario', 'cor-fogo',
+      'Meu São João', 'Contador, conquistas e story', inicio) }}
+{%- endmacro %}
+
+{% macro atalhos_extras(inicio=false) -%}
+  {% set pendentes = correios_pendentes | default(0) if inicio else 0 %}
+  {% if pendentes %}
+    {% set descricao_correio = pendentes ~ (' novidade pra ti' if pendentes == 1 else ' novidades pra ti') %}
+  {% else %}
+    {% set descricao_correio = 'Manda uma cantada' if inicio else 'Cantadas e interesse mútuo' %}
+  {% endif %}
+  {{ atalhos_cartao(url_for('main.correio'), 'carta', 'cor-chita', 'Correio elegante', descricao_correio, inicio, pendentes) }}
+  {{ atalhos_cartao(url_for('market.vitrine'), 'presente', 'cor-milho' if inicio else 'cor-fogo', 'PP Market',
+      'Comida, looks e mais' if inicio else 'Comida, look e mais da galera', inicio) }}
+  {{ atalhos_cartao(url_for('lojista.entrar'), 'ticket', 'cor-milho', 'Área da loja', 'Tem barraca? Coloca no app', inicio) }}
+  {{ atalhos_cartao(url_for('main.resenha'), 'balao', 'cor-noite', 'Resenha do PP', 'O que tá rolando no PP', inicio) }}
+  {{ atalhos_cartao(url_for('artes.pagina', tipo='rg'), 'ticket', 'cor-fogo', 'RG Junino', 'Tua carteirinha pro story', inicio) }}
+  {{ atalhos_cartao(url_for('main.status'), 'info', 'cor-noite', 'Sobre o app', 'Conhece o aPPZeiros', inicio) }}
+  {{ atalhos_cartao(url_for('main.contato'), 'balao', 'cor-chita', 'Fale com o aPPZeiros', 'Sugestões, bugs e dúvidas', inicio) }}
+{%- endmacro %}

@@ -1014,7 +1014,9 @@ body.home .conteudo { margin-top: -2.4rem; }
 }
 .boa-mais summary:hover { filter: brightness(1.1); }
 .boa-mais summary:focus-visible, .grade-boa a:focus-visible { outline: 2px solid var(--ceu); outline-offset: 2px; }
-.boa-mais[open] > summary { display: none; }
+.boa-mais-fechar, .boa-mais[open] .boa-mais-abrir { display: none; }
+.boa-mais[open] .boa-mais-fechar { display: inline; }
+.boa-mais[open] summary::after { transform: translateY(.1em) rotate(225deg); }
 .boa-mais .grade-boa { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .carrossel .oferta { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto 1fr; gap: .3rem .5rem; }

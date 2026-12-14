@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app import create_app
@@ -27,6 +29,23 @@ def test_home_tem_as_secoes_do_mockup(app):
     # abas novas
     for aba in ["Início", "Resenha", "Conexões", "Explorar", "Perfil"]:
         assert f"</span>{aba}" in pagina, aba
+
+
+def test_tem_mais_mostra_os_atalhos_ativos_de_explorar(app):
+    visita = app.test_client()
+    conta = pessoa(app, "Ana", "ana@e.com", passe=False)
+    for cliente, titulo in [(visita, "Entrar"), (conta, "Meu perfil")]:
+        inicio = html(cliente)
+        principais = inicio.split('id="atalhos-inicio"', 1)[1].split("</div>", 1)[0]
+        extras = inicio.split('<details class="boa-mais">', 1)[1].split("</details>", 1)[0]
+        explorar = html(cliente, "/explorar")
+        links_extras = re.findall(r'<a href="([^"]+)"', extras)
+        links_principais = set(re.findall(r'<a href="([^"]+)"', principais))
+        links_explorar = set(re.findall(r'<a class="atalho" href="([^"]+)"', explorar))
+        assert len(links_extras) == len(set(links_extras)) == 9
+        assert set(links_extras) == links_explorar - links_principais
+        assert f"<b>{titulo}</b>" in extras
+        assert "Passaporte junino" not in extras and "Bora, guia!" not in extras
 
 
 def test_quem_vai_hoje_mostra_reais_so_pra_quem_tem_passe(app):
