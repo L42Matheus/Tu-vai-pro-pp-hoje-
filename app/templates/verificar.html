@@ -55,7 +55,7 @@
     </label>
     <img class="verif-previa" id="verif-previa" alt="Prévia da tua selfie" hidden>
     <label class="aceite"><input type="checkbox" name="aceite" value="sim" required>
-      <span>Aceito que a equipe use esta selfie só pra verificar meu perfil. Ela é apagada depois da análise.</span></label>
+      <span>Aceito que a equipe use esta selfie só pra verificar meu perfil no Meu par. Ela é apagada depois da análise (<a href="{{ url_for('main.privacidade') }}#selfie" target="_blank">saiba mais</a>).</span></label>
     <button class="botao cheio" type="submit" id="verif-enviar" hidden>{{ icone('enviar') }} Enviar selfie</button>
   </form>
 </section>

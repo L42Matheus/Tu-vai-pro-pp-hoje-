@@ -45,6 +45,7 @@
     <button class="botao cheio" type="submit">Entrar na loja</button>
     {% endif %}
   </form>
+  <p class="links-legais"><span>Cadastrando a loja, tu concorda com os <a href="{{ url_for('main.termos') }}">Termos de uso</a> e a <a href="{{ url_for('main.privacidade') }}">Política de privacidade</a>.</span></p>
   {% if modo != 'cadastro' %}
   <a class="lojista-esqueci" href="{{ url_for('main.contato', assunto='loja', mensagem='Esqueci a senha da minha loja. E-mail da loja: ') }}">Esqueci minha senha</a>
   {% endif %}

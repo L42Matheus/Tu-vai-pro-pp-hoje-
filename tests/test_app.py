@@ -290,3 +290,11 @@ def test_voltar_nao_redireciona_para_fora(client):
     entrar(client)
     r = client.post("/resenha/enquete/tipo-forrozeiro/votar", data={"opcao": "1", "voltar": "//evil.com"})
     assert r.headers["Location"].endswith("/")
+
+
+def test_privacidade_e_termos(client):
+    p = client.get("/privacidade").get_data(as_text=True)
+    assert "Política de privacidade" in p and 'id="selfie"' in p and "só no Meu par de forró" in p
+    t = client.get("/termos").get_data(as_text=True)
+    assert "Termos de uso" in t and "7 dias" in t
+    assert "/privacidade" in client.get("/entrar").get_data(as_text=True)

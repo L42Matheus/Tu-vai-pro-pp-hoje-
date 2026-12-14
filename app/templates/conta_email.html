@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_conta.html" import abas_conta, botao_google, campo_senha, fogueira with context %}
+{% from "_conta.html" import abas_conta, aviso_legal, botao_google, campo_senha, fogueira with context %}
 {% block classe_body %}conta-junina{% endblock %}
 {% set titulos = {'cadastro': 'Entrar na quadrilha', 'recuperar': 'Recuperar senha', 'redefinir': 'Nova senha', 'confirmar': 'Confirmar e-mail', 'demo': 'Modo demonstração'} %}
 {% block titulo %}{{ titulos[modo] }} • aPPZeiros{% endblock %}
@@ -29,7 +29,7 @@
     {% set botoes = {'cadastro': 'Entrar na quadrilha', 'recuperar': 'Enviar link por e-mail', 'redefinir': 'Salvar nova senha', 'confirmar': 'Confirmar e entrar', 'demo': 'Entrar no modo demonstração'} %}
     <button class="botao cheio" type="submit">{{ botoes[modo] }}</button>
   </form>
-  {% if modo == "cadastro" %}{{ botao_google(proximo) }}{% endif %}
+  {% if modo == "cadastro" %}{{ botao_google(proximo) }}{{ aviso_legal() }}{% endif %}
   {% if modo != "cadastro" %}<p class="auth-rodape"><a href="{{ url_for('auth.entrar', proximo=proximo | default(None)) }}">Voltar pro arraiá</a></p>{% endif %}
 </section>
 {{ fogueira() }}

@@ -626,6 +626,19 @@ def status():
     return render_template("status.html")
 
 
+TEXTOS_LEGAIS = {"atualizada_em": "14/12/2026", "contato": "appzeiros@gmail.com"}
+
+
+@bp.get("/privacidade")
+def privacidade():
+    return render_template("privacidade.html", **TEXTOS_LEGAIS)
+
+
+@bp.get("/termos")
+def termos():
+    return render_template("termos.html", **TEXTOS_LEGAIS)
+
+
 @bp.route("/contato", methods=["GET", "POST"])
 def contato():
     from .contas_email import validar_formulario
