@@ -1,25 +1,23 @@
-"""Verificação do Meu par: selfie com gesto, aprovada pela moderação."""
-from io import BytesIO
+"""Verificação de identidade do Meu par pela Didit (documento + selfie, só +18)."""
+import hashlib
+import hmac
+import json
+import time
 
 import pytest
-from PIL import Image
 
-from app import create_app
+from app import create_app, verificacao
 from app.db import get_db
 
 pytestmark = pytest.mark.verificacao_real
+
+SEGREDO = "segredo-webhook"
 
 
 @pytest.fixture
 def app(tmp_path):
     return create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t",
-                       "MODERACAO_CHAVE": "chave"})
-
-
-def jpeg():
-    saida = BytesIO()
-    Image.new("RGB", (60, 80), (200, 120, 90)).save(saida, format="JPEG")
-    return saida.getvalue()
+                       "DIDIT_WEBHOOK_SECRET": SEGREDO})
 
 
 def pessoa(app, nome, email):
@@ -33,83 +31,122 @@ def pessoa(app, nome, email):
     return c
 
 
-def csrf(c):
-    c.get("/meu-par/verificar")
+def csrf(c, caminho="/meu-par/verificar"):
+    c.get(caminho)
     with c.session_transaction() as s:
         return s["csrf_conta"]
 
 
-def foto_perfil(c):
-    c.post("/perfil/foto", data={"foto": (BytesIO(jpeg()), "eu.jpg")}, content_type="multipart/form-data")
+def comecar(c):
+    r = c.post("/meu-par/verificar", data={"csrf": csrf(c), "aceite": "sim"})
+    assert r.status_code == 302 and "/meu-par/verificar/simulada/" in r.headers["Location"]
+    return r.headers["Location"].rsplit("/", 1)[1]
 
 
-def mandar_selfie(c):
-    return c.post("/meu-par/verificar", data={"csrf": csrf(c), "aceite": "sim", "selfie": (BytesIO(jpeg()), "s.jpg")},
-                  content_type="multipart/form-data")
+def concluir(c, sessao, resultado):
+    caminho = f"/meu-par/verificar/simulada/{sessao}"
+    r = c.post(caminho, data={"csrf": csrf(c, caminho), "resultado": resultado})
+    return c.get(r.headers["Location"])
 
 
-def moderador(app):
-    m = pessoa(app, "Mod", "mod@e.com")
-    m.post("/moderacao/entrar", data={"chave": "chave"})
-    with m.session_transaction() as s:
-        m.token = s.get("csrf_conta") or ""
-    if not m.token:
-        m.get("/moderacao")
-        with m.session_transaction() as s:
-            m.token = s["csrf_conta"]
-    return m
-
-
-def vid(app, uid):
-    with app.app_context():
-        return get_db().execute("SELECT id FROM verificacoes WHERE user_id = ? ORDER BY id DESC", (uid,)).fetchone()[0]
-
-
-def test_sem_verificacao_nao_ativa_nem_aparece(app):
+def test_sem_verificacao_nao_ativa_o_meu_par(app):
     ana = pessoa(app, "Ana", "ana@e.com")
+    pagina = ana.get("/meu-par").get_data(as_text=True)
+    assert "Antes, confirma que é tu" in pagina
     r = ana.post("/meu-par/ativar", data={"objetivo": "danca", "aceite": "sim"})
     assert r.headers["Location"].endswith("/meu-par/verificar")
-    pagina = ana.get("/meu-par").get_data(as_text=True)
-    assert "Antes, mostra que é tu" in pagina and "Colocar foto no perfil" in pagina
 
 
-def test_fluxo_completo_selfie_aprovada(app):
-    ana, bia = pessoa(app, "Ana", "ana@e.com"), pessoa(app, "Bia", "bia@e.com")
-    foto_perfil(ana)
-    assert "Faz este gesto" in ana.get("/meu-par/verificar").get_data(as_text=True)
-    mandar_selfie(ana)
-    assert "Tua selfie tá em análise" in ana.get("/meu-par").get_data(as_text=True)
-    m = moderador(app)
-    painel = m.get("/moderacao").get_data(as_text=True)
-    assert "Selfie com o gesto" in painel
-    v = vid(app, ana.uid)
-    assert m.get(f"/moderacao/verificacao/{v}/selfie").status_code == 200
-    assert ana.get(f"/moderacao/verificacao/{v}/selfie").status_code == 404  # só moderador vê
-    m.post(f"/moderacao/verificacao/{v}/aprovar", data={"csrf": m.token})
-    with app.app_context():
-        assert get_db().execute("SELECT selfie FROM verificacoes WHERE id = ?", (v,)).fetchone()[0] is None
-    ana.post("/meu-par/ativar", data={"objetivo": "danca", "aceite": "sim"})
-    foto_perfil(bia)
-    with app.app_context():
-        db = get_db()
-        db.execute("UPDATE usuarios SET verificado_em = CURRENT_TIMESTAMP, meu_par_ativo = 1 WHERE id = ?", (bia.uid,))
-        db.commit()
-    assert "Ana, " in bia.get("/meu-par?modo=lista").get_data(as_text=True)
-    # trocar a foto desfaz a verificação e tira do Meu par
-    foto_perfil(ana)
-    assert "Ana, " not in bia.get("/meu-par?modo=lista").get_data(as_text=True)
-
-
-def test_selfie_recusada_mostra_motivo(app):
+def test_aprovado_maior_de_idade_libera_o_meu_par(app):
     ana = pessoa(app, "Ana", "ana@e.com")
-    foto_perfil(ana)
-    mandar_selfie(ana)
-    m = moderador(app)
-    m.post(f"/moderacao/verificacao/{vid(app, ana.uid)}/recusar", data={"csrf": m.token, "motivo": "gesto"})
-    pagina = ana.get("/meu-par").get_data(as_text=True)
-    assert "não é o que o app pediu" in pagina and "Tentar de novo" in pagina
+    r = concluir(ana, comecar(ana), "aprovar")
+    assert r.headers["Location"].endswith("/meu-par#ativar")
+    assert verificacao_de(app, ana) == "verificado"
+    assert "Aprovado +18" in ana.get("/meu-par/verificar").get_data(as_text=True)
 
 
-def test_sair_da_conta_vai_pro_bem_vindo(app):
+def test_documento_de_menor_bloqueia(app):
+    bia = pessoa(app, "Bia", "bia@e.com")
+    concluir(bia, comecar(bia), "menor")
+    assert verificacao_de(app, bia) == "menor"
+    assert "Acesso bloqueado" in bia.get("/meu-par/verificar").get_data(as_text=True)
+    assert "só pra maiores de 18" in bia.get("/meu-par").get_data(as_text=True)
+
+
+def test_recusado_pode_tentar_de_novo(app):
+    caio = pessoa(app, "Caio", "caio@e.com")
+    concluir(caio, comecar(caio), "recusar")
+    assert verificacao_de(app, caio) == "recusada"
+    assert "Tentar de novo" in caio.get("/meu-par/verificar").get_data(as_text=True)
+
+
+def test_status_na_url_nao_vale_sozinho(app):
     ana = pessoa(app, "Ana", "ana@e.com")
-    assert ana.post("/sair").headers["Location"].endswith("/bem-vindo")
+    sessao = comecar(ana)
+    ana.get(f"/meu-par/verificar/retorno?verificationSessionId={sessao}&status=Approved")
+    assert verificacao_de(app, ana) == "aberta"
+
+
+def test_nao_aplica_sessao_de_outra_pessoa(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    bia = pessoa(app, "Bia", "bia@e.com")
+    sessao = comecar(ana)
+    concluir(ana, sessao, "aprovar")
+    bia.get(f"/meu-par/verificar/retorno?verificationSessionId={sessao}")
+    assert verificacao_de(app, bia) == "nenhuma"
+
+
+def assinar(corpo: dict, ts=None):
+    bruto = json.dumps(corpo).encode()
+    ts = str(ts or int(time.time()))
+    return bruto, {"X-Timestamp": ts, "X-Signature": hmac.new(SEGREDO.encode(), bruto, hashlib.sha256).hexdigest(),
+                   "Content-Type": "application/json"}
+
+
+def evento(sessao, uid, status, idade=None):
+    decisao = {"id_verifications": [{"status": "Approved", "age": idade}]} if idade is not None else None
+    return {"event_id": "e1", "webhook_type": "status.updated", "session_id": sessao, "status": status,
+            "vendor_data": uid, "decision": decisao}
+
+
+def test_webhook_assinado_aprova_e_depois_revisao_recusa(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    sessao = comecar(ana)
+    corpo, cab = assinar(evento(sessao, ana.uid, "Approved", 30))
+    assert app.test_client().post("/webhooks/didit", data=corpo, headers=cab).status_code == 200
+    assert verificacao_de(app, ana) == "verificado"
+    corpo, cab = assinar(evento(sessao, ana.uid, "Declined"))
+    app.test_client().post("/webhooks/didit", data=corpo, headers=cab)
+    assert verificacao_de(app, ana) == "recusada"
+
+
+def test_webhook_sem_assinatura_ou_velho_e_recusado(app):
+    ana = pessoa(app, "Ana", "ana@e.com")
+    sessao = comecar(ana)
+    corpo, cab = assinar(evento(sessao, ana.uid, "Approved", 30))
+    cab["X-Signature"] = "0" * 64
+    assert app.test_client().post("/webhooks/didit", data=corpo, headers=cab).status_code == 401
+    corpo, cab = assinar(evento(sessao, ana.uid, "Approved", 30), ts=int(time.time()) - 3600)
+    assert app.test_client().post("/webhooks/didit", data=corpo, headers=cab).status_code == 401
+    assert verificacao_de(app, ana) == "aberta"
+
+
+def test_assinatura_v2_json_canonico():
+    corpo = json.dumps({"b": 1.0, "a": "ç"}).encode()
+    canonico = json.dumps({"a": "ç", "b": 1}, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    sig = hmac.new(SEGREDO.encode(), canonico.encode(), hashlib.sha256).hexdigest()
+    agora = int(time.time())
+    assert verificacao.assinatura_valida(corpo, {"X-Timestamp": str(agora), "X-Signature-V2": sig}, SEGREDO)
+
+
+def test_sem_didit_configurada_fica_indisponivel(tmp_path, monkeypatch):
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.sqlite3"), "SECRET_KEY": "t"})
+    ana = pessoa(app, "Ana", "ana@e.com")
+    monkeypatch.setattr("app.auth.demo_disponivel", lambda: False)
+    assert "ainda não está disponível" in ana.get("/meu-par/verificar").get_data(as_text=True)
+
+
+def verificacao_de(app, c):
+    with app.app_context():
+        get_db()
+        return verificacao.situacao(c.uid)["status"]

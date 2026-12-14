@@ -42,7 +42,7 @@ def pytest_collection_modifyitems(config, items):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "sqlite: teste que abre o arquivo SQLite diretamente")
-    config.addinivalue_line("markers", "verificacao_real: não pula a verificação por selfie do Meu par")
+    config.addinivalue_line("markers", "verificacao_real: não pula a verificação de identidade do Meu par")
 
 
 @pytest.fixture(autouse=True)

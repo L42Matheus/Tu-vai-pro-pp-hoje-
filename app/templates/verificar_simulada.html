@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Verificação simulada • aPPZeiros{% endblock %}
+{% block appbar %}Verificação simulada{% endblock %}
+{% block conteudo %}
+<section class="cartao">
+  <h2>Página de teste</h2>
+  <p class="muted">No ar, aqui abre a página da Didit (documento + selfie). No teu computador, escolhe o resultado:</p>
+  <form method="post" class="formulario">
+    <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
+    <button class="botao cheio" name="resultado" value="aprovar">Aprovado, 25 anos</button>
+    <button class="botao fantasma cheio" name="resultado" value="menor">Documento de 17 anos</button>
+    <button class="botao fantasma cheio" name="resultado" value="recusar">Recusado (documento ou selfie)</button>
+  </form>
+</section>
+{% endblock %}

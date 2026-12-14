@@ -84,7 +84,7 @@ def esta_suspenso(uid: str) -> bool:
 
 
 def par_ativo(uid: str) -> bool:
-    """Aparece no Meu par: ativou e teve a selfie aprovada pela moderação."""
+    """Aparece no Meu par: ativou e confirmou identidade e idade (+18) pela Didit."""
     row = get_db().execute("SELECT meu_par_ativo, verificado_em FROM usuarios WHERE id = ?", (uid,)).fetchone()
     return bool(row and row["meu_par_ativo"] and row["verificado_em"])
 

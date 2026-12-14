@@ -479,10 +479,8 @@ def enviar_foto():
     _apagar_arquivo_foto(g.usuario["foto"])
     db = get_db()
     db.execute("UPDATE usuarios SET foto = ? WHERE id = ?", (f"/fotos/{nome}", g.uid))
-    from . import verificacao
-    era_verificado = verificacao.desfazer(g.uid)
     db.commit()
-    aviso = " Como a foto mudou, verifica de novo pra continuar no Meu par." if era_verificado else ""
+    aviso = ""
     if request.accept_mimetypes.best == "application/json":
         return jsonify(ok=True, foto=f"/fotos/{nome}", aviso=aviso.strip() or None)
     flash("Foto atualizada!" + aviso)
@@ -495,10 +493,8 @@ def remover_foto():
     _apagar_arquivo_foto(g.usuario["foto"])
     db = get_db()
     db.execute("UPDATE usuarios SET foto = NULL WHERE id = ?", (g.uid,))
-    from . import verificacao
-    era_verificado = verificacao.desfazer(g.uid)
     db.commit()
-    flash("Foto removida." + (" Sem foto, tu sai do Meu par até verificar de novo." if era_verificado else ""))
+    flash("Foto removida.")
     return redirect(url_for("auth.perfil"))
 
 

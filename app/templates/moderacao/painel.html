@@ -26,36 +26,6 @@
   <a href="#banidos"><strong>{{ resumo.banidos }}</strong><span>banidos</span></a>
 </section>
 
-{# ---------------- verificação do Meu par #}
-<div class="secao-titulo" id="verificacoes"><h2>Meu par: selfies pra conferir ({{ verificacoes | length }})</h2></div>
-<section class="cartao">
-  {% for v in verificacoes %}
-  <div class="mod-item mod-verif">
-    <small class="muted">{{ v.nome }} • enviada {{ v.criado_em | data_cg }}</small>
-    <p><b>Gesto pedido:</b> {{ v.gesto_info[0] }} {{ v.gesto_info[1] }}</p>
-    <div class="mod-verif-fotos">
-      <figure>{% if v.foto %}<img src="{{ v.foto }}" alt="Foto do perfil de {{ v.nome }}" referrerpolicy="no-referrer">{% endif %}<figcaption>Foto do perfil</figcaption></figure>
-      <figure><img src="{{ url_for('moderacao.selfie_verificacao', vid=v.id) }}" alt="Selfie de {{ v.nome }}"><figcaption>Selfie com o gesto</figcaption></figure>
-    </div>
-    <div class="acoes">
-      <form method="post" action="{{ url_for('moderacao.decidir_verificacao', vid=v.id, acao='aprovar') }}">
-        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
-        <button class="botao mini">Aprovar</button>
-      </form>
-      <form method="post" action="{{ url_for('moderacao.decidir_verificacao', vid=v.id, acao='recusar') }}" class="mod-banir">
-        <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
-        <select name="motivo">
-          {% for chave, texto in motivos_verificacao.items() %}<option value="{{ chave }}">{{ texto }}</option>{% endfor %}
-        </select>
-        <button class="botao fantasma mini">Recusar</button>
-      </form>
-    </div>
-  </div>
-  {% else %}
-  <p class="muted">Nenhuma selfie esperando.</p>
-  {% endfor %}
-</section>
-
 {# ---------------- contas #}
 <div class="secao-titulo" id="contas"><h2>Contas denunciadas</h2></div>
 {% for c in contas %}

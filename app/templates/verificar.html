@@ -1,80 +1,61 @@
 {% extends "base.html" %}
 {% from "_icones.html" import icone %}
-{% block titulo %}Verificar perfil • aPPZeiros{% endblock %}
-{% block appbar %}Verificar perfil{% endblock %}
+{% block titulo %}Verificar identidade • aPPZeiros{% endblock %}
+{% block appbar %}Verificar identidade{% endblock %}
 
 {% block hero %}
   <p class="kicker">{{ icone('coracao') }} Meu par</p>
-  <h1>Mostra que é <em>tu</em></h1>
-  <p class="lead">Só perfil verificado aparece no Meu par. Leva menos de um minuto.</p>
+  <h1>Confirma que é <em>tu</em></h1>
+  <p class="lead">No Meu par só entra quem confirmou a identidade e tem 18 anos ou mais. Leva uns 2 minutos.</p>
 {% endblock %}
 
 {% block conteudo %}
 {% if situacao.status == 'verificado' %}
-<section class="cartao">
-  <h2>{{ icone('check') }} Perfil verificado</h2>
-  <p class="muted">Tá tudo certo. Agora é só ativar o Meu par.</p>
+<section class="cartao verif-resultado ok">
+  <span class="verif-escudo">{{ icone('check') }}</span>
+  <h2>Aprovado +18</h2>
+  <p class="muted">Tua identidade foi confirmada. Agora é só ativar o Meu par.</p>
   <a class="botao cheio" href="{{ url_for('main.meu_par') }}#ativar">Ir pro Meu par</a>
 </section>
-{% elif not tem_foto %}
-<section class="cartao">
-  <h2>{{ icone('usuario') }} Primeiro, tua foto</h2>
-  <p class="muted">A selfie é comparada com a foto do teu perfil. Coloca uma foto em que dá pra ver teu rosto.</p>
-  <a class="botao cheio" href="{{ url_for('auth.editar_perfil') }}">Colocar foto no perfil</a>
+{% elif situacao.status == 'menor' %}
+<section class="cartao verif-resultado nao">
+  <span class="verif-escudo">{{ icone('info') }}</span>
+  <h2>Acesso bloqueado</h2>
+  <p class="muted">{{ situacao.motivo }} O resto do app continua liberado pra ti.</p>
+  <a class="botao fantasma cheio" href="{{ url_for('main.inicio') }}">Voltar pro início</a>
 </section>
 {% else %}
-{% if situacao.status == 'pendente' %}
+{% if situacao.status in ('analise', 'aberta') %}
 <section class="cartao aviso-verif">
-  <p>{{ icone('relogio') }} Já tem uma selfie tua em análise. Se mandar outra, ela substitui a anterior.</p>
+  <p>{{ icone('relogio') }} Tua verificação tá em andamento. Se tu parou no meio, toca em “Continuar verificação”. Quando sair o resultado, o Meu par libera sozinho.</p>
 </section>
-{% elif situacao.status == 'recusada' %}
+{% elif situacao.status in ('recusada', 'expirada') %}
 <section class="cartao aviso-verif recusada">
-  <p>{{ icone('info') }} A última selfie não passou: {{ situacao.motivo or 'tenta de novo.' }}</p>
+  <p>{{ icone('info') }} {{ situacao.motivo }}</p>
 </section>
 {% endif %}
 
-<section class="cartao verif-passos">
+<section class="cartao verif-fluxo">
   <ol>
-    <li><span>1</span><div><b>Faz este gesto</b>
-      <div class="verif-gesto"><span class="verif-gesto-emoji">{{ gesto[0] }}</span><b>{{ gesto[1] }}</b></div></div></li>
-    <li><span>2</span><div><b>Tira a selfie com a câmera da frente</b>
-      <small>Rosto inteiro, sem óculos escuros, num lugar com luz.</small></div></li>
-    <li><span>3</span><div><b>A equipe compara com a foto do teu perfil</b>
-      <small>Normalmente em poucas horas.</small></div></li>
+    <li><span class="verif-etapa">{{ icone('usuario') }}</span><div><b>Foto do RG ou da CNH</b>
+      <small>Pra validar o documento e a tua idade. Vale a CNH digital também.</small></div></li>
+    <li><span class="verif-etapa">{{ icone('imagem') }}</span><div><b>Uma selfie</b>
+      <small>Biometria facial com prova de vida: confirma que tu tá ali na hora e que o rosto bate com o do documento.</small></div></li>
+    <li><span class="verif-etapa">{{ icone('check') }}</span><div><b>Resultado na hora</b>
+      <small>Aprovado com 18 anos ou mais, o Meu par libera. Senão, o acesso ao Meu par fica bloqueado.</small></div></li>
   </ol>
-  <div class="verif-perfil">
-    <img src="{{ g.usuario.foto }}" alt="Tua foto do perfil" referrerpolicy="no-referrer">
-    <small>É com esta foto que a selfie vai ser comparada.</small>
-  </div>
+  <p class="nota">{{ icone('info') }} A verificação é feita pela <b>Didit</b>, numa página segura dela. O aPPZeiros não guarda foto do teu documento nem a selfie: só o resultado.</p>
 
-  <form method="post" action="{{ url_for('verificacao.enviar') }}" enctype="multipart/form-data" class="formulario" id="form-verif">
+  {% if disponivel %}
+  <form method="post" action="{{ url_for('verificacao.comecar') }}" class="formulario">
     <input type="hidden" name="csrf" value="{{ csrf_conta() }}">
-    <label class="botao cheio verif-camera">
-      {{ icone('imagem') }} <span id="verif-rotulo">Abrir a câmera</span>
-      <input type="file" name="selfie" accept="image/*" capture="user" required>
-    </label>
-    <img class="verif-previa" id="verif-previa" alt="Prévia da tua selfie" hidden>
     <label class="aceite"><input type="checkbox" name="aceite" value="sim" required>
-      <span>Aceito que a equipe use esta selfie só pra verificar meu perfil no Meu par. Ela é apagada depois da análise (<a href="{{ url_for('main.privacidade') }}#selfie" target="_blank">saiba mais</a>).</span></label>
-    <button class="botao cheio" type="submit" id="verif-enviar" hidden>{{ icone('enviar') }} Enviar selfie</button>
+      <span>Aceito que a Didit use a foto do meu documento e a minha selfie só pra confirmar minha identidade e idade no Meu par (<a href="{{ url_for('main.privacidade') }}#selfie" target="_blank">saiba mais</a>).</span></label>
+    <button class="botao cheio" type="submit">{{ icone('seta') }} {{ 'Continuar verificação' if situacao.status in ('analise', 'aberta') else ('Tentar de novo' if situacao.status in ('recusada', 'expirada') else 'Começar verificação') }}</button>
   </form>
+  {% else %}
+  <p class="erro-ativar">A verificação ainda não está disponível. Volta daqui a pouco.</p>
+  {% endif %}
 </section>
 {% endif %}
-{% endblock %}
-
-{% block scripts %}
-<script>
-  const campo = document.querySelector('#form-verif input[name="selfie"]');
-  if (campo) {
-    campo.addEventListener('change', () => {
-      const arquivo = campo.files[0];
-      if (!arquivo) return;
-      const previa = document.getElementById('verif-previa');
-      previa.src = URL.createObjectURL(arquivo);
-      previa.hidden = false;
-      document.getElementById('verif-enviar').hidden = false;
-      document.getElementById('verif-rotulo').textContent = 'Tirar outra';
-    });
-  }
-</script>
 {% endblock %}
