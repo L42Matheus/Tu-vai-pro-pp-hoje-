@@ -60,7 +60,10 @@ def create_app(config: dict = None) -> Flask:
     # de quem acessa (vem no X-Forwarded-For). Fora do Railway o cabeçalho é ignorado pra ninguém se
     # passar por outro IP (ex.: 127.0.0.1 e o modo demonstração).
     no_railway = bool(os.environ.get("RAILWAY_ENVIRONMENT"))
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1 if no_railway else 0, x_proto=1, x_host=1)
+    from .ip_real import IPRealCloudflare
+    # Ordem: o ProxyFix roda primeiro (pega o IP que chegou no Railway) e, se esse IP for do
+    # Cloudflare, o IPRealCloudflare troca pelo IP da pessoa (CF-Connecting-IP).
+    app.wsgi_app = ProxyFix(IPRealCloudflare(app.wsgi_app), x_for=1 if no_railway else 0, x_proto=1, x_host=1)
     from . import compressao
     compressao.ligar(app)
     app.extensions["pagamentos"] = pagamentos.criar_provedor(app.config)
